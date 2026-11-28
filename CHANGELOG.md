@@ -7,6 +7,10 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ## [Unreleased]
 
+### Fixed
+
+- 📷 **Scan a lesson** (Android) opens Google's document scanner again: in 1.2.0 the 📷 opened the plain camera instead.
+
 ## [1.2.0] - 2026-11-28
 
 ### Added
