@@ -94,9 +94,12 @@ Play Console asks for (a 32-bit PNG), made from the icon drawn large (`assets/no
 (English, the default listing; French, its fr-FR translation): the logo, "Snap a lesson.
 Get flashcards.", and who it is for in plain words, "Your child's revision, ready in
 AnkiDroid." (the target audience declared is 18 and over). `screenshots/en/` and
-`screenshots/fr/`: the phone screenshots, 1080 × 1920 (9:16), of the app itself on the dev
-emulator, with the documentation's demo lessons (`tools/docs_screenshots.py`) exported from the
-computer and imported by adb, the screen set to 1080 × 1920 at 420 dpi (411 dp wide).
+`screenshots/fr/`: the phone screenshots, 1080 × 1920 (9:16), of the app itself on an emulator
+of its own, with the documentation's demo lessons (`tools/docs_screenshots.py`) and, made with
+the real AI, a geography lesson (a map) and a physics one (forces in colour), exported from the
+computer and imported by adb, the screen set to 1080 × 1920 at 420 dpi (411 dp wide), the
+status bar in demo mode (9:30): a lesson's page and its prompt, its cards, a diagram's card open,
+a map's card, a figure in colour, « My lessons ».
 `screenshots-tablet/en/` and `screenshots-tablet/fr/`: the same screens for the 7- and 10-inch
 tablets, 1440 × 2560 (9:16, within both sizes' limits), the screen set to 320 dpi (720 dp wide).
 
