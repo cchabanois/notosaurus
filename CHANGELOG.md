@@ -7,6 +7,8 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-11-28
+
 ### Added
 
 - 📷 **Scan a lesson** (Android): Google's document scanner takes several pages in one go, each straightened and cropped. Share photos, a PDF or a text from any app to Notosaurus to make a lesson of them. A lesson holds 30 pages (10 before), a PDF's pages chosen before they are added.
@@ -207,7 +209,8 @@ The first version.
 - Recommended models for each service, from our tests on real notebook pages, with what a lesson or a picture costs; a test for the AI and for the pictures. A free Gemini key works, with an older model.
 - The app, its instructions and the add-on in English, French, Spanish, German, Italian and Portuguese (Brazil); the documentation in English and French (https://cchabanois.github.io/notosaurus/).
 
-[Unreleased]: https://github.com/cchabanois/notosaurus/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/cchabanois/notosaurus/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/cchabanois/notosaurus/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/cchabanois/notosaurus/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/cchabanois/notosaurus/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/cchabanois/notosaurus/releases/tag/v1.0.0
