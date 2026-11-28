@@ -14,8 +14,9 @@ lesson's expect.json, if any, says what the general rules can't:
 --figures: the cards' figures drawn too (/v1/figure, as the app) and judged as
 tools/bench_figures.py does, their sheet in the run's figures/ folder.
 
-The test relay's licence: RELAY_KEY, else ~/git/notosaurus-cloud/.test-licence-bench (its
-own: 5,000 credits a day), else .test-licence-dev. Each run is kept in <bench>/runs/, the
+The test relay's licence: RELAY_KEY, else ~/git/notosaurus-cloud/licences/test-licence-bench
+(its own: 5,000 credits a day), else licences/test-licence-dev (before 2026-11-29: at the
+repository's root, .test-licence-bench and .test-licence-dev, still read). Each run is kept in <bench>/runs/, the
 AI's answers with it (--reuse <run>: checked again without asking the AI), and compared
 with the one before.
 """
@@ -50,15 +51,22 @@ LEARNED = {"espagnol": "es", "anglais": "en", "allemand": "de", "italien": "it",
 
 def relay() -> tuple[str, str]:
     url = httpx.get(DIRECTORY, timeout=10).json()["test"]
-    key = os.environ.get("RELAY_KEY", "")
-    if not key:
-        for name in (".test-licence-bench", ".test-licence-dev"):
-            path = Path.home() / "git/notosaurus-cloud" / name
-            found = re.search(r"nts_[A-Za-z0-9_-]+", path.read_text()) if path.is_file() else None
-            if found:
-                key = found.group()
-                break
-    return url, key
+    return url, os.environ.get("RELAY_KEY", "") or kept_key(Path.home() / "git/notosaurus-cloud")
+
+
+# Where the private repository keeps the test relay's licences: its licences/ folder, else (before
+# 2026-11-29) its root, each key in a file of its own
+KEY_FILES = ("licences/test-licence-bench", "licences/test-licence-dev", ".test-licence-bench", ".test-licence-dev")
+
+
+def kept_key(cloud: Path) -> str:
+    """The first test licence's key found in the private repository (`cloud`), "" none."""
+    for name in KEY_FILES:
+        path = cloud / name
+        found = re.search(r"nts_[A-Za-z0-9_-]+", path.read_text()) if path.is_file() else None
+        if found:
+            return found.group()
+    return ""
 
 
 def options(lesson: dict, builtins: list, forced: str = "") -> dict:
