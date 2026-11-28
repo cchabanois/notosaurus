@@ -61,7 +61,8 @@ object DocumentScanner : Scanner {
     /** Its screens not ready by then (Google Play services fetching it, offline): the camera. */
     private const val START_MS = 10_000L
 
-    private fun client(limit: Int) = GmsDocumentScanning.getClient(
+    // (internal: ScannerTest makes one on the build R8 shrinks, as the release's)
+    internal fun client(limit: Int) = GmsDocumentScanning.getClient(
         GmsDocumentScannerOptions.Builder()
             .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
             .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
