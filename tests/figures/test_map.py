@@ -64,7 +64,7 @@ def test_real_places_are_a_map_a_plan_is_not():
 
 def _city_degrees(name: str) -> tuple[float, float]:
     """A city of the atlas, (latitude, longitude) in degrees, as the atlas keeps it."""
-    version = re.search(r"notosaurus-atlas:([\d.]+)", (figures_typst.RULES / "map.typ").read_text()).group(1)
+    version = figures_typst.locked()[figures_typst.ATLAS].version
     folder = figures_typst.packages() / "preview" / "notosaurus-atlas" / version
     atlas = json.loads((folder / "atlas.json").read_text(encoding="utf-8"))
     city = next(c for c in atlas["cities"] if name in c["n"])
@@ -123,3 +123,12 @@ def test_icons_on_a_map_with_flows_compile():
         f' (icon: "harbor", at: "Houston", label: "P")), flows: ({flows},))',
     )
     assert svg.count("<image") >= 2
+
+
+def test_a_map_of_a_past_year_drawn_with_the_borders_of_then():
+    """The family's map is notosaurus-atlas-history's (map.typ): `year` draws the states of then
+    (the German Empire, not today's Germany), the rest as notosaurus-atlas draws it."""
+    today = figures_typst.compile_svg("map", '#map(countries: ("Allemagne",))')
+    assert figures_typst.compile_svg("map", '#map(year: 1914, countries: ("Allemagne",))') != today
+    assert figures_typst.compile_svg("map", '#map(year: 2005, countries: ("Allemagne",))') == today
+    assert '"@preview/notosaurus-atlas-history:' in (figures_typst.RULES / "map.typ").read_text(encoding="utf-8")

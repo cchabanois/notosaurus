@@ -1,6 +1,8 @@
-"""The maps' atlas pinned: a Typst package of its own repository
-(https://github.com/cchabanois/notosaurus-atlas), its release pinned by LOCK (its version, its
-archive's URL and sha256: tools/atlas_fetch.py writes it), its archive never committed. Found
+"""The maps' atlas pinned: two Typst packages of its own repository
+(https://github.com/cchabanois/notosaurus-atlas), notosaurus-atlas (today's world) and
+notosaurus-atlas-history (the borders of past years, its map the present's given them), their
+release pinned by LOCK (each one's version, its archive's URL and sha256: tools/atlas_fetch.py
+writes it), their archives never committed. Each found
 beside the other packages' archives (typst/) when shipped there (the add-on, the Docker images,
 CI: `python -m notosaurus_core.atlas_lock` when they are built), else in the cache, downloaded
 there once (fetch_locked); nothing downloaded when a figure is compiled (figures_typst.packages).
@@ -10,6 +12,7 @@ Only the standard library: the add-on's build runs it without the dependencies.
 import hashlib
 import json
 import os
+import re
 import sys
 import tempfile
 import urllib.request
@@ -20,32 +23,39 @@ from . import files
 from .errors import AppError
 
 ARCHIVES = Path(__file__).parent / "typst"  # figures_typst.ARCHIVES
-ATLAS = "notosaurus-atlas"
+ATLAS, HISTORY = "notosaurus-atlas", "notosaurus-atlas-history"
 LOCK = ARCHIVES / "atlas.lock.json"
 DOWNLOAD_S = 120
 
 
 class PackagesUnavailable(AppError):
-    """The locked atlas couldn't be downloaded, or wasn't the one locked (its sha256)."""
+    """A locked package couldn't be downloaded, or wasn't the one locked (its sha256)."""
 
     status = 503
 
 
 @dataclass(frozen=True)
 class Locked:
+    name: str
     version: str
     url: str
     sha256: str
 
     @property
     def file(self) -> str:
-        return f"{ATLAS}-{self.version}.tar.gz"
+        return f"{self.name}-{self.version}.tar.gz"
 
 
-def locked() -> Locked:
-    """The atlas's release LOCK pins."""
-    entry = json.loads(LOCK.read_text(encoding="utf-8"))[ATLAS]
-    return Locked(entry["version"], entry["url"], entry["sha256"])
+def locked() -> dict[str, Locked]:
+    """The packages LOCK pins, by their names."""
+    entries = json.loads(LOCK.read_text(encoding="utf-8"))
+    return {name: Locked(name, e["version"], e["url"], e["sha256"]) for name, e in entries.items()}
+
+
+def is_locked(file: str) -> bool:
+    """Whether a file is an archive of a locked package, at any version (an older one fetched
+    once beside the others)."""
+    return any(re.fullmatch(re.escape(name) + r"-\d+\.\d+\.\d+\.tar\.gz", file) for name in locked())
 
 
 def _download(url: str) -> bytes:
@@ -54,12 +64,11 @@ def _download(url: str) -> bytes:
         return response.read()
 
 
-def fetch_locked(folder: Path | None = None) -> Path:
-    """The locked atlas's archive in `folder` (the cache's downloads/ when none), downloaded
+def fetch(lock: Locked, folder: Path | None = None) -> Path:
+    """A locked package's archive in `folder` (the cache's downloads/ when none), downloaded
     when it isn't there yet: its sha256 checked (PackagesUnavailable, nothing written, when it
     isn't the lock's or can't be downloaded), written aside then renamed, never seen half
     written by another process."""
-    lock = locked()
     folder = folder or files.cache_dir("downloads")
     path = folder / lock.file
     if path.is_file():
@@ -84,14 +93,26 @@ def fetch_locked(folder: Path | None = None) -> Path:
     return path
 
 
-def locked_archive() -> Path:
-    """The locked atlas's archive: shipped beside the others, else in the cache (fetched once)."""
-    shipped = ARCHIVES / locked().file
-    return shipped if shipped.is_file() else fetch_locked()
+def fetch_locked(folder: Path | None = None) -> list[Path]:
+    """Every locked package's archive in `folder` (fetch)."""
+    return [fetch(lock, folder) for lock in locked().values()]
+
+
+def locked_archive(name: str = ATLAS) -> Path:
+    """A locked package's archive: shipped beside the others, else in the cache (fetched once)."""
+    lock = locked()[name]
+    shipped = ARCHIVES / lock.file
+    return shipped if shipped.is_file() else fetch(lock)
+
+
+def locked_archives() -> list[Path]:
+    """Every locked package's archive (locked_archive)."""
+    return [locked_archive(name) for name in locked()]
 
 
 if __name__ == "__main__":
-    # The locked atlas's archive put beside the others (typst/), so that what ships this folder
-    # never downloads it
-    print(fetch_locked(ARCHIVES))
+    # The locked packages' archives put beside the others (typst/), so that what ships this
+    # folder never downloads them
+    for path in fetch_locked(ARCHIVES):
+        print(path)
     sys.exit(0)
