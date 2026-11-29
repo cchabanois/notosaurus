@@ -7,19 +7,19 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-11-29
+
 ### Added
 
-- On a computer, the open card moves to the next or the previous one with large ‹ › on either side of it, the ← → keys, or two fingers sideways on a touchpad.
+- 🖱️ **On a computer**, the open card moves to the next or the previous one with large ‹ › on either side of it, the ← → keys, or two fingers sideways on a touchpad.
 
 ### Changed
 
-- On a computer's wide screen, the lesson's page uses more of the screen, its cards side by side, their pictures larger.
-- On a wide screen, a card with a picture or a diagram opens in two columns: the picture large at the left, its texts at the right.
-- On a wide screen, a diagram opened to move its masks is shown whole, as tall as the screen allows.
+- 🖥️ **Wide screens**: the lesson's page uses more of the screen, its cards side by side with larger pictures; a card with a picture or a diagram opens in two columns, the picture large at the left and its texts at the right; a diagram opened to move its masks is shown whole.
 
 ### Fixed
 
-- A phone held on its side opens a card full screen again, not as a small dialog.
+- 📱 A phone held on its side opens a card full screen again, not as a small dialog.
 - 📷 **Scan a lesson** (Android) opens Google's document scanner again: in 1.2.0 the 📷 opened the plain camera instead.
 
 ## [1.2.0] - 2026-11-28
@@ -224,7 +224,8 @@ The first version.
 - Recommended models for each service, from our tests on real notebook pages, with what a lesson or a picture costs; a test for the AI and for the pictures. A free Gemini key works, with an older model.
 - The app, its instructions and the add-on in English, French, Spanish, German, Italian and Portuguese (Brazil); the documentation in English and French (https://cchabanois.github.io/notosaurus/).
 
-[Unreleased]: https://github.com/cchabanois/notosaurus/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/cchabanois/notosaurus/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/cchabanois/notosaurus/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/cchabanois/notosaurus/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/cchabanois/notosaurus/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/cchabanois/notosaurus/compare/v1.0.0...v1.1.0
