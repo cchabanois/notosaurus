@@ -13,6 +13,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Changed
 
+- On a computer's wide screen, the lesson's page uses more of the screen, its cards side by side, their pictures larger.
 - On a wide screen, a card with a picture or a diagram opens in two columns: the picture large at the left, its texts at the right.
 - On a wide screen, a diagram opened to move its masks is shown whole, as tall as the screen allows.
 
