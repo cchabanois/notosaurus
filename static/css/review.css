@@ -221,7 +221,10 @@ body:has(.flash.editing) { overflow: hidden; }  /* the list behind it stays wher
 .diagram-clip:not(.open) .diagram :is(.crop-frame, .handle) { display: none; }
 .diagram-clip.open { position: fixed; inset: 0; z-index: 35; display: flex; flex-direction: column; gap: .5rem; padding: .6rem .8rem;
   overflow-y: auto; overscroll-behavior: contain; background: var(--surface); }
-.diagram-clip.open .diagram { flex: none; margin: 0; }
+/* The whole photo on the screen, its head and hint above it: as wide as the screen, or (a wide
+   screen) as tall as what they leave */
+.diagram-clip.open .diagram { flex: none; align-self: center; width: min(100%, calc((100dvh - 8rem) * var(--photo-ratio)));
+  margin: 0; }
 .diagram-clip.open .hint { margin: 0; }
 .diagram-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-weight: 800; }
 .cards.compact .flash:not(.editing, .peek) .card-doubt { flex: 1 0 100%; }

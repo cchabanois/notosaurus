@@ -1342,6 +1342,27 @@ def test_a_diagram_in_the_list_shows_only_its_frame(page):
     sync_api.expect(card).to_have_class(re.compile(r"\bediting\b"))
 
 
+def test_a_diagram_opened_on_a_wide_screen_fits_its_height(page):
+    """A diagram's photo opened on a computer's wide screen: whole on the screen, as tall as its
+    head and hint leave, never as wide as the screen and scrolled down to its bottom."""
+    page.set_viewport_size({"width": 1400, "height": 900})
+    page.goto("/")
+    add_photo(page, halves())
+    generate_from_photos(page, "Une carte par mot")
+    page.evaluate("""() => {
+        const app = Alpine.$data(document.querySelector('[x-data]'));
+        app.cards[0].mask = { page: 1, box: [0.2, 0.25, 0.3, 0.3], n: 1 };
+    }""")
+    card = page.locator(".flash").first
+    page.wait_for_function("document.querySelector('.diagram img').complete")
+    clip = open_card(card).locator(".diagram-clip")
+    clip.click()
+    sync_api.expect(clip).to_have_class(re.compile(r"\bopen\b"))
+    whole = card.locator(".diagram img").bounding_box()
+    assert whole and whole["y"] + whole["height"] <= 900 and whole["height"] > 600
+    assert whole["width"] / whole["height"] == pytest.approx(600 / 800, rel=0.02)
+
+
 @pytest.mark.parametrize("page", [{"has_touch": True}], indirect=True, ids=["touch"])
 def test_a_diagrams_card_swiped_from_its_photo_not_from_its_mask(page):
     """A diagram's card open: a finger swiped on its photo's frame turns to the next card, as
