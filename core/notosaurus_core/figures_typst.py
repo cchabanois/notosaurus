@@ -52,7 +52,17 @@ from xml.etree import ElementTree
 from pydantic import BaseModel, Field
 
 from . import figures, files, text_size, typst_source
-from .atlas_lock import ATLAS, LOCK, PackagesUnavailable, fetch_locked, locked, locked_archive  # noqa: F401
+from .atlas_lock import (  # noqa: F401
+    ATLAS,
+    HISTORY,
+    LOCK,
+    PackagesUnavailable,
+    fetch_locked,
+    is_locked,
+    locked,
+    locked_archive,
+    locked_archives,
+)
 
 HERE = Path(__file__).parent
 ARCHIVES = HERE / "typst"  # <name>-<version>.tar.gz, as Typst Universe publishes them (tools/typst_packages.py)
@@ -401,8 +411,8 @@ def _exports(name: str, version: str) -> tuple[frozenset[str], tuple[tuple[str, 
     """What a shipped package gives a glob import ("*"): the names its entrypoint defines or
     re-exports, and the packages it imports as modules (their binding, name, version)."""
     path = ARCHIVES / f"{name}-{version}.tar.gz"
-    if name == ATLAS and version == locked().version:
-        path = locked_archive()
+    if name in (locks := locked()) and version == locks[name].version:
+        path = locked_archive(name)
     if not path.is_file():
         return frozenset(), ()
     with tarfile.open(path, mode="r:gz") as tar:
@@ -678,52 +688,71 @@ def _refuse_forbidden(body: str) -> None:
 COMPILER = HERE / "typst_compile.py"  # run apart: a figure that loops never stops the server
 
 
-# The maps' atlas, a repository of its own, pinned by its lock (atlas_lock: its archive never
-# committed, fetched once). A change of it tried before it is released (the figure bench):
-# NOTOSAURUS_ATLAS_DIR, a checkout of it, drawn with instead
+# The maps' atlas, a repository of its own, its two packages pinned by its lock (atlas_lock:
+# their archives never committed, fetched once). A change of them tried before it is released
+# (the figure bench): NOTOSAURUS_ATLAS_DIR, a checkout of it, drawn with instead
 ATLAS_DIR = "NOTOSAURUS_ATLAS_DIR"
 
 
 def archives() -> list[Path]:
     """Every package's archive the figures are drawn with: the committed ones (Typst
-    Universe's, ours: typst/), and the locked atlas (an older one left beside them ignored)."""
-    committed = [a for a in ARCHIVES.glob("*.tar.gz") if not a.name.startswith(f"{ATLAS}-")]
-    return sorted([*committed, locked_archive()], key=lambda a: a.name)
+    Universe's, ours: typst/), and the locked atlas's (an older one left beside them ignored)."""
+    committed = [a for a in ARCHIVES.glob("*.tar.gz") if not is_locked(a.name)]
+    return sorted([*committed, *locked_archives()], key=lambda a: a.name)
 
 
 @dataclass(frozen=True)
 class _AtlasDev:
-    lib: Path  # the checkout's map function
-    data: Path  # the archive its data is read from
+    libs: dict[str, Path]  # each locked package's lib.typ, the checkout's
+    data: dict[str, Path]  # the archive each one's data is read from
     key: str  # what they hold: another key, another folder
 
 
-def _atlas_dev(shipped: Path) -> _AtlasDev | None:
-    """The atlas of NOTOSAURUS_ATLAS_DIR's checkout, when set: its lib.typ, on the data of its
-    newest build (dist/, its tools/atlas.py's), else of the locked archive."""
+def _atlas_dev(shipped: dict[str, Path]) -> _AtlasDev | None:
+    """The atlas of NOTOSAURUS_ATLAS_DIR's checkout, when set: each package's lib.typ
+    (packages/<name>/lib.typ), on the data of its newest build (dist/, its tools/atlas.py's),
+    else of the locked archive."""
     folder = os.environ.get(ATLAS_DIR)
     if not folder:
         return None
-    lib = Path(folder) / "lib.typ"
-    if not lib.is_file():
-        raise FileNotFoundError(f"{ATLAS_DIR}={folder}: no lib.typ there (a notosaurus-atlas checkout)")
-    built = sorted(Path(folder).glob(f"dist/{ATLAS}-*.tar.gz"), key=lambda a: a.stat().st_mtime_ns)
-    data = built[-1] if built else shipped
-    stat = data.stat()
-    key = hashlib.sha256(lib.read_bytes() + f"{data.resolve()} {stat.st_size} {stat.st_mtime_ns}".encode())
-    return _AtlasDev(lib, data, key.hexdigest())
+    libs = {name: Path(folder) / "packages" / name / "lib.typ" for name in shipped}
+    if missing := [str(lib) for lib in libs.values() if not lib.is_file()]:
+        raise FileNotFoundError(f"{ATLAS_DIR}={folder}: no {', '.join(missing)} (a notosaurus-atlas checkout)")
+    data = {}
+    for name, archive in shipped.items():
+        built = sorted(
+            (
+                a
+                for a in Path(folder).glob(f"dist/{name}-*.tar.gz")
+                if re.fullmatch(rf"{re.escape(name)}-[\d.]+\.tar\.gz", a.name)
+            ),
+            key=lambda a: a.stat().st_mtime_ns,
+        )
+        data[name] = built[-1] if built else archive
+    held = b"".join(lib.read_bytes() for lib in libs.values())
+    stats = " ".join(f"{d.resolve()} {d.stat().st_size} {d.stat().st_mtime_ns}" for d in data.values())
+    return _AtlasDev(libs, data, hashlib.sha256(held + stats.encode()).hexdigest())
+
+
+def _as_locked(lib: str, versions: dict[str, str]) -> str:
+    """A checkout's lib.typ importing the locked packages at their locked versions (the folders
+    they are unpacked in)."""
+    for name, version in versions.items():
+        lib = re.sub(rf'"@preview/{re.escape(name)}:[\d.]+"', f'"@preview/{name}:{version}"', lib)
+    return lib
 
 
 def packages() -> Path:
     """The packages' folder Typst reads (preview/<name>/<version>/), unpacked from the
-    archives once, in the cache: under a name made of the archives' own (the locked atlas's
+    archives once, in the cache: under a name made of the archives' own (the locked ones'
     sha256 too), so that a package changed is a new folder; written aside then renamed, never
     seen half unpacked. The atlas of NOTOSAURUS_ATLAS_DIR instead of the locked one when set
-    (_atlas_dev), at the locked one's version (the one typst_rules/map.typ imports)."""
+    (_atlas_dev), at the locked versions (the ones typst_rules/map.typ imports)."""
     every = archives()
-    atlas = next(a for a in every if a.name == locked().file)
-    dev = _atlas_dev(atlas)
-    names = [a.name for a in every] + [locked().sha256] + ([dev.key] if dev else [])
+    locks = locked()
+    shipped = {name: next(a for a in every if a.name == lock.file) for name, lock in locks.items()}
+    dev = _atlas_dev(shipped)
+    names = [a.name for a in every] + [lock.sha256 for lock in locks.values()] + ([dev.key] if dev else [])
     key = hashlib.sha256("\n".join(names).encode()).hexdigest()[:12]
     folder = files.cache_dir(f"typst-{key}")
     if folder.is_dir():
@@ -734,10 +763,13 @@ def packages() -> Path:
         for archive in every:
             name, version = archive.name.removesuffix(".tar.gz").rsplit("-", 1)
             unpacked = aside / "preview" / name / version
-            with tarfile.open(dev.data if dev and archive == atlas else archive, mode="r:gz") as tar:
+            checkout = dev is not None and name in dev.libs and archive == shipped[name]
+            with tarfile.open(dev.data[name] if dev and checkout else archive, mode="r:gz") as tar:
                 tar.extractall(unpacked, filter="data")
-            if dev and archive == atlas:
-                shutil.copyfile(dev.lib, unpacked / "lib.typ")
+            if dev and checkout:
+                lib = dev.libs[name].read_text(encoding="utf-8")
+                versions = {n: lock.version for n, lock in locks.items()}
+                (unpacked / "lib.typ").write_text(_as_locked(lib, versions), encoding="utf-8")
                 manifest = (unpacked / "typst.toml").read_text(encoding="utf-8")
                 manifest = re.sub(r'(?m)^version = ".*"$', f'version = "{version}"', manifest)
                 (unpacked / "typst.toml").write_text(manifest, encoding="utf-8")

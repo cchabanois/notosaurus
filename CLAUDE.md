@@ -82,17 +82,19 @@ another `port` in its config when 8000 is taken. `NOTOSAURUS_LLM=fake` (or the s
 - Judge a change to a figure family by drawing real descriptions with the real AI, before
   and after, several times each, and looking at every drawing: the `figure-bench` skill
   (`tools/bench_figures.py`).
-- The maps' atlas is a Typst package of ours in a repository of its own,
-  [cchabanois/notosaurus-atlas](https://github.com/cchabanois/notosaurus-atlas) (its `map`
-  function, the tool building its data, their tests). Notosaurus pins its release in
-  `core/notosaurus_core/typst/atlas.lock.json` (version, URL, sha256), never commits its
-  archive: `atlas_lock` fetches it once (into the cache, or beside the other archives with
+- The maps' atlas is two Typst packages of ours in a repository of their own,
+  [cchabanois/notosaurus-atlas](https://github.com/cchabanois/notosaurus-atlas):
+  `notosaurus-atlas` (today's world, MIT AND Unicode-3.0) and `notosaurus-atlas-history` (the
+  borders of 1815–1991, MIT AND GPL-3.0-only data; its `map` the present's given them, the one
+  `typst_rules/map.typ` imports), one version for both. Notosaurus pins their release in
+  `core/notosaurus_core/typst/atlas.lock.json` (version, URL, sha256 each), never commits their
+  archives: `atlas_lock` fetches them once (into the cache, or beside the other archives with
   `python -m notosaurus_core.atlas_lock`: the tests, CI, the add-on's build, the Docker images),
-  checked. `tools/atlas_fetch.py <version>` writes the lock, the version `typst_rules/map.typ`
-  imports and the one `figure_credits.json` credits. A change of the atlas is made and released
-  there, its version raised (an archive rebuilt under the same name is never unpacked again);
-  tried before with `NOTOSAURUS_ATLAS_DIR=<its checkout>` (its `lib.typ` on the data it built)
-  and the figure bench.
+  checked. `tools/atlas_fetch.py <version>` writes the lock, the version `map.typ` imports and
+  the ones `figure_credits.json` credits. A change of the atlas is made and released there, its
+  version raised (an archive rebuilt under the same name is never unpacked again); tried before
+  with `NOTOSAURUS_ATLAS_DIR=<its checkout>` (its packages' `lib.typ` on the data it built) and
+  the figure bench.
 - Every Typst package or data source shipped is credited in
   `core/notosaurus_core/figure_credits.json` with its licence and its page (served to the
   apps by the relay, `/v1/credits`: no new app needed), and its licence's notice ships with it

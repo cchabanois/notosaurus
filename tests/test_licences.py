@@ -2,6 +2,7 @@
 them, each with its licence file."""
 
 import re
+import tomllib
 from pathlib import Path
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
@@ -59,6 +60,8 @@ def test_the_atlas_ships_cldrs_licence():
 
     archive = locked_archive()
     with tarfile.open(archive) as tar:
+        assert "MIT License" in tar.extractfile("LICENSE").read().decode()  # its code's
+        assert not any(n.startswith("borders/") for n in tar.getnames())  # no GPL-3.0 data in it
         notice = tar.extractfile("LICENSE-CLDR").read().decode()
         assert "LICENSE-CLDR" in tar.extractfile("NOTICE").read().decode()
     assert "UNICODE LICENSE V3" in notice and "Copyright © 2004-2024 Unicode, Inc." in notice
@@ -75,10 +78,13 @@ def test_the_atlas_ships_the_past_borders_licence():
 
     assert any(c["name"] == "OpenHistoricalMap" and c["licence"] == "CC0-1.0" for c in CREDITS)
     assert any(c["name"] == "historical-basemaps" and c["licence"] == "GPL-3.0" for c in CREDITS)
-    from notosaurus_core.figures_typst import locked_archive
+    from notosaurus_core.figures_typst import HISTORY, locked_archive
 
-    archive = locked_archive()
+    archive = locked_archive(HISTORY)  # (the past's package: its borders derived from GPL-3.0 data)
     with tarfile.open(archive) as tar:
+        assert (
+            tomllib.loads(tar.extractfile("typst.toml").read().decode())["package"]["license"] == "MIT AND GPL-3.0-only"
+        )
         licence = tar.extractfile("LICENSE-historical-basemaps").read().decode()
         notice = tar.extractfile("NOTICE").read().decode()
         assert {"borders/1914.json", "borders/1942.json", "borders/1960.json"} <= set(tar.getnames())

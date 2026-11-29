@@ -2,7 +2,7 @@
 
 Usage: .venv/bin/python tools/build_addon.py
 The add-on installs the server's dependencies with uv on first start (see
-anki_addon/launcher.py); only source files are packaged here, and the maps' atlas its lock pins
+anki_addon/launcher.py); only source files are packaged here, and the maps' atlas packages its lock pins
 (fetched first: atlas_lock.fetch_locked), so that the add-on never downloads it.
 """
 
@@ -27,11 +27,11 @@ def files(folder: Path):
             yield path
 
 
-def core_files(atlas: Path):
-    """notosaurus_core's files, with the locked atlas's archive and no other atlas (an older
-    one fetched beside it once)."""
+def core_files(atlas: list[Path]):
+    """notosaurus_core's files, with the locked atlas's archives and no other (an older one
+    fetched beside them once)."""
     for path in files(ROOT / "core" / "notosaurus_core"):
-        if not path.name.startswith(f"{atlas_lock.ATLAS}-") or path == atlas:
+        if not atlas_lock.is_locked(path.name) or path in atlas:
             yield path
 
 

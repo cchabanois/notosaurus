@@ -109,9 +109,15 @@
  },
  {
   "name": "notosaurus-atlas",
-  "version": "0.19.0",
-  "licence": "AGPL-3.0-or-later",
-  "url": "https://github.com/cchabanois/notosaurus-atlas"
+  "version": "0.20.0",
+  "licence": "MIT AND Unicode-3.0",
+  "url": "https://github.com/cchabanois/notosaurus-atlas/tree/main/packages/notosaurus-atlas"
+ },
+ {
+  "name": "notosaurus-atlas-history",
+  "version": "0.20.0",
+  "licence": "MIT AND GPL-3.0-only",
+  "url": "https://github.com/cchabanois/notosaurus-atlas/tree/main/packages/notosaurus-atlas-history"
  },
  {
   "name": "notosaurus-icons",
