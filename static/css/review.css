@@ -165,7 +165,7 @@ body:has(.flash.editing) { overflow: hidden; }  /* the list behind it stays wher
   .flash.editing { box-shadow: 0 0 0 100vmax rgb(10 12 20 / .4); }
 }
 @media (min-width: 840px) and (min-height: 600px) {
-  .card-arrows { display: block; }
+  .card-arrows { display: contents; }  /* nothing of its own: in the cards' grid, no cell */
   .card-arrows button { position: fixed; top: calc(50vh - 2.5rem); z-index: 26; width: 3.5rem; height: 5rem; padding: 0;
     border: 0; border-radius: var(--radius); background: rgb(255 255 255 / .14); color: #fff; font-size: 2.6rem;
     line-height: 1; cursor: pointer; }
@@ -190,6 +190,10 @@ body:has(.flash.editing) { overflow: hidden; }  /* the list behind it stays wher
   .cards .flash.beside:is(.editing, .peek) > .card-picture .figure-check-row { max-width: none; }
 }
 
+/* A wide screen: the cards side by side, as many as fit (the page wider: layout.css) */
+@media (min-width: 1100px) {
+  .cards.compact { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: .6rem; }
+}
 /* The list, compact: a card's front and back (two lines each), its picture small beside them,
    the rest in the card open (touched anywhere, it opens: app-cards.js openCard) */
 .review-all { display: block; margin: 0 0 .6rem auto; }

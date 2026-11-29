@@ -966,7 +966,8 @@ def test_photos_and_pdfs_dropped_on_their_tiles(page):
 COLORS = ("red", "blue", "green", "orange", "purple", "yellow", "navy", "teal", "maroon", "olive")
 
 
-@pytest.mark.parametrize("width", [360, 1280])
+# 1000: under the wider page (layout.css), ten pages more than its strip holds
+@pytest.mark.parametrize("width", [360, 1000])
 def test_more_pages_than_the_strip_holds(page, width):
     """More pages than the strip's two rows hold beside the add buttons (four on a narrow phone,
     as many as its columns give on a wider screen): the section no taller than with four, its
