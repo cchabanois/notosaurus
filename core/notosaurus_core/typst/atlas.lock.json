@@ -1,12 +1,12 @@
 {
  "notosaurus-atlas": {
-  "version": "0.21.0",
-  "url": "https://github.com/cchabanois/notosaurus-atlas/releases/download/v0.21.0/notosaurus-atlas-0.21.0.tar.gz",
-  "sha256": "da1b885af52a76d223bdf269008fd990e54b60527671ff7d9d1260c17e71c73e"
+  "version": "0.22.0",
+  "url": "https://github.com/cchabanois/notosaurus-atlas/releases/download/v0.22.0-rc.2/notosaurus-atlas-0.22.0.tar.gz",
+  "sha256": "9001bfc5a2a269d40af90d03950da88eb14a0b890edadf3d3b59f5a77ee56b92"
  },
  "notosaurus-atlas-history": {
-  "version": "0.21.0",
-  "url": "https://github.com/cchabanois/notosaurus-atlas/releases/download/v0.21.0/notosaurus-atlas-history-0.21.0.tar.gz",
-  "sha256": "e6ccc676b3c6592b5841301a1ee8c54968567feeba2d4d2c81e3cdd66ca810a1"
+  "version": "0.22.0",
+  "url": "https://github.com/cchabanois/notosaurus-atlas/releases/download/v0.22.0-rc.2/notosaurus-atlas-history-0.22.0.tar.gz",
+  "sha256": "943b1b24dab6288b57bfd687a369b5ca936b3a3b3c1564dc03623455e44cc0b3"
  }
 }
