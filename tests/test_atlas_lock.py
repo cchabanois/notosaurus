@@ -5,6 +5,7 @@ unpacked with it, another lock another folder. No network: the lock's URL a loca
 import hashlib
 import io
 import json
+import os
 import tarfile
 
 import pytest
@@ -62,6 +63,8 @@ def test_an_archive_shipped_beside_the_packages_used_first(lock, tmp_path):
     shipped = atlas_lock.fetch_locked(atlas_lock.ARCHIVES)
     assert shipped.parent == tmp_path / "shipped"
     assert atlas_lock.locked_archive() == shipped and not (tmp_path / "cache" / "downloads").exists()
+    if os.name == "posix":  # readable by another user (the images: fetched as root, run as another)
+        assert shipped.stat().st_mode & 0o044 == 0o044
 
 
 def test_an_archive_not_the_locks_refused_nothing_installed(lock, tmp_path):

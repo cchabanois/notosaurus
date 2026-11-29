@@ -75,6 +75,9 @@ def fetch_locked(folder: Path | None = None) -> Path:
     try:
         with os.fdopen(handle, "wb") as out:
             out.write(raw)
+        # readable by every user, as an archive of the package is (mkstemp's are its owner's
+        # only): the Docker images fetch it as root, run as another user
+        os.chmod(aside, 0o644)
         os.replace(aside, path)
     finally:
         Path(aside).unlink(missing_ok=True)
