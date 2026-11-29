@@ -43,7 +43,8 @@ const diagramPart = {
   diagramClip(card) {
     const [x0, y0, x1, y1] = this.cropFor(card).box;
     const w = x1 - x0 || 1, h = y1 - y0 || 1;
-    return `--cx: ${x0}; --cy: ${y0}; --cw: ${w}; --ch: ${h}; --crop-ratio: ${(w * (this.photoRatios[this.photoFor(card)] || 1)) / h}`;
+    const ratio = this.photoRatios[this.photoFor(card)] || 1;
+    return `--cx: ${x0}; --cy: ${y0}; --cw: ${w}; --ch: ${h}; --crop-ratio: ${(w * ratio) / h}; --photo-ratio: ${ratio}`;
   },
 
   // A diagram's photo loaded: its proportions kept by the photo, not the card: a card given anew
