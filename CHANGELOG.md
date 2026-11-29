@@ -9,7 +9,12 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Changed
 
+- Maps size cities by proportional circles only when the description gives their numbers.
 - 🗺️ The maps' atlas is now two packages under the MIT licence, the maps of a past year credited with their GPL-3.0 data (the licences page).
+
+### Fixed
+
+- Maps draw a region's capital (Rennes) and every city of half a million people (Bonn) instead of leaving them out.
 
 ## [1.2.1] - 2026-11-29
 
