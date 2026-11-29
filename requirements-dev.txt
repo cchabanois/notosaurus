@@ -5,4 +5,3 @@ pytest-timeout  # a test that hangs fails with its stack (pyproject.toml: timeou
 ruff
 httpx
 hypothesis
-shapely>=2.2.0  # tools/atlas.py: regions simplified together

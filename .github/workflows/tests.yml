@@ -54,7 +54,7 @@ jobs:
           else
             echo "platforms=false" >> "$GITHUB_OUTPUT"
           fi
-          if echo "$changed" | grep -qE "^core/notosaurus_core/(typst|atlas|figure)|^tests/figures/|^tools/atlas|$shared"; then
+          if echo "$changed" | grep -qE "^core/notosaurus_core/(typst|figure)|^tests/figures/|$shared"; then
             echo "figures=true" >> "$GITHUB_OUTPUT"
           else
             echo "figures=false" >> "$GITHUB_OUTPUT"

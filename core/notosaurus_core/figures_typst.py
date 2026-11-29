@@ -2,7 +2,7 @@
 with ctz-euclide (marks at their segment's middle, angles between their rays), graphs with
 lilaq (a curve computed from its function), sets with cetz-venn, diagrams with fletcher,
 circuits with zap, chemistry with alchemist, timelines with cetz (our timeline function),
-maps with our atlas (notosaurus-atlas: Natural Earth's countries and cities, tools/atlas.py),
+maps with our atlas (notosaurus-atlas: Natural Earth's countries and cities, a repository of its own),
 clocks with cetz (our clock function: its hands placed by the time), solids with cetz (our
 cuboid, prism, pyramid in cavalier perspective, their hidden edges computed; cylinder, cone,
 sphere as textbooks draw them, in proportion), charts and phylogenetic trees with cetz (our
@@ -674,12 +674,46 @@ def _refuse_forbidden(body: str) -> None:
 COMPILER = HERE / "typst_compile.py"  # run apart: a figure that loops never stops the server
 
 
+# The maps' atlas, a repository of its own (https://github.com/cchabanois/notosaurus-atlas): its
+# release's archive shipped in typst/ (tools/atlas_fetch.py). A change of it tried before it is
+# released (the figure bench): NOTOSAURUS_ATLAS_DIR, a checkout of it, drawn with instead
+ATLAS = "notosaurus-atlas"
+ATLAS_DIR = "NOTOSAURUS_ATLAS_DIR"
+
+
+@dataclass(frozen=True)
+class _AtlasDev:
+    lib: Path  # the checkout's map function
+    data: Path  # the archive its data is read from
+    key: str  # what they hold: another key, another folder
+
+
+def _atlas_dev(shipped: Path) -> _AtlasDev | None:
+    """The atlas of NOTOSAURUS_ATLAS_DIR's checkout, when set: its lib.typ, on the data of its
+    newest build (dist/, its tools/atlas.py's), else of the archive shipped."""
+    folder = os.environ.get(ATLAS_DIR)
+    if not folder:
+        return None
+    lib = Path(folder) / "lib.typ"
+    if not lib.is_file():
+        raise FileNotFoundError(f"{ATLAS_DIR}={folder}: no lib.typ there (a notosaurus-atlas checkout)")
+    built = sorted(Path(folder).glob(f"dist/{ATLAS}-*.tar.gz"), key=lambda a: a.stat().st_mtime_ns)
+    data = built[-1] if built else shipped
+    stat = data.stat()
+    key = hashlib.sha256(lib.read_bytes() + f"{data.resolve()} {stat.st_size} {stat.st_mtime_ns}".encode())
+    return _AtlasDev(lib, data, key.hexdigest())
+
+
 def packages() -> Path:
     """The packages' folder Typst reads (preview/<name>/<version>/), unpacked from the
     archives once, in the cache: under a name made of the archives' own, so that a package
-    changed is a new folder; written aside then renamed, never seen half unpacked."""
+    changed is a new folder; written aside then renamed, never seen half unpacked. The atlas
+    of NOTOSAURUS_ATLAS_DIR instead of the shipped one when set (_atlas_dev), at the shipped
+    one's version (the one typst_rules/map.typ imports)."""
     archives = sorted(ARCHIVES.glob("*.tar.gz"))
-    key = hashlib.sha256("\n".join(a.name for a in archives).encode()).hexdigest()[:12]
+    shipped = next((a for a in archives if a.name.startswith(f"{ATLAS}-")), None)
+    dev = _atlas_dev(shipped) if shipped else None
+    key = hashlib.sha256("\n".join([a.name for a in archives] + ([dev.key] if dev else [])).encode()).hexdigest()[:12]
     folder = files.cache_dir(f"typst-{key}")
     if folder.is_dir():
         return folder
@@ -688,8 +722,14 @@ def packages() -> Path:
     try:
         for archive in archives:
             name, version = archive.name.removesuffix(".tar.gz").rsplit("-", 1)
-            with tarfile.open(archive, mode="r:gz") as tar:
-                tar.extractall(aside / "preview" / name / version, filter="data")
+            unpacked = aside / "preview" / name / version
+            with tarfile.open(dev.data if dev and archive == shipped else archive, mode="r:gz") as tar:
+                tar.extractall(unpacked, filter="data")
+            if dev and archive == shipped:
+                shutil.copyfile(dev.lib, unpacked / "lib.typ")
+                manifest = (unpacked / "typst.toml").read_text(encoding="utf-8")
+                manifest = re.sub(r'(?m)^version = ".*"$', f'version = "{version}"', manifest)
+                (unpacked / "typst.toml").write_text(manifest, encoding="utf-8")
         os.replace(aside, folder)
         _remove_others(folder)
     except OSError:

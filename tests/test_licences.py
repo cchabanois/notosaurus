@@ -34,7 +34,7 @@ def test_every_figure_package_shipped_is_credited():
     archives = (STATIC.parent / "core" / "notosaurus_core" / "typst").glob("*.tar.gz")
     shipped = {re.fullmatch(r"(.+)-([\d.]+)\.tar\.gz", a.name).groups() for a in archives}
     assert shipped <= listed, shipped - listed
-    assert ("Natural Earth", "5.1.2") in listed  # notosaurus-atlas's data (tools/atlas.py)
+    assert ("Natural Earth", "5.1.2") in listed  # notosaurus-atlas's data (its repository)
     assert {("Unicode CLDR", "46.0"), ("Wikidata", "2026-11")} <= listed  # its names, its places of history
     assert all(c["licence"] and c["url"].startswith("https://") for c in CREDITS)
     script = (STATIC / "licences.js").read_text(encoding="utf-8")
