@@ -84,13 +84,15 @@ another `port` in its config when 8000 is taken. `NOTOSAURUS_LLM=fake` (or the s
   (`tools/bench_figures.py`).
 - The maps' atlas is a Typst package of ours in a repository of its own,
   [cchabanois/notosaurus-atlas](https://github.com/cchabanois/notosaurus-atlas) (its `map`
-  function, the tool building its data, their tests); shipped here as its release's archive
-  (`core/notosaurus_core/typst/notosaurus-atlas-<version>.tar.gz`), taken by
-  `tools/atlas_fetch.py <version>` (which also sets the version `typst_rules/map.typ` imports
-  and `figure_credits.json` credits). A change of the atlas is made and released there, its
-  version raised: the packages are unpacked once into a cache named after the archives, so an
-  archive rebuilt under the same name is never read again. Tried before its release with
-  `NOTOSAURUS_ATLAS_DIR=<its checkout>` (its `lib.typ` on the data it built), with the figure bench.
+  function, the tool building its data, their tests). Notosaurus pins its release in
+  `core/notosaurus_core/typst/atlas.lock.json` (version, URL, sha256), never commits its
+  archive: `atlas_lock` fetches it once (into the cache, or beside the other archives with
+  `python -m notosaurus_core.atlas_lock`: the tests, CI, the add-on's build, the Docker images),
+  checked. `tools/atlas_fetch.py <version>` writes the lock, the version `typst_rules/map.typ`
+  imports and the one `figure_credits.json` credits. A change of the atlas is made and released
+  there, its version raised (an archive rebuilt under the same name is never unpacked again);
+  tried before with `NOTOSAURUS_ATLAS_DIR=<its checkout>` (its `lib.typ` on the data it built)
+  and the figure bench.
 - Every Typst package or data source shipped is credited in
   `core/notosaurus_core/figure_credits.json` with its licence and its page (served to the
   apps by the relay, `/v1/credits`: no new app needed), and its licence's notice ships with it

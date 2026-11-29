@@ -31,8 +31,9 @@ def test_every_figure_package_shipped_is_credited():
     from notosaurus_core.figures_typst import CREDITS
 
     listed = {(c["name"], c["version"]) for c in CREDITS}
-    archives = (STATIC.parent / "core" / "notosaurus_core" / "typst").glob("*.tar.gz")
-    shipped = {re.fullmatch(r"(.+)-([\d.]+)\.tar\.gz", a.name).groups() for a in archives}
+    from notosaurus_core.figures_typst import archives
+
+    shipped = {re.fullmatch(r"(.+)-([\d.]+)\.tar\.gz", a.name).groups() for a in archives()}
     assert shipped <= listed, shipped - listed
     assert ("Natural Earth", "5.1.2") in listed  # notosaurus-atlas's data (its repository)
     assert {("Unicode CLDR", "46.0"), ("Wikidata", "2026-11")} <= listed  # its names, its places of history
@@ -54,7 +55,9 @@ def test_the_atlas_ships_cldrs_licence():
     with every copy of them (as it asks), in the archive the add-on and the app ship."""
     import tarfile
 
-    (archive,) = (STATIC.parent / "core" / "notosaurus_core" / "typst").glob("notosaurus-atlas-*.tar.gz")
+    from notosaurus_core.figures_typst import locked_archive
+
+    archive = locked_archive()
     with tarfile.open(archive) as tar:
         notice = tar.extractfile("LICENSE-CLDR").read().decode()
         assert "LICENSE-CLDR" in tar.extractfile("NOTICE").read().decode()
@@ -72,7 +75,9 @@ def test_the_atlas_ships_the_past_borders_licence():
 
     assert any(c["name"] == "OpenHistoricalMap" and c["licence"] == "CC0-1.0" for c in CREDITS)
     assert any(c["name"] == "historical-basemaps" and c["licence"] == "GPL-3.0" for c in CREDITS)
-    (archive,) = (STATIC.parent / "core" / "notosaurus_core" / "typst").glob("notosaurus-atlas-*.tar.gz")
+    from notosaurus_core.figures_typst import locked_archive
+
+    archive = locked_archive()
     with tarfile.open(archive) as tar:
         licence = tar.extractfile("LICENSE-historical-basemaps").read().decode()
         notice = tar.extractfile("NOTICE").read().decode()

@@ -31,7 +31,7 @@ def test_a_figure_drawn_in_typst_compiled_offline():
 def test_typst_packages_unpacked_once_from_their_archives():
     """One archive per package (tools/typst_packages.py), each where Typst looks for it
     (preview/<name>/<version>/typst.toml), unpacked once: drawn again, the same folder."""
-    archives = sorted(figures_typst.ARCHIVES.glob("*.tar.gz"))
+    archives = figures_typst.archives()
     assert archives and not (figures_typst.ARCHIVES / "preview").exists()
     folder = figures_typst.packages()
     for archive in archives:
@@ -85,7 +85,7 @@ def test_an_atlas_checkout_drawn_with_before_its_release(monkeypatch, tmp_path):
     from notosaurus_core import files
 
     monkeypatch.setattr(files, "_cache_root", lambda: tmp_path / "cache")  # restored after
-    (shipped,) = figures_typst.ARCHIVES.glob("notosaurus-atlas-*.tar.gz")
+    shipped = figures_typst.locked_archive()
     version = shipped.name.removesuffix(".tar.gz").rsplit("-", 1)[1]
     with tarfile.open(shipped, mode="r:gz") as tar:
         lib = tar.extractfile("lib.typ").read().decode()  # type: ignore[union-attr]

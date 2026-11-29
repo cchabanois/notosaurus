@@ -49,7 +49,7 @@ def main() -> None:
         todo += fetch(name, version)
     kept = {f"{name}-{version}.tar.gz" for name, version in done}
     for old in TARGET.glob("*.tar.gz"):
-        if old.name not in kept:
+        if old.name not in kept and not old.name.startswith("notosaurus-atlas-"):  # the atlas: its lock's
             old.unlink()
     print(f"{len(done)} packages, {sum(f.stat().st_size for f in TARGET.glob('*.tar.gz')) / 1e6:.2f} MB")
 

@@ -1202,7 +1202,8 @@
       "not_paired": "Dieses Gerät ist noch nicht zugelassen: Scanne den QR-Code von Notosaurus (in Anki: Extras → Notosaurus → Auf dem Handy öffnen; sonst in den Einstellungen, auf dem Computer)."
     },
     "figure": {
-      "invalid": "Die von der KI gezeichnete Figur ist nicht lesbar: Zeichne sie neu."
+      "invalid": "Die von der KI gezeichnete Figur ist nicht lesbar: Zeichne sie neu.",
+      "packages_unavailable": "Der Kartenatlas konnte nicht heruntergeladen werden (einmalig, um die Abbildungen zu zeichnen): Prüfen Sie die Internetverbindung und versuchen Sie es erneut."
     },
     "data": {
       "too_new": "Diese Daten ({what}) stammen aus einer neueren Version von Notosaurus: Aktualisiere Notosaurus, um sie zu nutzen."

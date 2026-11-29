@@ -1,10 +1,11 @@
 """The maps' atlas (the figures' "map" family), a Typst package of its own repository
 (https://github.com/cchabanois/notosaurus-atlas: its map function, the tool that builds its data,
-their tests), shipped here as its release's archive: core/notosaurus_core/typst/
-notosaurus-atlas-<version>.tar.gz, unpacked with the others (figures_typst.packages). This takes
-a release's archive, checks it (its sha256 as GitHub gives it, its typst.toml's name and version,
-its map function and data in it), puts it in place of the one shipped, and the version where it
-is said (typst_rules/map.typ's import, figure_credits.json); then commit what it wrote.
+their tests), pinned here by its release: core/notosaurus_core/typst/atlas.lock.json (its
+version, its archive's URL and sha256), the archive fetched from there when needed
+(figures_typst.fetch_locked), never committed. This takes a release's archive, checks it (its
+sha256 as GitHub gives it, its typst.toml's name and version, its map function and data in it),
+writes the lock and the version where it is said (typst_rules/map.typ's import,
+figure_credits.json); then commit what it wrote.
 
   .venv/bin/python tools/atlas_fetch.py <version>
 
@@ -24,7 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CORE = ROOT / "core" / "notosaurus_core"
-TARGET = CORE / "typst"
+LOCK = CORE / "typst" / "atlas.lock.json"
 MAP = CORE / "typst_rules" / "map.typ"
 CREDITS = CORE / "figure_credits.json"
 NAME = "notosaurus-atlas"
@@ -40,12 +41,13 @@ def _get(url: str) -> bytes:
         return response.read()
 
 
-def download(version: str) -> tuple[bytes, str | None]:
-    """The release's archive, and its sha256 as GitHub gives it ("sha256:…"; none for an old
-    release)."""
+def download(version: str) -> tuple[bytes, str, str]:
+    """The release's archive, its URL, and its sha256 as GitHub gives it ("sha256:…")."""
     release = json.loads(_get(RELEASE.format(version)))
     asset = next(a for a in release["assets"] if a["name"] == f"{NAME}-{version}.tar.gz")
-    return _get(asset["browser_download_url"]), asset.get("digest")
+    if not asset.get("digest"):
+        raise ValueError("GitHub gives no sha256 for the release's archive")
+    return _get(asset["browser_download_url"]), asset["browser_download_url"], asset["digest"]
 
 
 def check(raw: bytes, version: str, digest: str | None) -> None:
@@ -72,22 +74,25 @@ def with_version(map_typ: str, credits: str, version: str) -> tuple[str, str]:
     return map_typ, credits
 
 
-def install(raw: bytes, version: str, target: Path = TARGET, map_path: Path = MAP, credits: Path = CREDITS) -> Path:
-    """The archive in place of the atlas's others, its version where it is said."""
+def lock(version: str, url: str, raw: bytes) -> str:
+    """The lock's text: the release's archive, by its URL and sha256."""
+    entry = {"version": version, "url": url, "sha256": hashlib.sha256(raw).hexdigest()}
+    return json.dumps({NAME: entry}, indent=1) + "\n"
+
+
+def install(
+    raw: bytes, version: str, url: str, lock_path: Path = LOCK, map_path: Path = MAP, credits: Path = CREDITS
+) -> None:
+    """The lock on the release's archive, its version where it is said."""
     map_typ, credited = with_version(map_path.read_text(encoding="utf-8"), credits.read_text(encoding="utf-8"), version)
-    archive = target / f"{NAME}-{version}.tar.gz"
-    for old in target.glob(f"{NAME}-*.tar.gz"):
-        if old != archive:
-            old.unlink()
-    archive.write_bytes(raw)
+    lock_path.write_text(lock(version, url, raw), encoding="utf-8")
     map_path.write_text(map_typ, encoding="utf-8")
     credits.write_text(credited, encoding="utf-8")
-    return archive
 
 
 if __name__ == "__main__":
     (wanted,) = sys.argv[1:]
-    raw, digest = download(wanted)
+    raw, url, digest = download(wanted)
     check(raw, wanted, digest)
-    written = install(raw, wanted)
-    print(f"{written.relative_to(ROOT)}: {len(raw) // 1024} KB, sha256 {hashlib.sha256(raw).hexdigest()}")
+    install(raw, wanted, url)
+    print(f"{LOCK.relative_to(ROOT)}: {url}, {len(raw) // 1024} KB, sha256 {hashlib.sha256(raw).hexdigest()}")

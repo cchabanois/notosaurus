@@ -7,6 +7,8 @@ COPY pyproject.toml .
 COPY app app
 COPY core/notosaurus_core notosaurus_core
 COPY static static
+# The maps' atlas its lock pins, in the image: never downloaded when running
+RUN python -m notosaurus_core.atlas_lock
 
 # Not root: its own user, owning the data folder. A new named volume takes this owner;
 # one made by an older image (root's) is handed over once with
