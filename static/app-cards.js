@@ -183,6 +183,44 @@ const cardsPart = {
     }, 200);
   },
 
+  // ‹ › can go there: a card (or the lesson's end) before or after the one edited
+  canMove(step) {
+    const keys = this.reviewKeys(), at = keys.indexOf(this.editing);
+    return at !== -1 && keys[at + step] !== undefined;
+  },
+
+  // ← → on a computer: the previous or the next card, as ‹ ›. Not while a text is typed (its
+  // cursor moves), nor with what is open over the card (a diagram, a picture, a sheet), nor with
+  // a modifier (Alt+← is the browser's back)
+  keyCard(event) {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (!step || this.editing === "" || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.target.closest?.("input, textarea, select, [contenteditable]")) return;
+    if (this.diagramOpen !== "" || this.pictureOpen !== "" || this.viewer.open || this.report.open || this.asking.open || this.hiding.open) return;
+    event.preventDefault();
+    this.moveEditing(step);
+  },
+
+  // Two fingers sideways on a touchpad (a wheel's sideways scroll) over the card edited: the next
+  // card (to the left, as a finger's swipe) or the previous one, once a gesture: its events come
+  // in a burst, then its momentum's, until a pause. What scrolls sideways itself (a long formula)
+  // scrolls.
+  wheelCard(event) {
+    if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+    for (let el = event.target; el && el !== event.currentTarget; el = el.parentElement) {
+      if (el.scrollWidth > el.clientWidth && /auto|scroll/.test(getComputedStyle(el).overflowX)) return;
+    }
+    event.preventDefault();  // nor the browser's back, on a Mac
+    const gesture = (this.cardWheel ??= { dx: 0, done: false, timer: 0 });
+    clearTimeout(gesture.timer);
+    gesture.timer = setTimeout(() => (this.cardWheel = null), 250);
+    if (gesture.done) return;
+    gesture.dx += event.deltaMode === WheelEvent.DOM_DELTA_LINE ? event.deltaX * 16 : event.deltaX;
+    if (Math.abs(gesture.dx) < 80) return;
+    gesture.done = true;
+    if (this.canMove(Math.sign(gesture.dx))) this.moveEditing(Math.sign(gesture.dx));
+  },
+
   // Another lesson shown (or a new one): nothing of the one before left full screen (a card
   // edited, its diagram or picture, the lesson's end), nor half dragged
   leaveCards() {

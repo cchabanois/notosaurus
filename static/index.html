@@ -377,14 +377,15 @@
               x-text="$t('app.review.readAll')"></button>
       <!-- Compact: a card's front and back, its picture small; touched, it opens full screen with all
            the rest (a lesson read only: every card whole, as it can't be opened) -->
-      <div class="cards" :class="{ compact: !readOnly() }">
+      <div class="cards" :class="{ compact: !readOnly() }" @keydown.window="keyCard($event)">
         <template x-for="card in cards" :key="card.key">
           <article class="flash" :data-card="card.key"
                    @click.capture="if (!shownEdited(card) && !readOnly() && !$event.target.closest('.card-doubt .btn, .pick, .listen')) {
                      $event.stopPropagation(); $event.preventDefault(); examPick ? togglePick(card) : openCard(card) }"
                    @touchstart.passive="isEditing(card) && touchCard($event)" @touchmove.passive="isEditing(card) && touchCard($event)"
                    @touchend.passive="isEditing(card) && touchCard($event)" @touchcancel.passive="isEditing(card) && touchCard($event)"
-                   :class="{ editing: isEditing(card), peek: peek === card.key, 'slide-next': isEditing(card) && slide === 1, 'slide-prev': isEditing(card) && slide === -1, changed: card._state, linked: card._linked, 'has-explain': card._explain?.open, 'has-fix': card._fix || card._fixed, 'has-diagram': card.mask, 'has-doubt': card.doubt, 'has-picture': card.picture || card.picture_prompt || card.figure || pictureOpen === card.key }">
+                   @wheel="isEditing(card) && wheelCard($event)"
+                   :class="{ editing: isEditing(card), beside: (card.mask && photoFor(card)) || pictureShown(card, false), peek: peek === card.key, 'slide-next': isEditing(card) && slide === 1, 'slide-prev': isEditing(card) && slide === -1, changed: card._state, linked: card._linked, 'has-explain': card._explain?.open, 'has-fix': card._fix || card._fixed, 'has-diagram': card.mask, 'has-doubt': card.doubt, 'has-picture': card.picture || card.picture_prompt || card.figure || pictureOpen === card.key }">
             <!-- Edited: the card full screen (a dialog on a wide screen), its ✕ done with it (saved).
                  Escape or Android's back too, unless what is open over it (closed first), or what it
                  closes on its own (its correction's field, its menu, its picture's page), is the one
@@ -777,7 +778,8 @@
         <article class="flash lesson-end" data-card="end"
                  :class="{ editing: editing === 'end', peek: peek === 'end', 'slide-next': editing === 'end' && slide === 1 }"
                  @touchstart.passive="editing === 'end' && touchCard($event)" @touchmove.passive="editing === 'end' && touchCard($event)"
-                 @touchend.passive="editing === 'end' && touchCard($event)" @touchcancel.passive="editing === 'end' && touchCard($event)">
+                 @touchend.passive="editing === 'end' && touchCard($event)" @touchcancel.passive="editing === 'end' && touchCard($event)"
+                 @wheel="editing === 'end' && wheelCard($event)">
           <header class="card-sheet-head" @keydown.escape.window.capture="editing === 'end' && !asking.open && doneEditing()">
             <span x-text="$t('app.review.endTitle')"></span>
             <button type="button" class="icon-btn nav" @click="moveEditing(-1)"
@@ -793,6 +795,14 @@
           </div>
         </article>
         </template>
+        <!-- A computer's screen: the card a dialog, ‹ › large on either side of it, easy to reach
+             with a mouse (a phone: the card full screen, swiped) -->
+        <div class="card-arrows" x-show="editing !== '' && diagramOpen === '' && pictureOpen === ''">
+          <button type="button" class="stops-dictation prev" @click="moveEditing(-1)" :disabled="!canMove(-1)"
+                  :aria-label="$t('app.review.previousCard')" :title="$t('app.review.previousCard')">‹</button>
+          <button type="button" class="stops-dictation next" @click="moveEditing(1)" :disabled="!canMove(1)"
+                  :aria-label="$t('app.review.nextCard')" :title="$t('app.review.nextCard')">›</button>
+        </div>
       </div>
 
       <button class="btn dashed wide" x-show="!readOnly()" @click="addCard()" x-text="$t('app.review.addCard')"></button>

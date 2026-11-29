@@ -153,11 +153,42 @@ body:has(.flash.editing) { overflow: hidden; }  /* the list behind it stays wher
 @keyframes card-from-right { from { transform: translateX(100%); } }
 @keyframes card-from-left { from { transform: translateX(-100%); } }
 @media (prefers-reduced-motion: reduce) { .flash.editing.slide-next, .flash.editing.slide-prev { animation: none; } }
-@media (min-width: 720px) {
-  .flash:is(.editing, .peek) { inset: 4vh 0 auto; width: min(640px, calc(100% - 2rem)); max-height: 92vh; margin: 0 auto;
+/* A wide screen tall enough (a computer, a tablet; not a phone on its side, kept full screen):
+   a dialog, its text a readable width. ‹ › large on either side of it once there is room (a
+   mouse's target, not the head's small ones) */
+.card-arrows { display: none; }
+@media (min-width: 720px) and (min-height: 600px) {
+  .cards { --sheet-width: min(640px, calc(100vw - 2rem)); }
+  .flash:is(.editing, .peek) { inset: 4vh 0 auto; width: var(--sheet-width); max-height: 92vh; margin: 0 auto;
     border-radius: var(--radius); }
   .flash.editing { box-shadow: 0 0 0 100vmax rgb(10 12 20 / .4); }
 }
+@media (min-width: 840px) and (min-height: 600px) {
+  .card-arrows { display: block; }
+  .card-arrows button { position: fixed; top: calc(50vh - 2.5rem); z-index: 26; width: 3.5rem; height: 5rem; padding: 0;
+    border: 0; border-radius: var(--radius); background: rgb(255 255 255 / .14); color: #fff; font-size: 2.6rem;
+    line-height: 1; cursor: pointer; }
+  .card-arrows button:hover:not(:disabled) { background: rgb(255 255 255 / .28); }
+  .card-arrows button:disabled { opacity: .3; cursor: default; }
+  .card-arrows .prev { right: calc(50vw + var(--sheet-width) / 2 + .75rem); }
+  .card-arrows .next { left: calc(50vw + var(--sheet-width) / 2 + .75rem); }
+}
+/* Wider still: a card with a picture or a diagram on its front in two columns, the picture large
+   at the left (held there as a long card scrolls), its texts and its correction at the right.
+   Floated, not a grid: the correction's field held at the bottom as the whole card scrolls */
+@media (min-width: 1100px) and (min-height: 600px) {
+  .cards:has(.flash.beside.editing) { --sheet-width: min(1180px, calc(100vw - 10rem)); }
+  .cards .flash.beside:is(.editing, .peek) { display: block; }
+  .cards .flash.beside:is(.editing, .peek) > :is(.diagram-clip:not(.open), .card-picture) { float: left; position: sticky;
+    top: 3.6rem; width: 58%; margin: 0 0 .8rem; }
+  .cards .flash.beside:is(.editing, .peek) > :not(.card-sheet-head, .diagram-clip, .card-picture, .picture-panel) {
+    margin-left: calc(58% + 1.5rem); }
+  .cards .flash.beside:is(.editing, .peek) > .diagram-clip:not(.open) { max-width: none;
+    width: min(58%, calc((92vh - 10rem) * var(--crop-ratio))); }
+  .cards .flash.beside:is(.editing, .peek) > .card-picture img { width: 100%; max-height: calc(92vh - 13rem); object-fit: contain; }
+  .cards .flash.beside:is(.editing, .peek) > .card-picture .figure-check-row { max-width: none; }
+}
+
 /* The list, compact: a card's front and back (two lines each), its picture small beside them,
    the rest in the card open (touched anywhere, it opens: app-cards.js openCard) */
 .review-all { display: block; margin: 0 0 .6rem auto; }

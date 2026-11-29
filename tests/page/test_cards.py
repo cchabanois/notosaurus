@@ -868,6 +868,91 @@ def test_a_card_open_swiped_to_the_next(page):
     sync_api.expect(first).to_have_class(re.compile(r"\bediting\b"))
 
 
+@pytest.mark.parametrize("size", [(390, 844), (844, 390)], ids=["upright", "on-its-side"])
+def test_a_card_open_on_a_phone_is_full_screen(page, size):
+    """On a phone, upright or on its side (wide, but low), the card open takes the whole screen,
+    no ‹ › on either side: the dialog is a computer's, a tablet's."""
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    generate_free(page, FRONT_PROMPT)
+    card = open_card(page.locator(".flash").first)
+    box = card.bounding_box()
+    assert box and (box["x"], box["y"], box["width"], box["height"]) == (0, 0, *size)
+    sync_api.expect(page.locator(".card-arrows button:visible")).to_have_count(0)
+
+
+def test_a_card_open_on_a_computer_moved_by_its_arrows_keys_and_touchpad(page):
+    """On a computer, the card open a dialog: ‹ › large on either side of it, ← → the previous
+    or the next card (not while a field is typed in: its cursor moves), and two fingers sideways
+    on a touchpad, one card a gesture (its burst of events, its momentum)."""
+    page.set_viewport_size({"width": 1400, "height": 900})
+    generate_free(page, FRONT_PROMPT)
+    cards = page.locator(".flash")
+    first, second, third = cards.nth(0), cards.nth(1), cards.nth(2)
+    editing = re.compile(r"\bediting\b")
+    open_card(first)
+    prev, next_ = page.locator(".card-arrows .prev"), page.locator(".card-arrows .next")
+    sync_api.expect(prev).to_be_disabled()  # the first: none before it
+    dialog, left, right = first.bounding_box(), prev.bounding_box(), next_.bounding_box()
+    assert dialog and left and right
+    assert left["x"] + left["width"] <= dialog["x"] and right["x"] >= dialog["x"] + dialog["width"]
+    next_.click()
+    sync_api.expect(second).to_have_class(editing)
+    sync_api.expect(prev).to_be_enabled()
+    prev.click()
+    sync_api.expect(first).to_have_class(editing)
+
+    page.keyboard.press("ArrowRight")
+    sync_api.expect(second).to_have_class(editing)
+    page.keyboard.press("ArrowLeft")
+    sync_api.expect(first).to_have_class(editing)
+    fix = first.get_by_role("textbox", name="Qu'est-ce qui ne va pas ?")
+    fix.fill("plus court")
+    fix.press("ArrowLeft")  # the cursor, in the field
+    frames(page)
+    sync_api.expect(first).to_have_class(editing)
+    assert fix.evaluate("el => el.selectionStart") == len("plus court") - 1
+
+    page.mouse.move(dialog["x"] + dialog["width"] / 2, dialog["y"] + 60)
+    for _ in range(6):  # a gesture: a burst, past the threshold at once
+        page.mouse.wheel(40, 2)
+    sync_api.expect(second).to_have_class(editing)
+    frames(page)
+    sync_api.expect(second).to_have_class(editing)  # one card, not three
+    page.wait_for_timeout(400)  # the gesture over
+    page.mouse.wheel(120, 0)
+    sync_api.expect(third).to_have_class(editing)
+    page.wait_for_timeout(400)
+    page.mouse.wheel(-120, 0)
+    sync_api.expect(second).to_have_class(editing)
+    page.wait_for_timeout(400)
+    page.mouse.wheel(0, 120)  # up and down: the card's own scroll
+    frames(page)
+    sync_api.expect(second).to_have_class(editing)
+
+
+def test_a_card_with_a_figure_open_on_a_computer_shows_it_large_beside_its_texts(page):
+    """On a computer's wide screen, a card with a picture on its front opens in two columns:
+    the picture large at the left (not the phone's 400 px), its texts and its correction at the
+    right. A card without one keeps a narrow dialog, its text a readable width."""
+    page.set_viewport_size({"width": 1600, "height": 1000})
+    generate_free(page, "Le triangle rectangle (géométrie)")
+    card = open_card(page.locator(".flash").first)
+    figure = card.locator(".card-picture.figure img:not(.first):visible")
+    sync_api.expect(figure).to_be_visible()
+    page.wait_for_function("img => img.complete && img.naturalWidth > 0", arg=figure.element_handle())
+    picture, body = figure.bounding_box(), card.locator(".flash-body").bounding_box()
+    fix = card.get_by_role("textbox", name="Qu'est-ce qui ne va pas ?").bounding_box()
+    assert picture and body and fix
+    assert picture["width"] > 500
+    assert body["x"] >= picture["x"] + picture["width"] and fix["x"] >= picture["x"] + picture["width"]
+    assert body["y"] < picture["y"] + picture["height"]  # beside it, not under it
+
+    generate_free(page, FRONT_PROMPT)
+    plain = open_card(page.locator(".flash").first)
+    box = plain.bounding_box()
+    assert box and box["width"] <= 640
+
+
 def test_a_card_just_added_written_by_the_ai(page):
     """A card just added (empty): its field asks what it should ask, the demo AI writes its
     back from that. Filled, it is corrected again, no more written."""
