@@ -340,6 +340,15 @@ def anki(client, monkeypatch):
     return fake
 
 
+def pytest_configure(config):
+    """The maps' atlas its lock pins, beside the other packages' archives, as the add-on ships
+    it: downloaded once (CI: kept in its cache), each worker finding it there or writing it
+    aside then renaming it (atlas_lock.fetch_locked)."""
+    from notosaurus_core import atlas_lock
+
+    atlas_lock.fetch_locked(atlas_lock.ARCHIVES)
+
+
 def pytest_terminal_summary(terminalreporter):
     """The page tests skipped (no Playwright, no Chromium) say so at the end, where it is
     read: a skip is no pass (static/ changed, they had to run)."""

@@ -31,7 +31,7 @@ def test_a_figure_drawn_in_typst_compiled_offline():
 def test_typst_packages_unpacked_once_from_their_archives():
     """One archive per package (tools/typst_packages.py), each where Typst looks for it
     (preview/<name>/<version>/typst.toml), unpacked once: drawn again, the same folder."""
-    archives = sorted(figures_typst.ARCHIVES.glob("*.tar.gz"))
+    archives = figures_typst.archives()
     assert archives and not (figures_typst.ARCHIVES / "preview").exists()
     folder = figures_typst.packages()
     for archive in archives:
@@ -73,6 +73,53 @@ def test_typst_packages_of_other_archives_removed(monkeypatch, tmp_path):
     assert (stuck / "preview" / "typst.toml").is_file()  # left, the compile not failed
     assert (cache / "typst-k3x_8abc").is_dir() and (elsewhere / "kept.txt").is_file()
     assert figures_typst.compile_svg("geometry", TRIANGLE).startswith("<svg")
+
+
+def test_an_atlas_checkout_drawn_with_before_its_release(monkeypatch, tmp_path):
+    """NOTOSAURUS_ATLAS_DIR, a checkout of the atlas (its own repository): its lib.typ drawn
+    with, on the data of its own build (dist/) or else the shipped archive's, at the version
+    map.typ imports; a change of its lib.typ, another folder; unset, the shipped atlas."""
+    import io
+    import tarfile
+
+    from notosaurus_core import files
+
+    monkeypatch.setattr(files, "_cache_root", lambda: tmp_path / "cache")  # restored after
+    shipped = figures_typst.locked_archive()
+    version = shipped.name.removesuffix(".tar.gz").rsplit("-", 1)[1]
+    with tarfile.open(shipped, mode="r:gz") as tar:
+        lib = tar.extractfile("lib.typ").read().decode()  # type: ignore[union-attr]
+    checkout = tmp_path / "notosaurus-atlas"
+    checkout.mkdir()
+    (checkout / "lib.typ").write_text(lib + "\n#let map(..args) = [the checkout's map]\n", encoding="utf-8")
+    monkeypatch.setenv("NOTOSAURUS_ATLAS_DIR", str(checkout))
+    drawn = figures_typst.compile_svg("map", '#map(countries: ("France",))')
+    monkeypatch.delenv("NOTOSAURUS_ATLAS_DIR")
+    shipped_map = figures_typst.compile_svg("map", '#map(countries: ("France",))')
+    height = lambda svg: float(re.search(r'height="([\d.]+)pt"', svg).group(1))  # noqa: E731
+    assert height(drawn) < height(shipped_map) / 4  # a line of text, not France
+    # Its own build's data (another version's), at the version map.typ imports
+    (checkout / "dist").mkdir()
+    with (
+        tarfile.open(shipped, mode="r:gz") as tar,
+        tarfile.open(checkout / "dist" / "notosaurus-atlas-9.9.9.tar.gz", "w:gz") as built,
+    ):
+        for member in tar.getmembers():
+            data = tar.extractfile(member).read()  # type: ignore[union-attr]
+            if member.name == "typst.toml":
+                data = data.decode().replace(f'version = "{version}"', 'version = "9.9.9"').encode()
+            member.size = len(data)
+            built.addfile(member, io.BytesIO(data))
+        info = tarfile.TarInfo("built.txt")
+        built.addfile(info, io.BytesIO(b""))
+    monkeypatch.setenv("NOTOSAURUS_ATLAS_DIR", str(checkout))
+    atlas = figures_typst.packages() / "preview" / "notosaurus-atlas" / version
+    assert (atlas / "built.txt").is_file() and f'version = "{version}"' in (atlas / "typst.toml").read_text()
+    assert (atlas / "lib.typ").read_text(encoding="utf-8").endswith("[the checkout's map]\n")
+    assert figures_typst.compile_svg("map", '#map(countries: ("France",))') == drawn
+    (checkout / "lib.typ").write_text(lib, encoding="utf-8")
+    assert figures_typst.packages() / "preview" / "notosaurus-atlas" / version != atlas
+    assert figures_typst.compile_svg("map", '#map(countries: ("France",))') == shipped_map
 
 
 def test_typst_cut_when_too_long_and_nothing_loaded(monkeypatch):

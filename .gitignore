@@ -6,6 +6,8 @@ data/
 .idea/
 anki_addon/user_files/
 dist/
+# The maps' atlas, pinned by core/notosaurus_core/typst/atlas.lock.json: fetched there, never committed
+core/notosaurus_core/typst/notosaurus-atlas-*.tar.gz
 anki_addon/meta.json
 
 # Claude Code sessions working on their own git worktree

@@ -2,7 +2,7 @@
 with ctz-euclide (marks at their segment's middle, angles between their rays), graphs with
 lilaq (a curve computed from its function), sets with cetz-venn, diagrams with fletcher,
 circuits with zap, chemistry with alchemist, timelines with cetz (our timeline function),
-maps with our atlas (notosaurus-atlas: Natural Earth's countries and cities, tools/atlas.py),
+maps with our atlas (notosaurus-atlas: Natural Earth's countries and cities, a repository of its own),
 clocks with cetz (our clock function: its hands placed by the time), solids with cetz (our
 cuboid, prism, pyramid in cavalier perspective, their hidden edges computed; cylinder, cone,
 sphere as textbooks draw them, in proportion), charts and phylogenetic trees with cetz (our
@@ -21,8 +21,9 @@ drawn as SVG, figure_svg.py); the AI then writes the figure's Typst with that fa
 rule (Family.rules), after its preamble (Family.preamble: its packages, the page), its slips
 mended first (source(): typst_source.py makes it what the AI meant). It is compiled in a
 process of its own, cut after COMPILE_S seconds, with the packages and the fonts shipped here
-(typst/: one archive per package, unpacked once in the cache, packages(); fonts/: nothing
-downloaded), in an empty folder, nothing read or loaded but them (FORBIDDEN refused first).
+(typst/: one archive per package, the atlas's pinned by its lock, atlas_lock; unpacked once in
+the cache, packages(); fonts/: nothing downloaded), in an empty folder, nothing read or loaded
+but them (FORBIDDEN refused first).
 The SVG keeps its colours (a lesson's colour code: atoms, a legend) and is cleaned
 (figures.clean).
 """
@@ -51,6 +52,7 @@ from xml.etree import ElementTree
 from pydantic import BaseModel, Field
 
 from . import figures, files, text_size, typst_source
+from .atlas_lock import ATLAS, LOCK, PackagesUnavailable, fetch_locked, locked, locked_archive  # noqa: F401
 
 HERE = Path(__file__).parent
 ARCHIVES = HERE / "typst"  # <name>-<version>.tar.gz, as Typst Universe publishes them (tools/typst_packages.py)
@@ -399,6 +401,8 @@ def _exports(name: str, version: str) -> tuple[frozenset[str], tuple[tuple[str, 
     """What a shipped package gives a glob import ("*"): the names its entrypoint defines or
     re-exports, and the packages it imports as modules (their binding, name, version)."""
     path = ARCHIVES / f"{name}-{version}.tar.gz"
+    if name == ATLAS and version == locked().version:
+        path = locked_archive()
     if not path.is_file():
         return frozenset(), ()
     with tarfile.open(path, mode="r:gz") as tar:
@@ -674,22 +678,69 @@ def _refuse_forbidden(body: str) -> None:
 COMPILER = HERE / "typst_compile.py"  # run apart: a figure that loops never stops the server
 
 
+# The maps' atlas, a repository of its own, pinned by its lock (atlas_lock: its archive never
+# committed, fetched once). A change of it tried before it is released (the figure bench):
+# NOTOSAURUS_ATLAS_DIR, a checkout of it, drawn with instead
+ATLAS_DIR = "NOTOSAURUS_ATLAS_DIR"
+
+
+def archives() -> list[Path]:
+    """Every package's archive the figures are drawn with: the committed ones (Typst
+    Universe's, ours: typst/), and the locked atlas (an older one left beside them ignored)."""
+    committed = [a for a in ARCHIVES.glob("*.tar.gz") if not a.name.startswith(f"{ATLAS}-")]
+    return sorted([*committed, locked_archive()], key=lambda a: a.name)
+
+
+@dataclass(frozen=True)
+class _AtlasDev:
+    lib: Path  # the checkout's map function
+    data: Path  # the archive its data is read from
+    key: str  # what they hold: another key, another folder
+
+
+def _atlas_dev(shipped: Path) -> _AtlasDev | None:
+    """The atlas of NOTOSAURUS_ATLAS_DIR's checkout, when set: its lib.typ, on the data of its
+    newest build (dist/, its tools/atlas.py's), else of the locked archive."""
+    folder = os.environ.get(ATLAS_DIR)
+    if not folder:
+        return None
+    lib = Path(folder) / "lib.typ"
+    if not lib.is_file():
+        raise FileNotFoundError(f"{ATLAS_DIR}={folder}: no lib.typ there (a notosaurus-atlas checkout)")
+    built = sorted(Path(folder).glob(f"dist/{ATLAS}-*.tar.gz"), key=lambda a: a.stat().st_mtime_ns)
+    data = built[-1] if built else shipped
+    stat = data.stat()
+    key = hashlib.sha256(lib.read_bytes() + f"{data.resolve()} {stat.st_size} {stat.st_mtime_ns}".encode())
+    return _AtlasDev(lib, data, key.hexdigest())
+
+
 def packages() -> Path:
     """The packages' folder Typst reads (preview/<name>/<version>/), unpacked from the
-    archives once, in the cache: under a name made of the archives' own, so that a package
-    changed is a new folder; written aside then renamed, never seen half unpacked."""
-    archives = sorted(ARCHIVES.glob("*.tar.gz"))
-    key = hashlib.sha256("\n".join(a.name for a in archives).encode()).hexdigest()[:12]
+    archives once, in the cache: under a name made of the archives' own (the locked atlas's
+    sha256 too), so that a package changed is a new folder; written aside then renamed, never
+    seen half unpacked. The atlas of NOTOSAURUS_ATLAS_DIR instead of the locked one when set
+    (_atlas_dev), at the locked one's version (the one typst_rules/map.typ imports)."""
+    every = archives()
+    atlas = next(a for a in every if a.name == locked().file)
+    dev = _atlas_dev(atlas)
+    names = [a.name for a in every] + [locked().sha256] + ([dev.key] if dev else [])
+    key = hashlib.sha256("\n".join(names).encode()).hexdigest()[:12]
     folder = files.cache_dir(f"typst-{key}")
     if folder.is_dir():
         return folder
     folder.parent.mkdir(parents=True, exist_ok=True)
     aside = Path(tempfile.mkdtemp(prefix="typst-", dir=folder.parent))
     try:
-        for archive in archives:
+        for archive in every:
             name, version = archive.name.removesuffix(".tar.gz").rsplit("-", 1)
-            with tarfile.open(archive, mode="r:gz") as tar:
-                tar.extractall(aside / "preview" / name / version, filter="data")
+            unpacked = aside / "preview" / name / version
+            with tarfile.open(dev.data if dev and archive == atlas else archive, mode="r:gz") as tar:
+                tar.extractall(unpacked, filter="data")
+            if dev and archive == atlas:
+                shutil.copyfile(dev.lib, unpacked / "lib.typ")
+                manifest = (unpacked / "typst.toml").read_text(encoding="utf-8")
+                manifest = re.sub(r'(?m)^version = ".*"$', f'version = "{version}"', manifest)
+                (unpacked / "typst.toml").write_text(manifest, encoding="utf-8")
         os.replace(aside, folder)
         _remove_others(folder)
     except OSError:

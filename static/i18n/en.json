@@ -1202,7 +1202,8 @@
       "not_paired": "This device isn't allowed yet: scan Notosaurus's QR code (in Anki: Tools → Notosaurus → Open on the phone; otherwise in the settings, on the computer)."
     },
     "figure": {
-      "invalid": "The figure drawn by the AI can't be read: draw it again."
+      "invalid": "The figure drawn by the AI can't be read: draw it again.",
+      "packages_unavailable": "The maps' atlas couldn't be downloaded (once, to draw the figures): check the Internet connection and try again."
     },
     "data": {
       "too_new": "This data ({what}) comes from a newer version of Notosaurus: update Notosaurus to use it."
