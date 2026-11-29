@@ -78,6 +78,26 @@ def test_an_archive_shipped_beside_the_packages_used_first(lock, tmp_path):
         assert shipped.stat().st_mode & 0o044 == 0o044
 
 
+def test_an_archive_of_the_same_name_not_the_locks_fetched_again(lock, tmp_path):
+    # A candidate and its release (0.22.0-rc.1, then 0.22.0) give archives of one name: the one
+    # fetched for the candidate is not the release's, whatever its name
+    lock(_repacked("candidate.txt"))
+    candidate = atlas_lock.locked_archive()
+    lock(_repacked("release.txt"))
+    released = atlas_lock.locked_archive()
+    assert released == candidate  # the same file name…
+    assert hashlib.sha256(released.read_bytes()).hexdigest() == atlas_lock.locked()[atlas_lock.ATLAS].sha256
+
+
+def test_an_archive_shipped_beside_the_packages_not_the_locks_left_out(lock, tmp_path):
+    lock(_repacked("candidate.txt"))
+    atlas_lock.fetch_locked(atlas_lock.ARCHIVES)  # shipped for the candidate
+    sha = lock(_repacked("release.txt"))
+    fetched = atlas_lock.locked_archive()
+    assert fetched.parent == tmp_path / "cache" / "downloads"  # the release's, not the one shipped
+    assert hashlib.sha256(fetched.read_bytes()).hexdigest() == sha
+
+
 def test_an_archive_not_the_locks_refused_nothing_installed(lock, tmp_path):
     lock(_repacked("one.txt"), sha256="0" * 64)
     with pytest.raises(atlas_lock.PackagesUnavailable) as refused:

@@ -9,6 +9,7 @@ there once (fetch_locked); nothing downloaded when a figure is compiled (figures
 Only the standard library: the add-on's build runs it without the dependencies.
 """
 
+import functools
 import hashlib
 import json
 import os
@@ -58,6 +59,23 @@ def is_locked(file: str) -> bool:
     return any(re.fullmatch(re.escape(name) + r"-\d+\.\d+\.\d+\.tar\.gz", file) for name in locked())
 
 
+@functools.lru_cache(maxsize=32)
+def _sha256(path: Path, mtime_ns: int, size: int) -> str:
+    """A file's sha256, worked out once per version of it (its time and size in the key)."""
+    with path.open("rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest()
+
+
+def _is_locked_one(path: Path, lock: Locked) -> bool:
+    """Whether a file is the lock's archive: there, and its sha256 the lock's. Its name alone
+    says nothing: two releases of one version (a candidate, then the release) have the same."""
+    try:
+        stat = path.stat()
+    except FileNotFoundError:
+        return False
+    return _sha256(path, stat.st_mtime_ns, stat.st_size) == lock.sha256
+
+
 def _download(url: str) -> bytes:
     request = urllib.request.Request(url, headers={"User-Agent": "notosaurus (figures_typst)"})
     with urllib.request.urlopen(request, timeout=DOWNLOAD_S) as response:
@@ -66,12 +84,13 @@ def _download(url: str) -> bytes:
 
 def fetch(lock: Locked, folder: Path | None = None) -> Path:
     """A locked package's archive in `folder` (the cache's downloads/ when none), downloaded
-    when it isn't there yet: its sha256 checked (PackagesUnavailable, nothing written, when it
+    when it isn't there yet, or when the one there isn't the lock's (another release of that
+    version, a file of the same name): its sha256 checked (PackagesUnavailable, nothing written, when it
     isn't the lock's or can't be downloaded), written aside then renamed, never seen half
     written by another process."""
     folder = folder or files.cache_dir("downloads")
     path = folder / lock.file
-    if path.is_file():
+    if _is_locked_one(path, lock):
         return path
     try:
         raw = _download(lock.url)
@@ -99,10 +118,11 @@ def fetch_locked(folder: Path | None = None) -> list[Path]:
 
 
 def locked_archive(name: str = ATLAS) -> Path:
-    """A locked package's archive: shipped beside the others, else in the cache (fetched once)."""
+    """A locked package's archive: shipped beside the others when it is the lock's, else in the
+    cache (fetched once)."""
     lock = locked()[name]
     shipped = ARCHIVES / lock.file
-    return shipped if shipped.is_file() else fetch(lock)
+    return shipped if _is_locked_one(shipped, lock) else fetch(lock)
 
 
 def locked_archives() -> list[Path]:
