@@ -156,3 +156,26 @@ def test_regions_capitals_and_large_cities_are_on_the_map():
         '#map(countries: ("Allemagne",), cities: ("Berlin", "Bonn"))',
     ):
         assert figures_typst.compile_svg("map", body).startswith("<svg")
+
+
+def test_places_by_their_codes_and_names_in_the_figures_language():
+    """A map of France drew "Brest" in Belarus, and "Georgia" framed a map of the United States
+    on the Caucasus. The rule tells the AI to name an ambiguous place by its code (ISO 3166-1,
+    ISO 3166-2, "Name, CC"), which the atlas (0.22.0) takes, and its labels follow the figure's
+    language whatever the name given."""
+    rule = (figures_typst.RULES / "map.md").read_text(encoding="utf-8")
+    assert '"US-GA"' in rule and '"Valencia, VE"' in rule and "follow the figure's language" in rule
+    fr = '#set text(lang: "fr")\n'
+    assert figures_typst.compile_svg("map", fr + '#map(countries: ("France",), cities: ("Brest",))') == (
+        figures_typst.compile_svg("map", fr + '#map(countries: ("FR",), cities: ("Brest, FR",))')
+    )
+    assert figures_typst.compile_svg("map", fr + '#map(countries: ("France",), regions: ("FR-BRE",))') == (
+        figures_typst.compile_svg("map", fr + '#map(countries: ("France",), regions: ("Bretagne",))')
+    )
+    assert figures_typst.compile_svg("map", fr + '#map(cities: ("München",))') == (
+        figures_typst.compile_svg("map", fr + '#map(cities: ("Munich",))')
+    )
+    us = fr + '#map(countries: ("États-Unis",), regions: ("{}", "Floride"), frame: ("{}", "Floride"))'
+    assert figures_typst.compile_svg("map", us.format("Georgia", "Georgia")) == (
+        figures_typst.compile_svg("map", us.format("US-GA", "US-GA"))
+    )
