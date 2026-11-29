@@ -159,7 +159,8 @@ body:has(.flash.editing) { overflow: hidden; }  /* the list behind it stays wher
 .card-arrows { display: none; }
 @media (min-width: 720px) and (min-height: 600px) {
   .cards { --sheet-width: min(640px, calc(100vw - 2rem)); }
-  .flash:is(.editing, .peek) { inset: 4vh 0 auto; width: var(--sheet-width); max-height: 92vh; margin: 0 auto;
+  /* Centred both ways (as a photo viewer): ‹ › beside it at the screen's middle, its middle */
+  .flash:is(.editing, .peek) { inset: 0; width: var(--sheet-width); height: fit-content; max-height: 92vh; margin: auto;
     border-radius: var(--radius); }
   .flash.editing { box-shadow: 0 0 0 100vmax rgb(10 12 20 / .4); }
 }
@@ -177,7 +178,7 @@ body:has(.flash.editing) { overflow: hidden; }  /* the list behind it stays wher
    at the left (held there as a long card scrolls), its texts and its correction at the right.
    Floated, not a grid: the correction's field held at the bottom as the whole card scrolls */
 @media (min-width: 1100px) and (min-height: 600px) {
-  .cards:has(.flash.beside.editing) { --sheet-width: min(1180px, calc(100vw - 10rem)); }
+  .cards:has(.flash.beside.editing) { --sheet-width: min(1700px, calc(100vw - 10rem)); }
   .cards .flash.beside:is(.editing, .peek) { display: block; }
   .cards .flash.beside:is(.editing, .peek) > :is(.diagram-clip:not(.open), .card-picture) { float: left; position: sticky;
     top: 3.6rem; width: 58%; margin: 0 0 .8rem; }

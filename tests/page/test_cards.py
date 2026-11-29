@@ -895,6 +895,8 @@ def test_a_card_open_on_a_computer_moved_by_its_arrows_keys_and_touchpad(page):
     dialog, left, right = first.bounding_box(), prev.bounding_box(), next_.bounding_box()
     assert dialog and left and right
     assert left["x"] + left["width"] <= dialog["x"] and right["x"] >= dialog["x"] + dialog["width"]
+    middle = dialog["y"] + dialog["height"] / 2  # at its middle, however short the card
+    assert left["y"] + left["height"] / 2 == pytest.approx(middle, abs=2)
     next_.click()
     sync_api.expect(second).to_have_class(editing)
     sync_api.expect(prev).to_be_enabled()
