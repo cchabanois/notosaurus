@@ -1,0 +1,38 @@
+Fotografieren Sie die Lektion Ihres Kindes und erhalten Sie Karteikarten zum Lernen in AnkiDroid. Notosaurus ist für Eltern gemacht, die das Lernen ihrer Kinder vorbereiten: Es liest mit KI eine Heft- oder Buchseite (auch Handschrift), erstellt die Karten und schickt sie mit einem Tippen an AnkiDroid. AnkiDroid zeigt dann jede Karte wieder, kurz bevor sie vergessen wäre (verteilte Wiederholung): Was im Oktober gelernt wird, sitzt auch im Juni noch.
+
+AUS EINEM FOTO, EINEM PDF ODER EIN PAAR WÖRTERN
+• Scannen Sie mehrere Seiten auf einmal, jede gerade gerückt und zugeschnitten; wählen Sie Fotos aus der Galerie, fügen Sie ein PDF hinzu oder teilen Sie sie aus einer beliebigen App. Bis zu 30 Seiten pro Lektion.
+• Ganz ohne Foto: Schreiben Sie ein Thema oder eine Wortliste („die Planeten des Sonnensystems").
+• Fragen und Antworten, Lückentexte, Multiple Choice, richtig oder falsch, Vokabeln, Formeln, Schaubilder mit verdeckten Beschriftungen, getippte Antworten und Diktate.
+• Fertige Anweisungen für jede Art von Lektion: automatisch, Vokabeln, Diktat, Daten und Ereignisse, Definitionen, Tabellen zum Lernen (Konjugationen, Deklinationen), Gedichte zum Auswendiglernen… oder Ihre eigene.
+
+KARTEN, DIE HELFEN
+• Echte Landkarten aus dem eigenen Atlas der App: Länder, Flüsse, Gebirge und Meere, und Geschichtskarten mit den Grenzen jedes Jahres von 1815 bis 1991.
+• Genaue Abbildungen, berechnet statt nach Augenmaß gezeichnet: Geometrie, Graphen und Diagramme, Stromkreise, Kräfte, Optik, Moleküle, Zeitleisten.
+• Bilder auf den Karten: die Zeichnungen der Lektion, aus dem Foto ausgeschnitten, frei lizenzierte Bilder oder von der KI gezeichnet, wenn Sie es möchten.
+• Natürliche Stimmen lesen die Frage, die Antwort oder beides vor; die Töne spielen in AnkiDroid, auch offline.
+• Hinweise auf der Rückseite, wo sie helfen, und „Wusstest du schon?"-Fakten.
+• Enthält die Lektion selbst einen Fehler, sagt Notosaurus es Ihnen.
+
+SIE BEHALTEN DIE KONTROLLE
+• Gehen Sie die Karten einzeln durch, so wie Anki sie zeigen wird, bevor Sie sie senden.
+• Eine Karte stimmt nicht? Sagen Sie es einfach („die Antwort ist 1789", „kürzer"): Die KI schreibt sie neu, oder alle, und zeichnet ihre Abbildung neu. Jederzeit abbrechen oder rückgängig machen.
+• Sprechen statt tippen: Das Diktat nutzt die Spracherkennung Ihres Handys.
+
+FÜR FAMILIEN GEMACHT
+• Ein Profil pro Kind: Klasse, Stapel, Anweisungen für die KI. Sein Vorname wird nie gesendet.
+• Klassenarbeiten vorbereiten: Sammeln Sie die Lektionen einer Klassenarbeit, oder einige ihrer Karten, und lernen Sie sie gemeinsam in AnkiDroid.
+• Teilen Sie Karten mit einer anderen Familie in einer Datei, ohne den Namen Ihres Kindes und ohne Lernverlauf.
+• Ihre Lektionen bleiben auf Ihrem Handy. Schwärzen Sie einen Namen auf einem Foto, bevor es gesendet wird.
+
+IN ANKI
+• Die Karten gehen direkt in AnkiDroid (kostenlos, erforderlich), jede Lektion in ihren eigenen Stapel, ohne Duplikate aktualisiert, ihr Lernverlauf bleibt erhalten.
+• ✎ unter jeder Antwort öffnet die Karte in Notosaurus, um sie zu korrigieren.
+
+SO FUNKTIONIERT ES
+• Die KI ist Gemini von Google. Fotos laufen durch Notosaurus, ohne gespeichert zu werden, und werden nie zum Trainieren der KI verwendet. Keine Werbung.
+• Eine kostenlose Testphase beginnt mit Ihrer ersten Lektion, einmal pro Handy, ohne Kreditkarte. Danach ein Abo, monatlich oder jährlich, über Google Play.
+• Sie nutzen Anki schon am Computer? Das kostenlose Notosaurus-Add-on für Anki funktioniert auch mit dieser App, mit Ihrem eigenen KI-Schlüssel und ohne Abo: Scannen Sie seinen QR-Code.
+• Open Source (AGPL-3.0): Jeder kann prüfen, was es tut.
+
+Hilfe: https://cchabanois.github.io/notosaurus/de/

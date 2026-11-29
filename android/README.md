@@ -102,6 +102,14 @@ status bar in demo mode (9:30): a lesson's page and its prompt, its cards, a dia
 a map's card, a figure in colour, « My lessons ».
 `screenshots-tablet/en/` and `screenshots-tablet/fr/`: the same screens for the 7- and 10-inch
 tablets, 1440 × 2560 (9:16, within both sizes' limits), the screen set to 320 dpi (720 dp wide).
+`listing/<locale>/`: the listing's texts in the app's six languages (`en-US` the default
+listing, `fr-FR`, `de-DE`, `es-ES`, `it-IT`, `pt-BR` its translations), as Play Console takes
+them and in fastlane's layout: `title.txt` (30 characters at most), `short_description.txt` (80),
+`full_description.txt` (4,000), pasted into Grow users → Store presence → Store listings →
+the default listing (its translations under "Manage translations"); `tests/test_play_listing.py`
+checks the limits. The title names the app and what it makes, never Anki (another's
+trademark); the descriptions name Anki and AnkiDroid as what the cards go to. A translation
+without its own screenshots or feature graphic shows the default listing's.
 
 ```sh
 ./gradlew testDebugUnitTest   # the tests (JVM: no phone needed)

@@ -1,0 +1,38 @@
+Fotografía la lección de tu hijo y obtén tarjetas para estudiar en AnkiDroid. Notosaurus está hecho para los padres que preparan los repasos de sus hijos: lee con IA una página del cuaderno o del libro (letra manuscrita incluida), crea las tarjetas y las envía a AnkiDroid con un toque. Después, AnkiDroid vuelve a mostrar cada tarjeta justo antes de que se olvide (repetición espaciada): lo que se aprende en octubre se sigue sabiendo en junio.
+
+DE UNA FOTO, UN PDF O UNAS POCAS PALABRAS
+• Escanea varias páginas de una vez, cada una enderezada y recortada; elige fotos de la galería, añade un PDF o compártelas desde cualquier app. Hasta 30 páginas por lección.
+• Sin foto: escribe un tema o una lista de palabras («los planetas del sistema solar»).
+• Preguntas y respuestas, huecos que rellenar, opción múltiple, verdadero o falso, vocabulario, fórmulas, esquemas con sus rótulos ocultos, respuestas que escribir y dictados.
+• Instrucciones listas para cada tipo de lección: automática, vocabulario, dictado, fechas y referencias, definiciones, tablas que aprender (conjugaciones, declinaciones), poemas que aprender de memoria… o la tuya.
+
+TARJETAS QUE AYUDAN
+• Mapas de verdad, del atlas propio de la app: países, ríos, montañas y mares, y mapas de historia con las fronteras de cualquier año de 1815 a 1991.
+• Figuras exactas, calculadas en lugar de dibujadas a ojo: geometría, gráficos y diagramas, circuitos, fuerzas, óptica, moléculas, líneas de tiempo.
+• Imágenes en las tarjetas: los dibujos de la lección recortados de la foto, imágenes libres o dibujadas por la IA si quieres.
+• Voces naturales leen la pregunta, la respuesta o ambas; los sonidos suenan en AnkiDroid, incluso sin conexión.
+• Pistas en el reverso cuando ayudan, y datos de «¿Sabías que…?».
+• Si la propia lección tiene un error, Notosaurus te lo dice.
+
+TÚ TIENES EL CONTROL
+• Revisa las tarjetas una a una, como las mostrará Anki, antes de enviarlas.
+• ¿Una tarjeta no está bien? Dilo con tus palabras («la respuesta es 1789», «más corta»): la IA la reescribe, o todas, y vuelve a dibujar su figura. Puedes cancelar o deshacer en cualquier momento.
+• Habla en lugar de escribir: el dictado usa el reconocimiento de voz de tu teléfono.
+
+HECHO PARA LAS FAMILIAS
+• Un perfil por hijo: su curso, sus mazos, instrucciones para la IA. Su nombre nunca se envía.
+• Exámenes que preparar: reúne las lecciones de un examen, o algunas de sus tarjetas, y repásalas juntas en AnkiDroid.
+• Comparte tarjetas con otra familia en un solo archivo, sin el nombre de tu hijo ni su historial de repaso.
+• Tus lecciones se quedan en tu teléfono. Tapa un nombre en una foto antes de enviarla.
+
+EN ANKI
+• Las tarjetas van directamente a AnkiDroid (gratuito, necesario), cada lección en su propio mazo, actualizadas sin duplicados, con su historial de repaso conservado.
+• El ✎ bajo cada respuesta abre la tarjeta en Notosaurus para corregirla.
+
+CÓMO FUNCIONA
+• La IA es Gemini, de Google. Las fotos pasan por Notosaurus sin guardarse y nunca se usan para entrenar la IA. Sin anuncios.
+• Una prueba gratuita empieza con tu primera lección, una vez por teléfono, sin tarjeta de crédito. Después, una suscripción mensual o anual, por Google Play.
+• ¿Ya usas Anki en un ordenador? El complemento gratuito de Notosaurus para Anki también funciona con esta app, con tu propia clave de IA y sin suscripción: escanea su código QR.
+• Software libre (AGPL-3.0): cualquiera puede comprobar lo que hace.
+
+Ayuda: https://cchabanois.github.io/notosaurus/es/

@@ -1,0 +1,38 @@
+Snap a page of your child's lesson, get flashcards to study in AnkiDroid. Notosaurus is made for parents preparing their children's revision: it reads a notebook or textbook page with AI (handwriting included), makes the cards, and sends them to AnkiDroid in one tap. AnkiDroid then brings each card back just before it would be forgotten (spaced repetition): what is learnt in October is still known in June.
+
+FROM A PHOTO, A PDF OR A FEW WORDS
+• Scan several pages in one go, each straightened and cropped; pick photos from the gallery, add a PDF, or share them from any app. Up to 30 pages per lesson.
+• No photo at all: write a topic or a list of words ("the planets of the solar system").
+• Questions and answers, fill in the blanks, multiple choice, true or false, vocabulary, formulas, diagrams with their labels hidden, typed answers and spelling dictations.
+• Built-in instructions for each kind of lesson: automatic, vocabulary, dictation, dates and landmarks, definitions, tables to learn (conjugations, declensions), poems to learn by heart… or your own.
+
+CARDS THAT HELP
+• Real maps from the app's own atlas: countries, rivers, mountains and seas, and history maps with the borders of any year from 1815 to 1991.
+• Exact figures, computed rather than drawn by eye: geometry, graphs and charts, circuits, forces, optics, molecules, timelines.
+• Pictures on the cards: the lesson's own drawings cut out of the photo, freely licensed pictures, or drawn by the AI when you say yes.
+• Natural voices read the question, the answer or both; the sounds play in AnkiDroid, even offline.
+• Hints on the back where they help, and "Did you know?" facts.
+• If the lesson itself has a mistake, Notosaurus tells you.
+
+YOU STAY IN CHARGE
+• Go through the cards one by one, as Anki will show them, before sending them.
+• A card looks wrong? Say it in plain words ("the answer is 1789", "shorter"): the AI rewrites it, or all of them, and redraws its figure. Cancel or undo at any time.
+• Speak rather than type: dictation uses your phone's own speech recognition.
+
+MADE FOR FAMILIES
+• A profile per child: their class, their decks, instructions for the AI. Their first name is never sent.
+• Tests to prepare: gather a test's lessons, or a few of their cards, and revise them together in AnkiDroid.
+• Share cards with another family in one file, without your child's name or review history.
+• Your lessons stay on your phone. Black out a name on a photo before it is sent.
+
+INTO ANKI
+• Cards go straight into AnkiDroid (free, required), each lesson in its own deck, updated without duplicates, their review history kept.
+• ✎ under each answer opens the card in Notosaurus to correct it.
+
+HOW IT WORKS
+• The AI is Google's Gemini. Photos pass through Notosaurus without being stored and are never used to train the AI. No ads.
+• A free trial starts with your first lesson, once per phone, no credit card needed. Then a subscription, by the month or the year, through Google Play.
+• Already use Anki on a computer? The free Notosaurus add-on for Anki works with this app too, with your own AI key and no subscription: scan its QR code.
+• Open source (AGPL-3.0): anyone can check what it does.
+
+Help: https://cchabanois.github.io/notosaurus/
