@@ -7,8 +7,18 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ## [Unreleased]
 
+### Added
+
+- On a computer, the open card moves to the next or the previous one with large ‹ › on either side of it, the ← → keys, or two fingers sideways on a touchpad.
+
+### Changed
+
+- On a wide screen, a card with a picture or a diagram opens in two columns: the picture large at the left, its texts at the right.
+- On a wide screen, a diagram opened to move its masks is shown whole, as tall as the screen allows.
+
 ### Fixed
 
+- A phone held on its side opens a card full screen again, not as a small dialog.
 - 📷 **Scan a lesson** (Android) opens Google's document scanner again: in 1.2.0 the 📷 opened the plain camera instead.
 
 ## [1.2.0] - 2026-11-28
