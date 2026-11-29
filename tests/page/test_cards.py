@@ -932,6 +932,30 @@ def test_a_card_open_on_a_computer_moved_by_its_arrows_keys_and_touchpad(page):
     sync_api.expect(second).to_have_class(editing)
 
 
+def test_the_cards_side_by_side_on_a_wide_screen(page):
+    """A computer's wide screen: the lesson's page wider than a phone's strip, its cards side by
+    side, three a row, their pictures as wide as they are (not a phone's 120 px). A phone: one
+    under the other, the whole width."""
+    page.set_viewport_size({"width": 1600, "height": 1000})
+    generate_free(page, FRONT_PROMPT)
+    boxes = [page.locator(".flash").nth(i).bounding_box() for i in range(4)]
+    assert all(boxes)
+    assert [b["y"] for b in boxes[:3]] == [boxes[0]["y"]] * 3 and boxes[3]["y"] > boxes[0]["y"]
+    assert boxes[1]["x"] > boxes[0]["x"] + boxes[0]["width"]
+    review = page.locator(".panel.review").bounding_box()
+    assert review and review["width"] > 1000
+    generate_free(page, "Le triangle rectangle (géométrie)")
+    first = page.locator(".flash").first
+    figure = first.locator(".card-picture img:not(.first):visible")
+    page.wait_for_function("img => img.complete && img.naturalWidth > 0", arg=figure.element_handle())
+    picture, card = figure.bounding_box(), first.bounding_box()
+    assert picture and card and picture["width"] > card["width"] - 40
+
+    page.set_viewport_size({"width": 390, "height": 844})
+    first, second = page.locator(".flash").nth(0).bounding_box(), page.locator(".flash").nth(1).bounding_box()
+    assert first and second and second["y"] > first["y"] and second["x"] == first["x"]
+
+
 def test_a_card_with_a_figure_open_on_a_computer_shows_it_large_beside_its_texts(page):
     """On a computer's wide screen, a card with a picture on its front opens in two columns:
     the picture large at the left (not the phone's 400 px), its texts and its correction at the

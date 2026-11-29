@@ -116,7 +116,7 @@
     </section>
   </main>
 
-  <main x-show="!unpaired">
+  <main class="lesson-page" x-show="!unpaired">
     <!-- What the service tells every user for now (the Android app: set on the relay) -->
     <div class="notice-bar" :class="switches.notice?.level" x-cloak x-show="switches.notice && noticeClosed !== switches.notice.id"
          role="status">
