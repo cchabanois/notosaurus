@@ -7,6 +7,10 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ## [Unreleased]
 
+### Changed
+
+- 🗺️ The maps' atlas is now two packages under the MIT licence, the maps of a past year credited with their GPL-3.0 data (the licences page).
+
 ## [1.2.1] - 2026-11-29
 
 ### Added
