@@ -132,3 +132,27 @@ def test_a_map_of_a_past_year_drawn_with_the_borders_of_then():
     assert figures_typst.compile_svg("map", '#map(year: 1914, countries: ("Allemagne",))') != today
     assert figures_typst.compile_svg("map", '#map(year: 2005, countries: ("Allemagne",))') == today
     assert '"@preview/notosaurus-atlas-history:' in (figures_typst.RULES / "map.typ").read_text(encoding="utf-8")
+
+
+def test_cities_sized_only_by_the_descriptions_numbers():
+    """The largest cities of a continent, no numbers given, were drawn as proportional circles
+    of the atlas's own populations (Natural Earth's, circa 2010) under a legend that read as
+    today's. Circles only for the description's numbers, else the cities' dots: the rule says
+    so, and the atlas refuses `values: "population"` (since 0.21.0)."""
+    rule = (figures_typst.RULES / "map.md").read_text(encoding="utf-8")
+    assert '"population"' not in rule and "only when the description writes each city's number" in rule
+    with pytest.raises(figures_typst.Unusable, match="population"):
+        figures_typst.compile_svg("map", '#map(cities: ("Tokyo",), values: "population", unit: "millions")')
+
+
+def test_regions_capitals_and_large_cities_are_on_the_map():
+    """A région's capital (Rennes) and a city of half a million (Bonn) were refused, left out of
+    the map: the atlas has every first-level division's capital and every city that large
+    (since 0.21.0), and the rule tells the AI so."""
+    rule = (figures_typst.RULES / "map.md").read_text(encoding="utf-8")
+    assert "its regions' capitals" in rule
+    for body in (
+        '#map(countries: ("France",), cities: ("Paris", "Rennes"))',
+        '#map(countries: ("Allemagne",), cities: ("Berlin", "Bonn"))',
+    ):
+        assert figures_typst.compile_svg("map", body).startswith("<svg")
