@@ -940,7 +940,7 @@ def test_any_familys_figure_too_small_drawn_again_the_more_readable_kept(monkeyp
 
 
 def _too_small_map(countries: str) -> str:
-    return f"#map(countries: ({countries}), insets: false, names: true)\n#block(width: 1500pt)[]"
+    return f"#map(countries: ({countries}), insets: false, labels: (countries: true))\n#block(width: 1500pt)[]"
 
 
 def test_a_map_kept_too_small_is_finished_as_any_map(monkeypatch):

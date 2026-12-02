@@ -35,8 +35,8 @@ def test_a_map_centred_on_a_pole():
     band across the top of a world map; within a figure's size, every Arctic coast in it."""
     arctic = (
         '#map(pole: "north", countries: ("Russie", "Canada", "États-Unis", "Norvège", "Groenland"), '
-        'waters: ("océan Arctique",), routes: ((name: "Route maritime du Nord", places: ("Mourmansk", '
-        '"mer de Kara", "mer de Laptev", "mer des Tchouktches"), by: "sea"), (name: "Passage du Nord-Ouest", '
+        'waters: ("océan Arctique",), routes: ((legend: "Route maritime du Nord", places: ("Mourmansk", '
+        '"mer de Kara", "mer de Laptev", "mer des Tchouktches"), by: "sea"), (legend: "Passage du Nord-Ouest", '
         'places: ("mer de Baffin", "passage du Nord-Ouest", "mer de Beaufort", "mer des Tchouktches"), by: "sea")))'
     )
     south = '#map(pole: "south", countries: ("Antarctique",), waters: ("océan Austral",))'
@@ -77,8 +77,8 @@ def test_an_icon_on_a_map_in_place_of_its_dot_with_its_legend():
     plain = figures_typst.compile_svg("map", '#map(countries: ("France",), cities: ("Rouen",))')
     svg = figures_typst.compile_svg(
         "map",
-        '#map(countries: ("France",), icons: ((icon: "harbor", at: "Rouen", label: "Port"),'
-        ' (icon: "harbor", at: (49.49, 0.11), label: "Port"), (icon: "silo", at: (48.3, 1.6), label: "Silos")))',
+        '#map(countries: ("France",), points: ((at: "Rouen", icon: "harbor", legend: "Port"),'
+        ' (at: (49.49, 0.11), icon: "harbor", legend: "Port"), (at: (48.3, 1.6), icon: "silo", legend: "Silos")))',
     )
     # three icons on the map and two in the legend (Port once)
     assert svg.count("<image") - plain.count("<image") == 5
@@ -89,7 +89,7 @@ def test_an_unknown_icon_word_draws_the_dot_and_is_told():
     token = figures_typst.icons_missing.set([])
     try:
         svg = figures_typst.compile_svg(
-            "map", '#map(countries: ("France",), icons: ((icon: "zzqqblorp", at: "Rouen", label: "X"),))'
+            "map", '#map(countries: ("France",), points: ((at: "Rouen", icon: "zzqqblorp", legend: "X"),))'
         )
         assert figures_typst.icons_missing.get() == ["zzqqblorp"]
     finally:
@@ -107,7 +107,7 @@ def test_names_keep_clear_of_icons():
         return re.findall(r'<g transform="translate\(([^)]+)\)">(?:<path[^>]*/>)?<g transform="matrix\(1 0 0 -1', svg)
 
     alone = name_at("")
-    beside = name_at(f', icons: ((icon: "factory", at: ({lat}, {lon + 0.9})),)')
+    beside = name_at(f', points: ((at: ({lat}, {lon + 0.9}), icon: "factory"),)')
     assert alone and beside and alone != beside
 
 
@@ -115,12 +115,12 @@ def test_icons_on_a_map_with_flows_compile():
     """Icons on a heavy map (three flows across the world): it compiles within the memory a
     figure is given (the threads an image starts reserved more than the limit, unused)."""
     flows = ", ".join(
-        f'(from: "États-Unis", to: "{to}", kind: "F")' for to in ("Europe", "Asie de l'Est", "Amérique latine")
+        f'(from: "États-Unis", to: "{to}", legend: "F")' for to in ("Europe", "Asie de l'Est", "Amérique latine")
     )
     svg = figures_typst.compile_svg(
         "map",
-        f'#map(countries: ("États-Unis",), icons: ((icon: "harbor", at: "New York", label: "P"),'
-        f' (icon: "harbor", at: "Houston", label: "P")), flows: ({flows},))',
+        f'#map(countries: ("États-Unis",), points: ((at: "New York", icon: "harbor", legend: "P"),'
+        f' (at: "Houston", icon: "harbor", legend: "P")), flows: ({flows},))',
     )
     assert svg.count("<image") >= 2
 
@@ -138,11 +138,11 @@ def test_cities_sized_only_by_the_descriptions_numbers():
     """The largest cities of a continent, no numbers given, were drawn as proportional circles
     of the atlas's own populations (Natural Earth's, circa 2010) under a legend that read as
     today's. Circles only for the description's numbers, else the cities' dots: the rule says
-    so, and the atlas refuses `values: "population"` (since 0.21.0)."""
+    so, and the atlas refuses `"population"` for its values (since 0.21.0)."""
     rule = (figures_typst.RULES / "map.md").read_text(encoding="utf-8")
     assert '"population"' not in rule and "only when the description writes each city's number" in rule
     with pytest.raises(figures_typst.Unusable, match="population"):
-        figures_typst.compile_svg("map", '#map(cities: ("Tokyo",), values: "population", unit: "millions")')
+        figures_typst.compile_svg("map", '#map(cities: ("Tokyo",), circles: (values: "population", unit: "millions"))')
 
 
 def test_regions_capitals_and_large_cities_are_on_the_map():
@@ -179,3 +179,33 @@ def test_places_by_their_codes_and_names_in_the_figures_language():
     assert figures_typst.compile_svg("map", us.format("Georgia", "Georgia")) == (
         figures_typst.compile_svg("map", us.format("US-GA", "US-GA"))
     )
+
+
+def test_the_rule_teaches_the_atlas_syntax_of_0_23_0():
+    """notosaurus-atlas 0.23.0 renamed its map's words (legend for what the legend says, points
+    with their icons, circles, labels for every kind's names, a flow's end of several places,
+    icon-set): the rule teaches those only, the AI never writing a form the atlas refuses."""
+    rule = (figures_typst.RULES / "map.md").read_text(encoding="utf-8")
+    for old in (
+        "kind:",
+        "from-name",
+        "to-name",
+        "`icons`",
+        "icons:",
+        "`names`",
+        "names:",
+        "`values`",
+    ):
+        assert old not in rule.replace("circles: (values:", ""), old
+    assert not re.search(r'\(name: "…", (countries|regions|places|empire)', rule)
+    for new in (
+        '(legend: "…", countries:',
+        '(legend: "…", places:',
+        "legend:",
+        "circles: (values:",
+        "labels: (countries: true)",
+        '(places: ("Maroc"',
+        '(at: "Rouen", icon: "harbor", legend:',
+    ):
+        assert new in rule, new
+    assert "icon-set: icon" in (figures_typst.RULES / "map.typ").read_text(encoding="utf-8")
