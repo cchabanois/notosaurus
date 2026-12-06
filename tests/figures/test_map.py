@@ -211,3 +211,33 @@ def test_the_rule_teaches_the_atlas_syntax_of_0_24_0():
     ):
         assert new in rule, new
     assert "icon-set: icon" in (figures_typst.RULES / "map.typ").read_text(encoding="utf-8")
+
+
+def test_the_rule_teaches_shades_numbers_parallels_scale_and_north():
+    """The atlas draws a choropleth from a description's values (shades), places marked by
+    numbers for an exercise (a kind's labels: "numbers"), the equator and the tropics
+    (parallels), a scale and a north arrow; the rule taught none of them, and the AI made a
+    choropleth's classes of its own (groups), placed numbered cities by coordinates from
+    memory, drew the tropics by hand as lines, left the scale and the north out. The rule
+    teaches each, and each compiles as a figure."""
+    rule = (figures_typst.RULES / "map.md").read_text(encoding="utf-8")
+    for taught in ("`shades`", 'labels: (rivers: "numbers")', "`parallels: true`", "`scale: true`", "`north: true`"):
+        assert taught in rule, taught
+    assert 'never `labels: "numbers"` alone' in rule  # (the countries shown numbered too)
+    for body in (
+        '#map(shades: (values: ("France": 105, "Allemagne": 233, "Pologne": 121), unit: "hab./km²"))',
+        '#map(countries: "France", rivers: ("Seine", "Loire"), labels: (rivers: "numbers"))',
+        '#map(countries: "Espagne", cities: ("Madrid", "Séville"), labels: (cities: "numbers"))',
+        '#map(countries: "France", cities: ("Paris",), scale: true, north: true)',
+    ):
+        assert figures_typst.compile_svg("map", body).startswith("<svg"), body
+    assert figures_typst.compiled(figures_typst.source("map", '#map(countries: "Brésil", parallels: true)'))
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="notosaurus-atlas 0.25.0 names its parallels at 6.5pt, its other names at 7pt or more: "
+    "a map with parallels too small to read on a phone (drawn again twice, then kept)",
+)
+def test_a_map_with_parallels_is_readable_on_a_card():
+    figures_typst.compile_svg("map", '#map(countries: "Brésil", parallels: true)')
