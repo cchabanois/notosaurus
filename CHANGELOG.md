@@ -9,12 +9,15 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Changed
 
+- 🗺️ Maps drawn by notosaurus-atlas 0.25.0: map labels in the figure's language, whatever language or code a place was given in; an island far from its country drawn once; a name that finds no clear room left out, never laid over the others; sea routes found from nearly every port; coasts drawn as finely as a card shows them, maps lighter.
+- The past borders' data no longer under GPL-3.0: OpenHistoricalMap's, credited.
 - Figures with text lighter, the same drawn (a map's names up to 40 % of its weight): lessons lighter to sync, a continent's map fits a card.
 - Maps size cities by proportional circles only when the description gives their numbers.
 - 🗺️ The maps' atlas is now two packages under the MIT licence, the maps of a past year credited with their GPL-3.0 data (the licences page).
 
 ### Fixed
 
+- "Brest" on a map of France is Brittany's, not Belarus's; "Georgia" on a map of the United States is the state.
 - Maps draw a region's capital (Rennes) and every city of half a million people (Bonn) instead of leaving them out.
 
 ## [1.2.1] - 2026-11-29
