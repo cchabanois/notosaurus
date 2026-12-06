@@ -143,6 +143,9 @@ def _local(tag: object) -> str:
     return tag.rsplit("}", 1)[-1] if isinstance(tag, str) else ""
 
 
+XLINK = "http://www.w3.org/1999/xlink"
+
+
 def _labels(element: ElementTree.Element, parent: ElementTree.Element | None = None):
     """The figure's labels, each with its parent: a <text>, or a run of Typst's letters (a
     group of <use> only)."""
@@ -158,16 +161,32 @@ def _labels(element: ElementTree.Element, parent: ElementTree.Element | None = N
         yield from _labels(child, element)
 
 
+def _glyphs(label: ElementTree.Element) -> tuple:
+    """A label's letters: which glyph each, and where (a name's copies, the same)."""
+    return tuple(
+        (u.get(f"{{{XLINK}}}href") or u.get("href"), u.get("x"), u.get("y"))
+        for u in label.iter()
+        if _local(u.tag) == "use"
+    )
+
+
 def hidden_labels(svg: str, png: bytes) -> int:
     """How many of a figure's labels can't be seen (`png`: the figure seen): taken out, not a
-    pixel changes (under a filled shape drawn after it, or outside the picture)."""
+    pixel changes (under a filled shape drawn after it, or outside the picture). A name drawn
+    twice, its halo under it (the atlas's maps: a white copy, then the name), is one label, its
+    copies taken out together: its halo alone, white over white land, changed no pixel."""
     root = ElementTree.fromstring(svg)
+    copies: dict = {}
+    for label, parent in _labels(root):
+        copies.setdefault(_glyphs(label) or id(label), []).append((label, parent))
     hidden = 0
-    for label, parent in list(_labels(root)):
-        at = list(parent).index(label)
-        parent.remove(label)
+    for group in copies.values():
+        places = [(label, parent, list(parent).index(label)) for label, parent in group]
+        for label, parent, _ in places:
+            parent.remove(label)
         hidden += figures.to_png(ElementTree.tostring(root, encoding="unicode")) == png
-        parent.insert(at, label)
+        for label, parent, at in sorted(places, key=lambda p: p[2]):
+            parent.insert(at, label)
     return hidden
 
 

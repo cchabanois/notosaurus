@@ -68,26 +68,26 @@ def test_the_atlas_ships_cldrs_licence():
 
 
 def test_the_atlas_ships_the_past_borders_licence():
-    """The borders of past years: OpenHistoricalMap's (CC0), the land it leaves to no state
-    historical-basemaps' (GNU GPL v3). Both credited with the figures' others, the GPL's text
-    beside them in the archive the add-on and the app ship, the NOTICE saying which data each
-    covers."""
+    """The borders of past years: OpenHistoricalMap's (CC0), but for parts of borders its
+    contributors took from national mapping agencies (CC BY 4.0) and OCHA's Common Operational
+    Datasets (CC BY-IGO): each credited with the figures' others, each licence's text beside them
+    in the archive the add-on and the app ship, the NOTICE naming each source. No GPL-3.0 data
+    since 0.24.0 (historical-basemaps, its release candidates')."""
     import tarfile
 
-    from notosaurus_core.figures_typst import CREDITS
+    from notosaurus_core.figures_typst import CREDITS, HISTORY, locked_archive
 
     assert any(c["name"] == "OpenHistoricalMap" and c["licence"] == "CC0-1.0" for c in CREDITS)
-    assert any(c["name"] == "historical-basemaps" and c["licence"] == "GPL-3.0" for c in CREDITS)
-    from notosaurus_core.figures_typst import HISTORY, locked_archive
-
-    archive = locked_archive(HISTORY)  # (the past's package: its borders derived from GPL-3.0 data)
+    assert {"CC-BY-4.0", "CC-BY-3.0-IGO"} <= {c["licence"] for c in CREDITS}
+    assert not any(c["name"] == "historical-basemaps" for c in CREDITS)  # (its data no longer shipped)
+    archive = locked_archive(HISTORY)
     with tarfile.open(archive) as tar:
-        assert (
-            tomllib.loads(tar.extractfile("typst.toml").read().decode())["package"]["license"] == "MIT AND GPL-3.0-only"
-        )
-        licence = tar.extractfile("LICENSE-historical-basemaps").read().decode()
+        licence = tomllib.loads(tar.extractfile("typst.toml").read().decode())["package"]["license"]
+        assert licence == "MIT AND CC0-1.0 AND CC-BY-4.0 AND CC-BY-3.0-IGO"
+        by = tar.extractfile("LICENSE-CC-BY-4.0").read().decode()
+        igo = tar.extractfile("LICENSE-CC-BY-3.0-IGO").read().decode()
         notice = tar.extractfile("NOTICE").read().decode()
-        assert {"borders/1914.json", "borders/1942.json", "borders/1960.json"} <= set(tar.getnames())
-    assert "GNU GENERAL PUBLIC LICENSE" in licence and "Version 3" in licence
-    assert "LICENSE-historical-basemaps" in notice and "borders/" in notice
+        assert {"borders/1914.cbor", "borders/1942.cbor", "borders/1960.cbor"} <= set(tar.getnames())
+    assert "Attribution 4.0 International" in by and "IGO" in igo
     assert "OpenHistoricalMap" in notice and "CC0" in notice
+    assert "Kartverket" in notice and "OCHA" in notice

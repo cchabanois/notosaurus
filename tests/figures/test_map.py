@@ -2,9 +2,9 @@
 https://github.com/cchabanois/notosaurus-atlas, its own tests there) as a figure draws it:
 within a figure's size, with the icons of common.typ, picked by the kinds."""
 
-import json
 import re
 
+import cbor2
 import pytest
 
 from notosaurus_core import figures, figures_typst
@@ -12,10 +12,12 @@ from notosaurus_core import figures, figures_typst
 
 def test_a_map_stays_light():
     """Only what the frame shows is drawn (the countries cut to it, a point the eye wouldn't
-    see skipped), its numbers to the tenth: well within a figure's size, Russia included."""
+    see skipped), its numbers to the tenth: well within a figure's size, Russia included; Canada,
+    its thousands of islands and lakes, within it (the preamble's detail: 2pt)."""
     for country in ("France", "United States of America", "Russia"):
         svg = figures.clean(figures_typst.compile_svg("map", f'#map(countries: ("{country}",))'))
         assert len(svg) < figures.MAX_SIZE / 2, country
+    assert len(figures.clean(figures_typst.compile_svg("map", '#map(countries: ("Canada",))'))) < figures.MAX_SIZE
 
 
 def test_a_map_with_everything_stays_within_a_figures_size():
@@ -66,7 +68,7 @@ def _city_degrees(name: str) -> tuple[float, float]:
     """A city of the atlas, (latitude, longitude) in degrees, as the atlas keeps it."""
     version = figures_typst.locked()[figures_typst.ATLAS].version
     folder = figures_typst.packages() / "preview" / "notosaurus-atlas" / version
-    atlas = json.loads((folder / "atlas.json").read_text(encoding="utf-8"))
+    atlas = cbor2.loads((folder / "atlas.cbor").read_bytes())
     city = next(c for c in atlas["cities"] if name in c["n"])
     return city["y"] / atlas["scale"], city["x"] / atlas["scale"]
 
@@ -161,7 +163,7 @@ def test_regions_capitals_and_large_cities_are_on_the_map():
 def test_places_by_their_codes_and_names_in_the_figures_language():
     """A map of France drew "Brest" in Belarus, and "Georgia" framed a map of the United States
     on the Caucasus. The rule tells the AI to name an ambiguous place by its code (ISO 3166-1,
-    ISO 3166-2, "Name, CC"), which the atlas (0.22.0) takes, and its labels follow the figure's
+    ISO 3166-2, "Name, CC"), which the atlas (since 0.24.0) takes, and its labels follow the figure's
     language whatever the name given."""
     rule = (figures_typst.RULES / "map.md").read_text(encoding="utf-8")
     assert '"US-GA"' in rule and '"Valencia, VE"' in rule and "follow the figure's language" in rule
@@ -181,8 +183,8 @@ def test_places_by_their_codes_and_names_in_the_figures_language():
     )
 
 
-def test_the_rule_teaches_the_atlas_syntax_of_0_23_0():
-    """notosaurus-atlas 0.23.0 renamed its map's words (legend for what the legend says, points
+def test_the_rule_teaches_the_atlas_syntax_of_0_24_0():
+    """notosaurus-atlas 0.24.0 renamed its map's words (legend for what the legend says, points
     with their icons, circles, labels for every kind's names, a flow's end of several places,
     icon-set): the rule teaches those only, the AI never writing a form the atlas refuses."""
     rule = (figures_typst.RULES / "map.md").read_text(encoding="utf-8")

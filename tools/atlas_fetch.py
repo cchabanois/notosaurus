@@ -35,8 +35,8 @@ RELEASE = f"https://api.github.com/repos/{REPOSITORY}/releases/tags/{{}}"
 # What each archive holds, at least: its manifest, its map function, its licence and notice, the
 # data every map reads (the past's: its years and states' names)
 NEEDED = {
-    PRESENT: ("typst.toml", "lib.typ", "LICENSE", "NOTICE", "atlas.json"),
-    HISTORY: ("typst.toml", "lib.typ", "LICENSE", "NOTICE", "history.json"),
+    PRESENT: ("typst.toml", "lib.typ", "LICENSE", "NOTICE", "atlas.cbor"),
+    HISTORY: ("typst.toml", "lib.typ", "LICENSE", "NOTICE", "history.cbor"),
 }
 
 
