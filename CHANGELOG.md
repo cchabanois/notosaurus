@@ -7,6 +7,10 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ## [Unreleased]
 
+### Added
+
+- 🗺️ Maps colour countries or regions by the lesson's numbers (a choropleth), mark places by numbers for an exercise, and draw the equator and the tropics, a scale and a north arrow when the lesson asks.
+
 ### Changed
 
 - 🗺️ Maps drawn by notosaurus-atlas 0.25.0: map labels in the figure's language, whatever language or code a place was given in; an island far from its country drawn once; a name that finds no clear room left out, never laid over the others; sea routes found from nearly every port; coasts drawn as finely as a card shows them, maps lighter.
