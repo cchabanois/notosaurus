@@ -136,6 +136,23 @@ def test_an_atlas_checkout_drawn_with_before_its_release(monkeypatch, tmp_path):
     assert figures_typst.compile_svg("map", '#map(countries: ("France",))') == shipped_map
 
 
+def test_a_figures_text_written_once_the_same_drawn(monkeypatch):
+    """Typst's SVG writes each letter's looks again (its colour, a name's halo, some ten
+    attributes) and its glyph's 33-character id: a map's names were most of its weight. Its
+    text written once (short ids, the looks a word's letters share on its group), the same
+    picture, far lighter."""
+    from notosaurus_core import figures
+
+    body = '#map(countries: "France", cities: ("Paris", "Lyon", "Marseille", "Bordeaux", "Lille", "Nantes"))'
+    svg = figures_typst.compile_svg("map", body)
+    monkeypatch.setattr(figures_typst, "_compact_text", lambda svg: svg)
+    typsts = figures_typst.compile_svg("map", body)
+    assert figures.to_png(figures.clean(svg)) == figures.to_png(figures.clean(typsts))
+    assert not re.search(r"[0-9A-F]{32}", svg) and len(svg) < len(typsts) * 0.9
+    letters = re.findall(r"<use [^>]*/>", svg)
+    assert letters and not [use for use in letters if "fill" in use]  # (its word's, inherited; nonzero, the default)
+
+
 def test_typst_cut_when_too_long_and_nothing_loaded(monkeypatch):
     import subprocess
 

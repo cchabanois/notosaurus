@@ -911,7 +911,7 @@ def _finished(family: str, svg: str, strict: bool = True) -> str:
         svg = _icons_grown(svg, min(MIN_ICON_PX / min(icons), MAX_ICON_GROWTH))
     # A map's outlines: thousands of points, each written to the billionth of a point by
     # Typst: kept to the tenth (nothing seen changes), the figure several times lighter
-    return _rounded_paths(svg) if family == "map" else svg
+    return _compact_text(_rounded_paths(svg) if family == "map" else svg)
 
 
 # What draws something in Typst's SVG: its page's background is one path, the first
@@ -931,6 +931,44 @@ def _fitted(svg: str) -> str:
 
 
 _NUMBER = re.compile(r"-?\d+\.\d{2,}")
+# Typst's ids (a glyph's, a clip's): a letter and 32 hexadecimal digits, each written again at
+# every use of it
+_LONG_ID = re.compile(r'id="([A-Za-z])([0-9A-F]{32})"')
+# A glyph drawn: its use, alone in a group of its own word's, or its word's letters together
+_GLYPHS = re.compile(r"<g( [^>]*)?>((?:<use [^>]*/>)+)</g>")
+_ATTRIBUTE = re.compile(r' ([\w:-]+)="([^"]*)"')
+# (what a use's own: where and which glyph; the rest its looks, the same for a word's letters)
+_OWN = {"xlink:href", "href", "x", "y"}
+# (an attribute at the value SVG gives it anyway)
+_DEFAULTS = {"fill-rule": "nonzero", "stroke-miterlimit": "4"}  # (a letter's x and y kept: where it is)
+
+
+def _compact_text(svg: str) -> str:
+    """The figure's text written once, as SVG lets it be, the same drawn: each glyph's id short
+    (Typst's are 33 characters, written again at every letter), an attribute at its default
+    value left out, the looks a group's letters share (their colour, a name's white halo, some
+    ten attributes) on the group, inherited. A map's names were most of its weight: 446 letters,
+    twice each with their halo, 144 KB of a map of the Americas's 239 (200 the most a figure
+    takes)."""
+    short = {f"{m.group(1)}{m.group(2)}": f"{m.group(1)}{i:x}" for i, m in enumerate(_LONG_ID.finditer(svg))}
+    if short:
+        svg = re.sub("|".join(re.escape(long) for long in short), lambda m: short[m.group()], svg)
+
+    def group(m: re.Match) -> str:
+        uses = [dict(_ATTRIBUTE.findall(use)) for use in re.findall(r"<use [^>]*/>", m.group(2))]
+        own = dict(_ATTRIBUTE.findall(m.group(1) or ""))
+        looks = {k: v for k, v in uses[0].items() if k not in _OWN}
+        shared = {k: v for k, v in looks.items() if all(u.get(k) == v for u in uses) and k not in own}
+        if any(set(u) - _OWN - set(shared) for u in uses):  # (a letter's looks of its own: left as they are)
+            shared = {}
+
+        def written(attributes: dict) -> str:
+            return "".join(f' {k}="{v}"' for k, v in attributes.items() if _DEFAULTS.get(k) != v)
+
+        letters = "".join(f"<use{written({k: v for k, v in u.items() if k not in shared})}/>" for u in uses)
+        return f"<g{written(own)}{written(shared)}>{letters}</g>"
+
+    return _GLYPHS.sub(group, svg)
 
 
 def _rounded_paths(svg: str) -> str:
