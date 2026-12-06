@@ -91,6 +91,12 @@ def frames(page, n: int = 2) -> None:
     )
 
 
+def still(locator) -> None:
+    """The element's animations over (a card sliding in from a side): where it is, where the
+    eye and the mouse find it."""
+    locator.evaluate("el => Promise.all(el.getAnimations().map((a) => a.finished))")
+
+
 def gone(page, url: str) -> bool:
     """`url` answered 404. A GET cut short (the file removed while it was being sent:
     "Response content shorter than Content-Length") is no answer yet: asked again."""

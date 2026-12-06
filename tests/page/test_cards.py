@@ -25,6 +25,7 @@ from page.support import (  # noqa: E402
     open_card,
     open_prompt,
     settled,
+    still,
 )
 
 
@@ -892,6 +893,8 @@ def test_a_card_open_on_a_computer_moved_by_its_arrows_keys_and_touchpad(page):
     open_card(first)
     prev, next_ = page.locator(".card-arrows .prev"), page.locator(".card-arrows .next")
     sync_api.expect(prev).to_be_disabled()  # the first: none before it
+    sync_api.expect(prev).to_be_visible()
+    sync_api.expect(next_).to_be_visible()  # (shown once the card is: measured after)
     dialog, left, right = first.bounding_box(), prev.bounding_box(), next_.bounding_box()
     assert dialog and left and right
     assert left["x"] + left["width"] <= dialog["x"] and right["x"] >= dialog["x"] + dialog["width"]
@@ -914,9 +917,16 @@ def test_a_card_open_on_a_computer_moved_by_its_arrows_keys_and_touchpad(page):
     sync_api.expect(first).to_have_class(editing)
     assert fix.evaluate("el => el.selectionStart") == len("plus court") - 1
 
-    page.mouse.move(dialog["x"] + dialog["width"] / 2, dialog["y"] + 60)
-    for _ in range(6):  # a gesture: a burst, past the threshold at once
-        page.mouse.wheel(40, 2)
+    still(first)  # back from the left (←): the gesture over it, not where it slides from
+    over = (dialog["x"] + dialog["width"] / 2, dialog["y"] + 60)
+    page.mouse.move(*over)
+    # A gesture: a burst, past the threshold at once; sent by the page in one go, as a touchpad
+    # does (one by one from the test, a busy machine spaced them past the gesture's end)
+    page.evaluate(
+        "([x, y]) => { const el = document.elementFromPoint(x, y); for (let i = 0; i < 6; i++)"
+        " el.dispatchEvent(new WheelEvent('wheel', { deltaX: 40, deltaY: 2, bubbles: true, cancelable: true })); }",
+        over,
+    )
     sync_api.expect(second).to_have_class(editing)
     frames(page)
     sync_api.expect(second).to_have_class(editing)  # one card, not three
