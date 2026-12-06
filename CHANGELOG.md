@@ -9,6 +9,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Changed
 
+- Figures with text lighter, the same drawn (a map's names up to 40 % of its weight): lessons lighter to sync, a continent's map fits a card.
 - Maps size cities by proportional circles only when the description gives their numbers.
 - 🗺️ The maps' atlas is now two packages under the MIT licence, the maps of a past year credited with their GPL-3.0 data (the licences page).
 
