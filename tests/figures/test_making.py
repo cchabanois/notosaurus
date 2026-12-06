@@ -954,6 +954,7 @@ def test_a_map_kept_too_small_is_finished_as_any_map(monkeypatch):
     assert "<use" in svg and len(svg) < figures.MAX_SIZE
     assert not re.search(r' d="[^"]*\d\.\d\d', svg)
     heavy = _too_small_map('"Europe de l\'Ouest", "Afrique subsaharienne"')
+    monkeypatch.setattr(figures, "MAX_SIZE", 100_000)  # (a map of its weight: too heavy, whatever the atlas)
     svg, calls = typst_drawing(monkeypatch, [heavy, heavy], kind="map")
     assert [c["schema"] for c in calls][-1] == "Drawing" and "<use" not in svg
 
