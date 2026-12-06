@@ -77,8 +77,8 @@ def test_typst_packages_of_other_archives_removed(monkeypatch, tmp_path):
 
 def test_an_atlas_checkout_drawn_with_before_its_release(monkeypatch, tmp_path):
     """NOTOSAURUS_ATLAS_DIR, a checkout of the atlas (its own repository, its two packages):
-    each one's lib.typ drawn with (the history's importing the present's at the locked
-    version, whatever its own says), on the data of its own build (dist/) or else the locked
+    each one's code drawn with, its .typ files (the history's internal.typ importing the
+    present's at the locked version, whatever its own says), on the data of its own build (dist/) or else the locked
     archive's, at the version map.typ imports; a change of a lib.typ, another folder; unset,
     the locked atlas."""
     import io
@@ -93,6 +93,8 @@ def test_an_atlas_checkout_drawn_with_before_its_release(monkeypatch, tmp_path):
     for name in (figures_typst.ATLAS, figures_typst.HISTORY):
         with tarfile.open(figures_typst.locked_archive(name), mode="r:gz") as tar:
             libs[name] = tar.extractfile("lib.typ").read().decode()  # type: ignore[union-attr]
+            if name == figures_typst.HISTORY:  # (where it imports the present's, since 0.24.0)
+                imports = tar.extractfile("internal.typ").read().decode()  # type: ignore[union-attr]
     checkout = tmp_path / "notosaurus-atlas"
     present, past = (checkout / "packages" / n for n in (figures_typst.ATLAS, figures_typst.HISTORY))
     present.mkdir(parents=True)
@@ -101,8 +103,9 @@ def test_an_atlas_checkout_drawn_with_before_its_release(monkeypatch, tmp_path):
         libs[figures_typst.ATLAS] + "\n#let map(..args) = [the checkout's map]\n", encoding="utf-8"
     )
     # (the checkout's next version, imported by its history)
-    (past / "lib.typ").write_text(
-        libs[figures_typst.HISTORY].replace(f"notosaurus-atlas:{version}", "notosaurus-atlas:9.9.9")
+    (past / "lib.typ").write_text(libs[figures_typst.HISTORY], encoding="utf-8")
+    (past / "internal.typ").write_text(
+        imports.replace(f"notosaurus-atlas:{version}", "notosaurus-atlas:9.9.9"), encoding="utf-8"
     )
     monkeypatch.setenv("NOTOSAURUS_ATLAS_DIR", str(checkout))
     drawn = figures_typst.compile_svg("map", '#map(countries: ("France",))')
@@ -128,7 +131,7 @@ def test_an_atlas_checkout_drawn_with_before_its_release(monkeypatch, tmp_path):
     atlas = figures_typst.packages() / "preview" / "notosaurus-atlas" / version
     assert (atlas / "built.txt").is_file() and f'version = "{version}"' in (atlas / "typst.toml").read_text()
     assert (atlas / "lib.typ").read_text(encoding="utf-8").endswith("[the checkout's map]\n")
-    history = figures_typst.packages() / "preview" / "notosaurus-atlas-history" / version / "lib.typ"
+    history = figures_typst.packages() / "preview" / "notosaurus-atlas-history" / version / "internal.typ"
     assert f"notosaurus-atlas:{version}" in history.read_text("utf-8") and "9.9.9" not in history.read_text("utf-8")
     assert figures_typst.compile_svg("map", '#map(countries: ("France",))') == drawn
     (present / "lib.typ").write_text(libs[figures_typst.ATLAS], encoding="utf-8")

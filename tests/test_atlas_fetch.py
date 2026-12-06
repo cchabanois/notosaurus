@@ -32,7 +32,7 @@ def _archive(files: dict[str, str]) -> bytes:
 
 def _atlas(version: str, name: str = "notosaurus-atlas") -> bytes:
     toml = f'[package]\nname = "{name}"\nversion = "{version}"\nentrypoint = "lib.typ"\n'
-    data = "history.json" if name == "notosaurus-atlas-history" else "atlas.json"
+    data = "history.cbor" if name == "notosaurus-atlas-history" else "atlas.cbor"
     return _archive({"typst.toml": toml, "lib.typ": "", "LICENSE": "", "NOTICE": "", data: "{}"})
 
 
@@ -69,8 +69,8 @@ def test_the_locked_atlas_is_the_one_map_typ_imports_and_credits():
         ("notosaurus-atlas", _atlas("1.2.3"), "sha256:" + "0" * 64, "sha256"),
         ("notosaurus-atlas", _atlas("1.2.4"), None, "not notosaurus-atlas 1.2.3"),
         ("notosaurus-atlas", _atlas("1.2.3", name="other"), None, "not notosaurus-atlas 1.2.3"),
-        ("notosaurus-atlas", _archive({"typst.toml": ""}), None, "lacks lib.typ, LICENSE, NOTICE, atlas.json"),
-        ("notosaurus-atlas-history", _atlas("1.2.3"), None, "lacks history.json"),
+        ("notosaurus-atlas", _archive({"typst.toml": ""}), None, "lacks lib.typ, LICENSE, NOTICE, atlas.cbor"),
+        ("notosaurus-atlas-history", _atlas("1.2.3"), None, "lacks history.cbor"),
     ],
     ids=["its-digest", "another-version", "another-package", "no-atlas", "not-the-history"],  # (gzip's date)
 )

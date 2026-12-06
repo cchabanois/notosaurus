@@ -109,14 +109,14 @@
  },
  {
   "name": "notosaurus-atlas",
-  "version": "0.21.0",
-  "licence": "MIT AND Unicode-3.0",
+  "version": "0.25.0",
+  "licence": "MIT AND Unicode-3.0 AND CC0-1.0",
   "url": "https://github.com/cchabanois/notosaurus-atlas/tree/main/packages/notosaurus-atlas"
  },
  {
   "name": "notosaurus-atlas-history",
-  "version": "0.21.0",
-  "licence": "MIT AND GPL-3.0-only",
+  "version": "0.25.0",
+  "licence": "MIT AND CC0-1.0 AND CC-BY-4.0 AND CC-BY-3.0-IGO",
   "url": "https://github.com/cchabanois/notosaurus-atlas/tree/main/packages/notosaurus-atlas-history"
  },
  {
@@ -162,10 +162,16 @@
   "url": "https://www.openhistoricalmap.org/copyright"
  },
  {
-  "name": "historical-basemaps",
-  "version": "4b5039e",
-  "licence": "GPL-3.0",
-  "url": "https://github.com/aourednik/historical-basemaps"
+  "name": "Borders of national mapping agencies, through OpenHistoricalMap (IGN-CNIG, GURS, Kartverket, Flanders Marine Institute, ISTAT)",
+  "version": "2026-11-01",
+  "licence": "CC-BY-4.0",
+  "url": "https://github.com/cchabanois/notosaurus-atlas/blob/v0.25.0/packages/notosaurus-atlas-history/NOTICE"
+ },
+ {
+  "name": "Borders of OCHA's Common Operational Datasets, through OpenHistoricalMap (INEC Costa Rica, INEC Ecuador, UNHCR, Kartographia, South African Municipal Demarcation Board)",
+  "version": "2026-11-01",
+  "licence": "CC-BY-3.0-IGO",
+  "url": "https://github.com/cchabanois/notosaurus-atlas/blob/v0.25.0/packages/notosaurus-atlas-history/NOTICE"
  },
  {
   "name": "Unicode CLDR",

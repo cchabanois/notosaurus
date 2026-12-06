@@ -5,3 +5,4 @@ pytest-timeout  # a test that hangs fails with its stack (pyproject.toml: timeou
 ruff
 httpx
 hypothesis
+cbor2  # the atlas's data read by a test (tests/figures/test_map.py): CBOR since its 0.24.0

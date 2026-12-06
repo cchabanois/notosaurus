@@ -123,7 +123,7 @@ def test_the_packages_unpacked_with_the_locked_atlas_another_lock_another_folder
     first = figures_typst.packages()
     assert (first / "preview" / "notosaurus-atlas" / version / "one.txt").is_file()
     assert (first / "preview" / "cetz").is_dir()
-    assert (first / "preview" / "notosaurus-atlas-history" / version / "history.json").is_file()
+    assert (first / "preview" / "notosaurus-atlas-history" / version / "history.cbor").is_file()
     lock(_repacked("two.txt"))
     (files.cache_dir("downloads") / f"notosaurus-atlas-{version}.tar.gz").unlink()  # (the same file name)
     second = figures_typst.packages()

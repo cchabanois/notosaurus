@@ -703,20 +703,24 @@ def archives() -> list[Path]:
 
 @dataclass(frozen=True)
 class _AtlasDev:
-    libs: dict[str, Path]  # each locked package's lib.typ, the checkout's
+    libs: dict[str, list[Path]]  # each locked package's code, the checkout's: its .typ files
     data: dict[str, Path]  # the archive each one's data is read from
     key: str  # what they hold: another key, another folder
 
 
 def _atlas_dev(shipped: dict[str, Path]) -> _AtlasDev | None:
-    """The atlas of NOTOSAURUS_ATLAS_DIR's checkout, when set: each package's lib.typ
-    (packages/<name>/lib.typ), on the data of its newest build (dist/, its tools/atlas.py's),
-    else of the locked archive."""
+    """The atlas of NOTOSAURUS_ATLAS_DIR's checkout, when set: each package's code (its .typ
+    files, packages/<name>/*.typ: its lib.typ and the files it imports, since 0.25.0 in several),
+    on the data of its newest build (dist/, its tools/atlas.py's), else of the locked archive."""
     folder = os.environ.get(ATLAS_DIR)
     if not folder:
         return None
-    libs = {name: Path(folder) / "packages" / name / "lib.typ" for name in shipped}
-    if missing := [str(lib) for lib in libs.values() if not lib.is_file()]:
+    libs = {name: sorted((Path(folder) / "packages" / name).glob("*.typ")) for name in shipped}
+    if missing := [
+        str(Path(folder) / "packages" / n / "lib.typ")
+        for n, code in libs.items()
+        if not any(f.name == "lib.typ" for f in code)
+    ]:
         raise FileNotFoundError(f"{ATLAS_DIR}={folder}: no {', '.join(missing)} (a notosaurus-atlas checkout)")
     data = {}
     for name, archive in shipped.items():
@@ -729,7 +733,7 @@ def _atlas_dev(shipped: dict[str, Path]) -> _AtlasDev | None:
             key=lambda a: a.stat().st_mtime_ns,
         )
         data[name] = built[-1] if built else archive
-    held = b"".join(lib.read_bytes() for lib in libs.values())
+    held = b"".join(f.name.encode() + f.read_bytes() for code in libs.values() for f in code)
     stats = " ".join(f"{d.resolve()} {d.stat().st_size} {d.stat().st_mtime_ns}" for d in data.values())
     return _AtlasDev(libs, data, hashlib.sha256(held + stats.encode()).hexdigest())
 
@@ -767,9 +771,13 @@ def packages() -> Path:
             with tarfile.open(dev.data[name] if dev and checkout else archive, mode="r:gz") as tar:
                 tar.extractall(unpacked, filter="data")
             if dev and checkout:
-                lib = dev.libs[name].read_text(encoding="utf-8")
                 versions = {n: lock.version for n, lock in locks.items()}
-                (unpacked / "lib.typ").write_text(_as_locked(lib, versions), encoding="utf-8")
+                for code in dev.libs[
+                    name
+                ]:  # (the checkout's code over the archive's, its imports at the locked versions)
+                    (unpacked / code.name).write_text(
+                        _as_locked(code.read_text(encoding="utf-8"), versions), encoding="utf-8"
+                    )
                 manifest = (unpacked / "typst.toml").read_text(encoding="utf-8")
                 manifest = re.sub(r'(?m)^version = ".*"$', f'version = "{version}"', manifest)
                 (unpacked / "typst.toml").write_text(manifest, encoding="utf-8")
