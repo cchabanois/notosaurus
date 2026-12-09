@@ -189,17 +189,21 @@ async def _sorted(s: AIConfig, found: list[Found], subject: str, context: str) -
 
 async def fetch(source: str, id_: str, pixabay_key: str = "") -> tuple[bytes, PictureSource]:
     """The picture chosen, card size (JPEG), and where it comes from: looked up again by
-    its source and id."""
+    its source and id. A source that fails or is too slow: picture.search_failed."""
     async with _client() as client:
-        if source == "commons":
-            url, origin = await _commons_url(client, id_)
-        elif source == "openverse":
-            url, origin = await _openverse_url(client, id_)
-        elif source == "pixabay" and pixabay_key:
-            url, origin = await _pixabay_url(client, id_, pixabay_key)
-        else:
-            raise AppError("picture.not_found")
-        return pictures.card_size(await _download(client, source, url)), origin
+        try:
+            if source == "commons":
+                url, origin = await _commons_url(client, id_)
+            elif source == "openverse":
+                url, origin = await _openverse_url(client, id_)
+            elif source == "pixabay" and pixabay_key:
+                url, origin = await _pixabay_url(client, id_, pixabay_key)
+            else:
+                raise AppError("picture.not_found")
+            jpeg = await _download(client, source, url)
+        except httpx.HTTPError as e:
+            raise AppError("picture.search_failed") from e
+        return pictures.card_size(jpeg), origin
 
 
 def _image(found: Found) -> llm.Image:
