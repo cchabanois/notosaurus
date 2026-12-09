@@ -507,6 +507,31 @@ def test_the_ai_picks_among_the_pictures_found(services, monkeypatch):
     assert run(stock.find(AIConfig(llm="gemini"), "Bastille", "")) is None  # nothing to be had: drawn instead
 
 
+@pytest.mark.parametrize("slow", ["commons.wikimedia.org", "upload.wikimedia.org"])
+def test_the_one_picked_too_slow_drawn_instead(services, monkeypatch, slow):
+    """The source of the picture picked failing or too slow, its details or its file: drawn
+    instead (find), a coded error to the client (fetch), never an error of ours."""
+
+    async def pick(s, candidates, search, context):
+        return 1  # Commons' CC0 one
+
+    monkeypatch.setattr(llm, "pick_picture", pick)
+    found = run(stock.search("Bastille"))  # the previews, fetched before it is slow
+    monkeypatch.setattr(stock, "search", lambda *_: asyncio.sleep(0, found))
+
+    def too_slow(request: httpx.Request) -> httpx.Response:
+        if request.url.host == slow:
+            raise httpx.ReadTimeout("too slow", request=request)
+        return services(request)
+
+    monkeypatch.setattr(stock, "_transport", httpx.MockTransport(too_slow))
+    stock._cache.clear()
+    assert run(stock.find(AIConfig(llm="gemini"), "Bastille", "")) is None
+    with pytest.raises(AppError) as e:
+        run(stock.fetch("commons", "File:Storming.jpg"))
+    assert e.value.code == "picture.search_failed"
+
+
 def test_found_first_drawn_otherwise(monkeypatch, tmp_path):
     monkeypatch.setattr(files, "_cache_root", lambda: tmp_path)  # restored after
     finds, draws = [], []
