@@ -21,6 +21,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Fixed
 
+- A card's picture no longer fails with an internal error when the free picture chosen is too slow to download: it is drawn instead.
 - "Brest" on a map of France is Brittany's, not Belarus's; "Georgia" on a map of the United States is the state.
 - Maps draw a region's capital (Rennes) and every city of half a million people (Bonn) instead of leaving them out.
 
