@@ -5,3 +5,11 @@
 .notosaurus-choices li.right { color: #1b873f; font-weight: 700; }
 .notosaurus-choices li.right::after { content: " ✔"; }
 .notosaurus-choices li.wrong { opacity: .5; }
+.notosaurus-choices.notosaurus-clickable { list-style: upper-alpha inside; padding-left: 0; }
+.notosaurus-clickable li {
+  cursor: pointer; padding: 8px 14px; border: 1px solid #b7bcc4; border-radius: 8px; margin: 8px 0;
+}
+.notosaurus-clickable li:hover { background: rgba(127, 127, 127, .12); }
+.notosaurus-choices li.chosen { background: rgba(47, 111, 219, .15); border-radius: 6px; padding: 0 6px; }
+.notosaurus-choices li.wrong.chosen { opacity: 1; color: #c0392b; text-decoration: line-through; }
+.notosaurus-choices li.wrong.chosen::after { content: " ✘"; }

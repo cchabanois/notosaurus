@@ -1,4 +1,5 @@
-"""Multiple-choice and true/false cards: the options in plain HTML, no script."""
+"""Multiple-choice and true/false cards: the options in plain HTML, made clickable and
+shuffled by a script where the card runs one (CHOICE_SCRIPT)."""
 
 import random
 from pathlib import Path
@@ -42,6 +43,35 @@ def choice_order(card) -> list[str]:
     return options
 
 
+# Where the card runs scripts (Anki on the computer, AnkiDroid): on the question, the options
+# shuffled anew at each review (a true/false's two kept in order) and clickable, a click
+# turning the card over (Anki's pycmd, AnkiDroid's showAnswer; elsewhere the card turned
+# over as usual); on the answer, the same order, the one clicked marked. Told from the
+# question to the answer in sessionStorage, under the options themselves (no field needed:
+# a note sent before has them). Without scripts, or the storage refused: the card as it
+# was, the options in their fixed order (choice_order), read and not clicked.
+CHOICE_SCRIPT = """<script>(function(){\
+var text=function(li){return li.textContent.replace(/\\s+/g," ").trim();};\
+var store=null;try{store=window.sessionStorage;store.getItem("");}catch(e){store=null;}\
+[].forEach.call(document.querySelectorAll("ol.notosaurus-choices:not([data-done])"),function(l){\
+l.dataset.done="1";var I=[].slice.call(l.children);\
+var key="notosaurus-choice:"+I.map(text).sort().join("\\u001f");\
+if(l.querySelector("li.right")){\
+var told=null;try{told=JSON.parse(store.getItem(key));}catch(e){}\
+if(!told||!told.order)return;var by={};I.forEach(function(li){by[text(li)]=li;});\
+told.order.forEach(function(o){if(by[o])l.appendChild(by[o]);});\
+I.forEach(function(li){if(text(li)===told.chosen)li.className+=" chosen";});return;}\
+if(!store)return;\
+if(I.length>2)for(var i=I.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=I[i];I[i]=I[j];I[j]=t;}\
+I.forEach(function(li){l.appendChild(li);});\
+var save=function(chosen){try{store.setItem(key,JSON.stringify({order:I.map(text),chosen:chosen}));}catch(e){}};\
+save(null);l.className+=" notosaurus-clickable";\
+I.forEach(function(li){li.addEventListener("click",function(){\
+if(l.dataset.chosen)return;l.dataset.chosen="1";li.className+=" chosen";save(text(li));\
+if(typeof pycmd==="function")pycmd("ans");else if(typeof showAnswer==="function")showAnswer();});});\
+});})();</script>"""
+
+
 def _choices_html(card, reveal: bool) -> str:
     right = card.back.strip()
     items = []
@@ -53,8 +83,9 @@ def _choices_html(card, reveal: bool) -> str:
 
 def choice_note_type(voice: str = "") -> NoteType:
     """A multiple-choice or true/false card: the question and its options, then the
-    options again with the right one marked. In plain HTML, no script: the same on every
-    Anki. The options' order is fixed per card ("Choices", "AnswerChoices"). Its picture
+    options again with the right one marked. In plain HTML, the options' order fixed per
+    card ("Choices", "AnswerChoices"): the same on every Anki; where the card runs scripts,
+    shuffled at each review and clicked (CHOICE_SCRIPT). Its picture
     or figure, if any, goes on the question ("Picture") or with the answer
     ("BackPicture"); its sounds in `voice` (common.sounds), its question's ("FrontAudio")
     and its right answer's ("Audio"), each when the card says (Card.sound). "Id" (the card's
@@ -66,8 +97,8 @@ def choice_note_type(voice: str = "") -> NoteType:
     templates = (
         {
             "name": "Multiple choice",
-            "qfmt": f"{question}{front_sound}{{{{Choices}}}}",
-            "afmt": f'{question}<hr id="answer">{{{{AnswerChoices}}}}{sound}{BACK_PICTURE}{info}',
+            "qfmt": f"{question}{front_sound}{{{{Choices}}}}{CHOICE_SCRIPT}",
+            "afmt": f'{question}<hr id="answer">{{{{AnswerChoices}}}}{CHOICE_SCRIPT}{sound}{BACK_PICTURE}{info}',
         },
     )
     fields = (
