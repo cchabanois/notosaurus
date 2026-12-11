@@ -107,7 +107,8 @@ def choice_note_type(voice: str = "") -> NoteType:
     templates = (
         {
             "name": "Multiple choice",
-            "qfmt": f"{question}{front_sound}{{{{Choices}}}}{CHOICE_SCRIPT}",
+            # Its sound right after the question, not beside the options' last line
+            "qfmt": f"{PICTURE}<div>{{{{Question}}}}{front_sound}</div>{{{{Choices}}}}{CHOICE_SCRIPT}",
             "afmt": f'{question}<hr id="answer">{{{{AnswerChoices}}}}{CHOICE_SCRIPT}{sound}{BACK_PICTURE}{info}',
         },
     )
