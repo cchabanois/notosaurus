@@ -93,6 +93,8 @@ abstract class LocalServerTestBase {
     protected var permissionAsked = 0
     protected var grantPermission = true // the user's answer to AnkiDroid's dialog
     protected var storeOpened = 0
+    protected var reviewsAsked = 0 // Google Play's review sheet asked for
+    protected var inFront = true // the app in front: the review sheet can show
     protected val computer = MockWebServer() // the add-on's Notosaurus, on the computer
     protected var scanned: String? = null // what the fake QR scanner reads
     protected var document: java.io.ByteArrayOutputStream? = java.io.ByteArrayOutputStream() // where the fake document picker writes (null: cancelled)
@@ -217,6 +219,7 @@ abstract class LocalServerTestBase {
                 grantPermission
             },
             installAnki = { storeOpened++ },
+            askReview = { if (inFront) reviewsAsked++; inFront },
             scan = { if (scannerMissing) error("module not downloaded") else scanned },
             createDocument = { name, _ -> document?.let { Document(name.replace(".zip", " (1).zip"), it) } }, // one of that name there
             modeChanged = { modeChanges++ },

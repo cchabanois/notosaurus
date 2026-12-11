@@ -75,6 +75,8 @@ class LocalServer(
     internal val requestAnkiPermission: suspend () -> Boolean = { false }, // AnkiDroid's permission dialog: granted?
     internal val apkgDb: (File) -> ApkgDb = ::AndroidApkgDb, // a package's database (the JVM tests: their own SQLite)
     internal val installAnki: () -> Unit = {}, // AnkiDroid's Play Store page
+    // Google Play's review sheet (Reviews), shown over the app if it is in front: asked for?
+    internal val askReview: () -> Boolean = { false },
     internal val scan: suspend () -> String? = { null }, // a QR code read by the camera (null: cancelled)
     // A file to write, where the user chooses it (Android's document picker: Drive, the SD
     // card…), suggested `name`; null: cancelled
@@ -98,6 +100,7 @@ class LocalServer(
     internal val lessons = Lessons(File(dataDir, "lessons").apply { mkdirs() })
     internal val draft = Draft(File(dataDir, "draft")) // the lesson in progress, as the page left it
     internal val shared = Shared(File(dataDir, "shared")) // what was shared to the app, until the page takes it
+    internal val reviews = Reviews(prefs)
     internal val children = Children(prefs) // the children the lessons are for (the page's "For: …")
     internal val exams = Exams(prefs, lessons) // the tests to prepare: lessons under one tag in AnkiDroid
     internal val texts = PageTexts(web, languages)
@@ -487,6 +490,7 @@ class LocalServer(
             version: String,
             requestAnkiPermission: suspend () -> Boolean,
             installAnki: () -> Unit,
+            askReview: () -> Boolean,
             scan: suspend () -> String?,
             createDocument: suspend (String, String) -> Document?,
             modeChanged: () -> Unit,
@@ -509,6 +513,7 @@ class LocalServer(
                 version = version,
                 requestAnkiPermission = requestAnkiPermission,
                 installAnki = installAnki,
+                askReview = askReview,
                 scan = scan,
                 createDocument = createDocument,
                 modeChanged = modeChanged,

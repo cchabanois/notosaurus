@@ -44,6 +44,7 @@ class AdbTransferReceiver : BroadcastReceiver() {
             version,
             requestAnkiPermission = { false },
             installAnki = {},
+            askReview = { false },
             scan = { null },
             createDocument = { _, _ -> null },
             modeChanged = {},
