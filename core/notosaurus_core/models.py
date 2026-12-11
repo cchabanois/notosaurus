@@ -97,6 +97,12 @@ class Card(BaseModel):
         description="Only for a multiple-choice or true/false card (see the rules): the wrong options. "
         "Empty otherwise.",
     )
+    fixed_order: bool = Field(
+        default=False,
+        description="Only for a multiple-choice card: true when the instructions ask its options to stay in one "
+        "order, or to be read aloud (they are then read in that order, see sound); false otherwise: they are "
+        "shuffled at each review.",
+    )
     info: str = Field(default="", description="Useful extra info: gender, plural, example… Empty if none.")
     subdeck: str = Field(
         default="", description='Sub-deck (e.g. "Vocabulary", "Conjugation"). Empty for a single deck.'
@@ -150,7 +156,8 @@ class Card(BaseModel):
         "in that language, and the front only when hearing it gives nothing of the answer away. A text with gaps "
         "is read on both sides when it is in that language, whole: on its front as a dictation (the words heard, "
         "written in its gaps), on its back as its answer (whatever the back field holds). Empty: as usual (the "
-        "back, a plain card's).",
+        "back, a plain card's). A multiple choice whose options keep their order (fixed_order): its front reads its "
+        "options, not its question, when they are in that language.",
     )
     doubt: Doubt | None = Field(
         default=None,

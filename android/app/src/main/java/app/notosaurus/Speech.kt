@@ -285,12 +285,20 @@ class Speech(
                 "none" -> false to false
                 else -> false to (!cloze && !choice)
             }
-            return (front && !MATH.containsMatchIn(card.front)) to (back && !MATH.containsMatchIn(card.back))
+            val shown = if (readOptions(card)) Anki.fixedOptions(card).joinToString("\n") else card.front
+            return (front && !MATH.containsMatchIn(shown)) to (back && !MATH.containsMatchIn(card.back))
         }
+
+        /** A multiple choice whose options keep their order (tts.read_options): its front reads
+         * them, not its question. */
+        private fun readOptions(card: Card) = card.fixedOrder && with(Anki) { card.isChoice() }
 
         /** What a card's front says (tts.spoken_front): its question as it shows; a text with gaps
          * whole, as a dictation (the words heard, written in the gaps). */
         fun spokenFront(card: Card): String {
+            if (readOptions(card)) { // its options, in their order, each on its line
+                return Anki.fixedOptions(card).map { speakable(it.replace(BRACKETS, "")) }.filter { LETTER.containsMatchIn(it) }.joinToString("\n")
+            }
             if (GAP.containsMatchIn(card.front)) return spokenClozeBack(card) // whole, as a dictation
             val front = speakable(card.front.trim().replace(BRACKETS, ""))
             return if (LETTER.containsMatchIn(front)) front else ""

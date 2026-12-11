@@ -96,6 +96,16 @@ class AnkiTest {
         assertEquals("""<ol class="notosaurus-choices"><li>Faux</li><li>Vrai</li></ol>""", Anki.choicesHtml(trueFalse, reveal = false))
         assertTrue(Anki.choicesHtml(Card("q", "a < b", choices = listOf("x")), reveal = false).contains("a &lt; b"))
 
+        // Shuffled at each review where the card runs scripts (choice.shuffled): a multiple
+        // choice's; not one whose options keep their order (alphabetical, as read aloud), nor a
+        // true/false's
+        assertTrue(question.startsWith("<ol class=\"notosaurus-choices\" data-order=\"shuffle\">"))
+        val inOrder = card.copy(fixedOrder = true)
+        assertEquals(
+            """<ol class="notosaurus-choices"><li>1715</li><li>1789</li><li>1799</li><li>1804</li></ol>""",
+            Anki.choicesHtml(inOrder, reveal = false),
+        )
+
         // A gap text or a diagram label stays one
         with(Anki) {
             assertFalse(Card("en {{c1::1789}}", "x", choices = listOf("y")).isChoice())

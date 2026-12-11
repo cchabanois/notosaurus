@@ -2646,6 +2646,12 @@
             "title": "Choices",
             "description": "Only for a multiple-choice or true/false card (see the rules): the wrong options. Empty otherwise."
           },
+          "fixed_order": {
+            "type": "boolean",
+            "title": "Fixed Order",
+            "description": "Only for a multiple-choice card: true when the instructions ask its options to stay in one order, or to be read aloud (they are then read in that order, see sound); false otherwise: they are shuffled at each review.",
+            "default": false
+          },
           "info": {
             "type": "string",
             "title": "Info",
@@ -2757,7 +2763,7 @@
               "none"
             ],
             "title": "Sound",
-            "description": "Where the card is read aloud, in the voice of the language being learned: \"back\" (its answer), \"front\" (its question as it shows), \"both\", or \"none\". A side is read only when it is written in that language, and the front only when hearing it gives nothing of the answer away. A text with gaps is read on both sides when it is in that language, whole: on its front as a dictation (the words heard, written in its gaps), on its back as its answer (whatever the back field holds). Empty: as usual (the back, a plain card's).",
+            "description": "Where the card is read aloud, in the voice of the language being learned: \"back\" (its answer), \"front\" (its question as it shows), \"both\", or \"none\". A side is read only when it is written in that language, and the front only when hearing it gives nothing of the answer away. A text with gaps is read on both sides when it is in that language, whole: on its front as a dictation (the words heard, written in its gaps), on its back as its answer (whatever the back field holds). Empty: as usual (the back, a plain card's). A multiple choice whose options keep their order (fixed_order): its front reads its options, not its question, when they are in that language.",
             "default": ""
           },
           "doubt": {

@@ -47,7 +47,13 @@ def test_a_cards_sound(case):
 
 @pytest.mark.parametrize("case", CASES["spoken_sides"], ids=lambda c: f"{c['front']}|{c['sound']}")
 def test_what_each_side_says(case):
-    card = Card(front=case["front"], back=case["back"], choices=case["choices"], sound=case["sound"])
+    card = Card(
+        front=case["front"],
+        back=case["back"],
+        choices=case["choices"],
+        sound=case["sound"],
+        fixed_order=case.get("fixed_order", False),
+    )
     assert list(spoken_sides(card, case["dictation"])) == case["out"]
 
 
