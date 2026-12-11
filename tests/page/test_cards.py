@@ -962,8 +962,11 @@ def test_the_cards_side_by_side_on_a_wide_screen(page):
     assert picture and card and picture["width"] > card["width"] - 40
 
     page.set_viewport_size({"width": 390, "height": 844})
-    first, second = page.locator(".flash").nth(0).bounding_box(), page.locator(".flash").nth(1).bounding_box()
-    assert first and second and second["y"] > first["y"] and second["x"] == first["x"]
+    # Both measured at once: the page may still be scrolling smoothly to the cards
+    first, second = page.evaluate(
+        "() => [...document.querySelectorAll('.flash')].slice(0, 2).map((c) => c.getBoundingClientRect().toJSON())"
+    )
+    assert second["y"] > first["y"] and second["x"] == first["x"]
 
 
 def test_a_card_with_a_figure_open_on_a_computer_shows_it_large_beside_its_texts(page):

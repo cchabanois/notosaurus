@@ -566,7 +566,8 @@ def test_a_light_call_left_waiting_twice_goes_to_the_next_model(monkeypatch):
     """Asked again, both still waiting after LIGHT_ANSWER_S: the next model, not the 180 s a
     lesson may take."""
     monkeypatch.setattr(gemini, "ASK_AGAIN_S", 0.05)
-    monkeypatch.setattr(gemini, "LIGHT_ANSWER_S", 0.2)
+    # Far beyond ASK_AGAIN_S: a busy runner's timers (Windows') late, still asked again before
+    monkeypatch.setattr(gemini, "LIGHT_ANSWER_S", 1)
     fake = Scripted(a="stall")
     light = gemini._Request(fake, LIGHT, ["a figure"], types.GenerateContentConfig(), light=True)
     response = run(gemini._fallback(light, ["a", "b"]))
