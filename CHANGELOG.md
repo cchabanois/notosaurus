@@ -9,6 +9,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Added
 
+- Multiple-choice and true/false cards: the answer is chosen by a click or a tap (in Anki on the computer and in AnkiDroid). A new multiple choice's options are shuffled at each review, so their place isn't learnt instead of the answer; when the instructions ask, they keep one order and are read aloud.
 - 🗺️ Maps colour countries or regions by the lesson's numbers (a choropleth), mark places by numbers for an exercise, and draw the equator and the tropics, a scale and a north arrow when the lesson asks.
 
 ### Changed
