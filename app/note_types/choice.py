@@ -110,7 +110,8 @@ def choice_note_type(voice: str = "") -> NoteType:
             # Its sound right after the question, not beside the options' last line
             "qfmt": f"{PICTURE}<div>{{{{Question}}}}{front_sound}</div>{{{{Choices}}}}{CHOICE_SCRIPT}",
             # Its sound on a line of its own, under the options, not beside their last one
-            "afmt": f'{question}<hr id="answer">{{{{AnswerChoices}}}}{CHOICE_SCRIPT}<div>{sound}</div>{BACK_PICTURE}{info}',
+            "afmt": f'{question}<hr id="answer">{{{{AnswerChoices}}}}{CHOICE_SCRIPT}'
+            f"<div>{sound}</div>{BACK_PICTURE}{info}",
         },
     )
     fields = (
