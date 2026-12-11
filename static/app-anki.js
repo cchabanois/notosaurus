@@ -41,7 +41,23 @@ const ankiPart = {
     const plain = !this.isCloze(card.front ?? "") && !card.choices?.some((c) => c.trim());
     const [front, back] = { back: [false, true], front: [true, false], both: [true, true], none: [false, false] }[card.sound]
       ?? [false, plain];
-    return [front && !this.hasMath(card.front), back && !this.hasMath(card.back)];
+    const shown = this.readOptions(card) ? this.fixedOptions(card).join("\n") : card.front;
+    return [front && !this.hasMath(shown), back && !this.hasMath(card.back)];
+  },
+
+  // A multiple choice's options in one order everywhere (cards.fixed_options): alphabetical,
+  // each once
+  fixedOptions(card) {
+    const options = [...new Set([card.back ?? "", ...(card.choices ?? [])].map((o) => o.trim()).filter(Boolean))];
+    const key = (o) => o.toLowerCase();
+    return options.sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
+  },
+
+  // A multiple choice whose options keep their order (tts.read_options): its front reads them,
+  // not its question
+  readOptions(card) {
+    return Boolean(card.fixed_order && (card.front ?? "").trim() && (card.back ?? "").trim()
+      && card.choices?.some((c) => c.trim()) && !card.mask && !this.isCloze(card.front ?? ""));
   },
 
   // What each side says read aloud (tts.spoken_sides), "" for a side not read: its front as it
@@ -54,7 +70,9 @@ const ankiPart = {
     const text = (card.front ?? "").trim();
     const gap = /\{\{c\d+::(.*?)(?:::(.*?))?\}\}/gs;
     let said = "";
-    if (front && text) {  // a text with gaps whole, as a dictation (the words heard, written in its gaps)
+    if (front && text && this.readOptions(card)) {  // its options, in their order, each on its line
+      said = this.fixedOptions(card).map((o) => speakable(o.replace(/\s*\([^)]*\)/g, ""))).filter((o) => LETTER.test(o)).join("\n");
+    } else if (front && text) {  // a text with gaps whole, as a dictation (the words heard, written in its gaps)
       said = speakable(cloze ? text.replace(gap, (_, answer) => answer) : text.replace(/\s*\([^)]*\)/g, ""));
       if (!LETTER.test(said)) said = "";
     }

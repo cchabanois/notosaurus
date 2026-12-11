@@ -603,14 +603,24 @@ class Anki(private val context: Context) : AnkiTarget {
         fun Card.isChoice() = front.isNotBlank() && back.isNotBlank() && choices.any { it.isNotBlank() } &&
             mask == null && !GAP.containsMatchIn(front)
 
-        /** The options as AnkiDroid shows them: always the same order for a card (its
-         * question and answer, review after review), the right one anywhere; two
-         * options (true/false): alphabetical. `reveal`: the right one marked. */
+        /** A multiple choice's options in one order everywhere (cards.fixed_options): a
+         * true/false's, or fixed_order's; alphabetical, each once. */
+        fun fixedOptions(card: Card): List<String> =
+            (listOf(card.back) + card.choices).map { it.trim() }.filter { it.isNotEmpty() }.distinct().sortedBy { it.lowercase() }
+
+        /** The options as the fields hold them (choice.choice_order): always the same order for
+         * a card (its question and answer), the right one anywhere; two options (true/false), or
+         * options kept in their order (fixedOrder): alphabetical. Shuffled at each review where
+         * the card runs scripts when the list says so (data-order="shuffle", choice.shuffled):
+         * a multiple choice's, unless fixedOrder. `reveal`: the right one marked. */
         fun choicesHtml(card: Card, reveal: Boolean): String {
             val right = card.back.trim()
+            val fixed = fixedOptions(card)
             val options = (listOf(card.back) + card.choices).map { it.trim() }.filter { it.isNotEmpty() }.distinct().toMutableList()
-            if (options.size == 2) {
-                options.sortBy { it.lowercase() }
+            val shuffled = !card.fixedOrder && fixed.size > 2
+            if (!shuffled) {
+                options.clear()
+                options.addAll(fixed)
             } else {
                 val seed = MessageDigest.getInstance("SHA-256").digest(card.front.trim().toByteArray()).fold(0L) { a, b -> a * 31 + b }
                 options.shuffle(Random(seed))
@@ -619,7 +629,8 @@ class Anki(private val context: Context) : AnkiTarget {
                 val mark = if (!reveal) "" else if (option == right) " class=\"right\"" else " class=\"wrong\""
                 "<li$mark>${escape(option)}</li>"
             }
-            return "<ol class=\"notosaurus-choices\">$items</ol>"
+            val order = if (shuffled) " data-order=\"shuffle\"" else ""
+            return "<ol class=\"notosaurus-choices\"$order>$items</ol>"
         }
 
         /** A field's text, as written before it was escaped (by the phone's escape or the computer's

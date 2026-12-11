@@ -23,7 +23,7 @@ from pathlib import Path
 import edge_tts
 
 from . import files
-from .cards import BLANK, GAP, is_choice, is_cloze
+from .cards import BLANK, GAP, fixed_options, is_choice, is_cloze
 from .errors import loggable
 from .models import Card
 
@@ -97,18 +97,30 @@ def spoken(card: Card, dictation: bool = False) -> str:
 def sound_sides(card: Card) -> tuple[bool, bool]:
     """Which of the card's sides are read aloud (Card.sound): (front, back). Empty: as before
     the choice, its back, not a text with gaps' nor a multiple choice's (their back was only an
-    extra, their options read). Never a side with a formula (the voice would read its code)."""
+    extra, their options read). Never a side with a formula (the voice would read its code): a
+    multiple choice in a fixed order's front, its options."""
     front, back = {"back": (False, True), "front": (True, False), "both": (True, True), "none": (False, False)}.get(
         card.sound, (False, not is_cloze(card.front) and not is_choice(card))
     )
-    return front and not has_math(card.front), back and not has_math(card.back)
+    shown = "\n".join(fixed_options(card)) if read_options(card) else card.front
+    return front and not has_math(shown), back and not has_math(card.back)
+
+
+def read_options(card: Card) -> bool:
+    """A multiple choice whose options keep their order (fixed_order): its front reads them,
+    not its question (often in the pupil's language, the options in the one learned)."""
+    return card.fixed_order and is_choice(card)
 
 
 def spoken_front(card: Card) -> str:
     """What a card's front says, read aloud: its question as it shows, as a voice can read it
     (speakable). A text with gaps: the whole text, as a dictation (the words heard, written in
     the gaps): its blanks read as silences sounded like words left out, and the same sound for
-    each of its cards (a gap each, the others shown)."""
+    each of its cards (a gap each, the others shown). A multiple choice in a fixed order: its
+    options, in that order, each on its line (read_options)."""
+    if read_options(card):
+        said = (speakable(BRACKETS.sub("", o)) for o in fixed_options(card))
+        return "\n".join(o for o in said if LETTER.search(o))
     if GAP.search(card.front):
         return spoken_cloze_back(card)
     front = speakable(BRACKETS.sub("", card.front.strip()))

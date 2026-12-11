@@ -29,7 +29,7 @@ test("what each side says read aloud, as tts.spoken_sides", async () => {
   const component = page.component();
   for (const c of cases.spoken_sides) {
     component.dictation = c.dictation;
-    const card = { front: c.front, back: c.back, choices: c.choices, sound: c.sound };
+    const card = { front: c.front, back: c.back, choices: c.choices, sound: c.sound, fixed_order: c.fixed_order };
     assert.deepEqual([...component.spokenSides(card)], c.out, `${c.front} | ${c.sound}`);  // (the page's own Array)
   }
 });

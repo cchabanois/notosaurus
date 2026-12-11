@@ -860,6 +860,51 @@
     "",
     "le carré"
    ]
+  },
+  {
+   "front": "Comment dit-on « livre » ?",
+   "back": "book",
+   "choices": [
+    "notebook",
+    "Bookshop (a shop)"
+   ],
+   "sound": "front",
+   "dictation": false,
+   "fixed_order": true,
+   "out": [
+    "book\nBookshop\nnotebook",
+    ""
+   ]
+  },
+  {
+   "front": "Comment dit-on « livre » ?",
+   "back": "book",
+   "choices": [
+    "notebook",
+    "Bookshop (a shop)"
+   ],
+   "sound": "both",
+   "dictation": false,
+   "fixed_order": true,
+   "out": [
+    "book\nBookshop\nnotebook",
+    "book"
+   ]
+  },
+  {
+   "front": "Comment dit-on « livre » ?",
+   "back": "book",
+   "choices": [
+    "notebook",
+    "Bookshop (a shop)"
+   ],
+   "sound": "front",
+   "dictation": false,
+   "fixed_order": false,
+   "out": [
+    "Comment dit-on « livre » ?",
+    ""
+   ]
   }
  ],
  "deck_name": [

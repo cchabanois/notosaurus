@@ -22,6 +22,8 @@ data class Card(
     val front: String,
     val back: String,
     val choices: List<String> = emptyList(),
+    // A multiple choice's options kept in one order (Anki.fixedOptions), read aloud on its front
+    @SerialName("fixed_order") val fixedOrder: Boolean = false,
     val info: String = "",
     val subdeck: String = "",
     val tags: List<String> = emptyList(),

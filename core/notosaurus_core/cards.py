@@ -222,6 +222,12 @@ def is_choice(card: Card) -> bool:
     )
 
 
+def fixed_options(card: Card) -> list[str]:
+    """A multiple choice's options in one order everywhere (the computer, the phone, the page;
+    a true/false's, or fixed_order's): alphabetical, each once."""
+    return sorted(dict.fromkeys(o.strip() for o in [card.back, *card.choices] if o.strip()), key=str.casefold)
+
+
 # What two texts of a card may differ by and still be the same text (same_text): the AI writes
 # a lesson again as it likes. Never the accents ("a"/"à"), nor the punctuation inside, nor
 # digits ("1789"/"1798"): nothing fuzzy (a wrong match gives a card another's history)
