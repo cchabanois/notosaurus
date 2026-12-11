@@ -1,6 +1,6 @@
 #set page(width: auto, height: auto, margin: 6pt)
 #import "common.typ": *
-#import "@preview/notosaurus-atlas-history:0.25.0": map as atlas-map
+#import "@preview/notosaurus-atlas-history:0.26.0": map as atlas-map
 // The atlas's map (notosaurus-atlas-history's: notosaurus-atlas's with the borders of past years,
 // its year), drawing its icons with icon() (common.typ)
 // (detail: the least distance between two points of an outline, 2pt: a figure light enough for
