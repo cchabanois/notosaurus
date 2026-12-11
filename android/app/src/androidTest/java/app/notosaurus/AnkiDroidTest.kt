@@ -659,7 +659,8 @@ class AnkiDroidTest {
         val model = api.modelList!!.entries.first { it.value == types["choice"].name }.key
         val note = api.findDuplicateNotes(model, question).single() // no lesson: its first field, the computer's
         assertEquals("c$run", field(model, note.fields, "Id"))
-        assertTrue(field(model, note.fields, "Choices").startsWith("<ol class=\"notosaurus-choices\">"))
+        // Shuffled at each review where the card runs scripts (Anki.choicesHtml): a multiple choice's
+        assertTrue(field(model, note.fields, "Choices").startsWith("<ol class=\"notosaurus-choices\" data-order=\"shuffle\">"))
         assertTrue(field(model, note.fields, "AnswerChoices").contains("<li class=\"right\">1789</li>"))
         assertEquals(0, anki.send(deck).added) // not twice
     }
