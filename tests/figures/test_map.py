@@ -241,3 +241,21 @@ def test_the_rule_teaches_shades_numbers_parallels_scale_and_north():
 )
 def test_a_map_with_parallels_is_readable_on_a_card():
     figures_typst.compile_svg("map", '#map(countries: "Brésil", parallels: true)')
+
+
+def test_the_rule_teaches_the_lessons_colours_the_atlas_has():
+    """A description often names its groups' colours (the Triple Entente in blue), as the
+    lesson's own sketch map draws them; the rule never taught `colour`, and the atlas chose
+    each, the card unlike the lesson's map. The rule teaches it with every colour the atlas
+    locked names (read.typ's colour-names: a colour added there, taught here too), and a group
+    so coloured compiles."""
+    rule = (figures_typst.RULES / "map.md").read_text(encoding="utf-8")
+    atlas = figures_typst.packages() / "preview" / "notosaurus-atlas"
+    read = next(atlas.glob("*/read.typ")).read_text(encoding="utf-8")
+    names = re.search(r"#let colour-names = \(([^)]*)\)", read)
+    assert names, "the atlas's colour-names"
+    assert "`colour`" in rule
+    for name in re.findall(r'"([^"]+)"', names.group(1)):
+        assert f'`"{name}"`' in rule, name
+    body = '#map(groups: ((legend: "Triple Entente", countries: ("France", "Royaume-Uni"), colour: "blue"),))'
+    assert figures_typst.compile_svg("map", body).startswith("<svg")
