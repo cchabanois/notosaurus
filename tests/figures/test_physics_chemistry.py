@@ -86,8 +86,40 @@ def test_the_circuit_rules_two_way_switch_compiles():
     )
 
 
+@pytest.mark.parametrize("part", ["transformer", "relay"])
+def test_the_circuit_rules_four_terminal_part_compiles(part):
+    """A transformer, a relay (two coils, a coil and a switch drawn by hand, their circuits
+    joined): the rule's call, as it gives it, compiles with a circuit closed on each side."""
+    rules = figures_typst.FAMILIES["circuit"].rules
+    (call,) = re.findall(rf"`({part}\([^`]*\))`", rules)
+    a, b, c, d = re.findall(r"\(\s*-?[\d.]+\s*,\s*-?[\d.]+\s*\)", call)[:4]  # its terminals (then its turns)
+    body = f'#circuit({{\n  battery("g1", {b}, {a})\n  {call}\n  lamp("l", {c}, {d})\n}})'
+    assert figures.clean(figures_typst.compile_svg("circuit", body)).startswith("<svg")
+
+
+def test_a_step_down_transformers_secondary_drawn_with_fewer_turns():
+    """The turns the description gives (a step-down transformer), drawn: fewer half-circles on
+    its secondary than on its primary, none drawn by the AI's eye."""
+    call = '#circuit({{ transformer("t", (0, 3), (0, 0), (2, 3), (2, 0), turns: {}) }})'
+    equal, fewer = (figures_typst.compile_svg("circuit", call.format(t)) for t in ("(4, 4)", "(6, 3)"))
+    assert equal != fewer
+
+
+def test_a_relays_name_away_from_its_contact():
+    """The coil's name on the side away from the contact (on the dashed line to it, else),
+    whichever way its terminals are given."""
+    body = '#circuit({{ relay("r", {}, {}, (3, 3), (3, 0), label: $R$) }})'
+    xs = []
+    for a, b in (("(0, 3)", "(0, 0)"), ("(0, 0)", "(0, 3)")):
+        svg = figures_typst.compile_svg("circuit", body.format(a, b))
+        ((x, _),) = _glyphs(svg)
+        xs.append(x)
+    assert abs(xs[0] - xs[1]) < 1  # on the same side, both ways
+
+
 @pytest.mark.parametrize(
-    "part", ["ldr", "thermistor", "pvcell", "dcgenerator", "acgenerator", "buzzer", "microphone", "oscilloscope"]
+    "part",
+    ["ldr", "thermistor", "pvcell", "dcgenerator", "acgenerator", "buzzer", "microphone", "oscilloscope", "speaker"],
 )
 def test_a_sensors_or_a_machines_own_symbol_in_a_branch(part):
     """A photoresistor, a solar cell, a dynamo… drawn by ohmage's own symbol (a resistor or a

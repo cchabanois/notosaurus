@@ -106,6 +106,91 @@
     cetz.draw.line(blade(a, b), blade(c, d), stroke: (thickness: 0.6pt, dash: "dashed"))
   })
 }
+// A transformer: its primary coil between `a` and `b` (on the left), its secondary between `c`
+// and `d` (on the right), each pair one above the other, their coils facing each other across
+// the iron core (two lines) in the middle; `turns` the coils' turns as drawn (the primary's,
+// the secondary's), a step-down transformer's secondary drawn with fewer. Each terminal joined
+// to its coil by a wire. Its name above the core
+#let transformer(name, a, b, c, d, turns: (4, 4), label: none) = {
+  let p(q) = (float(q.at(0)), float(q.at(1)))
+  let ((ax, ay), (bx, by), (cx, cy), (dx, dy)) = (p(a), p(b), p(c), p(d))
+  assert(calc.abs(ax - bx) < 0.01 and calc.abs(cx - dx) < 0.01 and ay > by and cy > dy, message: "transformer: "
+    + "its primary's two terminals one above the other (a above b), its secondary's too (c above d)")
+  assert(cx - ax >= 1.2, message: "transformer: its secondary 1.2 at least to the right of its primary")
+  let mid = (ax + cx) / 2
+  let gap = 0.08 // half the space between the core's two lines
+  cetz.draw.group(name: name, {
+    // a coil of `n` turns (half-circles, 0.15 across at most) centred between its terminals
+    // `t1` and `t2` (0.1 inside them): its radius, its top and its bottom
+    let span(t1, t2, n) = {
+      let (top, bottom) = (t1.at(1) - 0.1, t2.at(1) + 0.1)
+      let r = calc.min(0.15, (top - bottom) / (2 * n))
+      let middle = (top + bottom) / 2
+      (r, middle + n * r, middle - n * r)
+    }
+    // the coil drawn, bulging towards the core (`toward`: 1 rightwards), its leads to its terminals
+    let coil(t1, t2, n, toward) = {
+      let (r, ctop, cbottom) = span(t1, t2, n)
+      let x = mid - toward * (gap + 0.06 + r) // where the half-circles start: their bulge clear of the core
+      let (start, stop) = if toward > 0 { (90deg, -90deg) } else { (90deg, 270deg) }
+      for i in range(n) {
+        cetz.draw.arc((x, ctop - 2 * i * r), radius: r, start: start, stop: stop, stroke: 0.8pt)
+      }
+      cetz.draw.line(t1, (x, t1.at(1)), (x, ctop), stroke: 0.6pt)
+      cetz.draw.line(t2, (x, t2.at(1)), (x, cbottom), stroke: 0.6pt)
+    }
+    let (n1, n2) = turns
+    coil((ax, ay), (bx, by), n1, 1)
+    coil((cx, cy), (dx, dy), n2, -1)
+    let (_, l1, l2) = span((ax, ay), (bx, by), n1)
+    let (_, r1, r2) = span((cx, cy), (dx, dy), n2)
+    let (top, bottom) = (calc.max(l1, r1) + 0.1, calc.min(l2, r2) - 0.1)
+    for x in (mid - gap / 2, mid + gap / 2) { cetz.draw.line((x, top), (x, bottom), stroke: 0.8pt) }
+    for (k, q) in (("a", a), ("b", b), ("c", c), ("d", d)) { cetz.draw.anchor(k, q) }
+    if label != none { cetz.draw.content((mid, top + 0.15), label, anchor: "south") }
+  })
+}
+// A relay: its coil between `a` and `b` (the command circuit), its contact between `c` and `d`
+// (the circuit it switches), open unless `closed: true`, a dashed line from the coil to the
+// contact's blade (the coil moves it). Its name by its coil
+#let relay(name, a, b, c, d, closed: false, label: none) = {
+  let p(q) = (float(q.at(0)), float(q.at(1)))
+  let ((ax, ay), (bx, by), (cx, cy), (dx, dy)) = (p(a), p(b), p(c), p(d))
+  assert(calc.sqrt(calc.pow(bx - ax, 2) + calc.pow(by - ay, 2)) >= 0.8 and calc.sqrt(calc.pow(dx - cx, 2)
+    + calc.pow(dy - cy, 2)) >= 0.8, message: "relay: its coil's two terminals 0.8 apart at least, its contact's too")
+  cetz.draw.group(name: name, {
+    // drawn the way that puts its name (on its left) away from the contact
+    let (mx, my) = ((ax + bx) / 2, (ay + by) / 2)
+    let towards = -(by - ay) * ((cx + dx) / 2 - mx) + (bx - ax) * ((cy + dy) / 2 - my)
+    let (from, to) = if towards > 0 { (b, a) } else { (a, b) }
+    symbol("coil", "coil", from, to, label: label, draw: (ctx, position, style) => {
+      interface((-0.3, -0.17), (0.3, 0.17))
+      cetz.draw.rect((-0.3, -0.17), (0.3, 0.17), stroke: 0.8pt, fill: white)
+    })
+    symbol("switch", "contact", c, d, draw: (ctx, position, style) => {
+      let w = 0.4
+      interface((-w, -0.2), (w, 0.2))
+      let tip = if closed { (w, 0) } else { (-w + 2 * w * calc.cos(25deg), 2 * w * calc.sin(25deg)) }
+      cetz.draw.line((-w, 0), tip, stroke: 0.8pt)
+      cetz.draw.anchor("blade", ((-w + tip.at(0)) / 2, tip.at(1) / 2))
+    })
+    // from the coil's middle, out of its box, to the blade's middle
+    cetz.draw.get-ctx(ctx => {
+      let (_, blade) = cetz.coordinate.resolve(ctx, "contact.blade")
+      let (ux, uy) = (blade.at(0) - mx, blade.at(1) - my)
+      let u = calc.max(calc.sqrt(ux * ux + uy * uy), 0.001)
+      cetz.draw.line((mx + ux / u * 0.3, my + uy / u * 0.3), (blade.at(0), blade.at(1)), stroke: (thickness: 0.6pt, dash: "dashed"))
+    })
+    for (k, q) in (("a", a), ("b", b), ("c", c), ("d", d)) { cetz.draw.anchor(k, q) }
+  })
+}
+// A loudspeaker as a dipole between two points: its magnet's box on the wire, its cone opening
+// on the side away from its name
+#let speaker(name, ..args) = symbol("speaker", name, ..args, draw: (ctx, position, style) => {
+  interface((-0.2, -0.12), (0.2, 0.12))
+  cetz.draw.rect((-0.2, -0.12), (0.2, 0.12), stroke: 0.8pt, fill: white)
+  cetz.draw.line((-0.2, -0.12), (-0.42, -0.5), (0.42, -0.5), (0.2, -0.12), stroke: 0.8pt)
+})
 // The earth conductor, green-and-yellow striped, along its points (from a socket's "earth"),
 // ohmage's earth symbol at its last point
 #let earth-wire(..points) = {
@@ -238,11 +323,12 @@
 #let buzzer = placeable(buzzer, 0.64, across: 0.32)
 #let microphone = placeable(microphone, 0.6, across: 0.3)
 #let oscilloscope = placeable(oscilloscope, 1.2, across: 0.45)
+#let speaker = placeable(speaker, 0.4, across: 0.5)
 // the components `branch` places, by their names
 #let _placeables = ("battery", "cell", "vsource", "acvsource", "isource", "lamp", "resistor", "rheostat",
   "heater", "switch", "button", "ammeter", "voltmeter", "ohmmeter", "wattmeter", "diode", "led", "zener",
   "photodiode", "capacitor", "inductor", "fuse", "dcmotor", "acmotor", "socket", "ldr", "thermistor", "pvcell",
-  "dcgenerator", "acgenerator", "buzzer", "microphone", "oscilloscope")
+  "dcgenerator", "acgenerator", "buzzer", "microphone", "oscilloscope", "speaker")
 // Where a branch `length` long puts its parts (placeable components, in their order), as
 // distances from its start: each component's span (`parts`), the current's arrow's (`arrow`,
 // none without a current) and the components' scale. They are spaced evenly (at least 0.4 of
