@@ -12,8 +12,10 @@ figures users reported and the hard ones, a list of
       [--cases other.json] [--local [--app ~/git/notosaurus]] [--recompile <run>]
 
 --cases: another list of cases (a syllabus's figures, say), the runs still in <bench>/runs.
-A case may say its "kind" (a family: two families compared on the same description) and
-its "front" ("question → answer", the card it goes on the front of): --local only, the
+A case may say its "kind" (a family: two families compared on the same description), its
+"previous" (the Typst it was drawn with before, in that kind: drawn again from it, as when a
+user edits the description) and its "front" ("question → answer", the card it goes on the
+front of): --local only, the
 relay's /v1/figure takes a description alone.
 --local: drawn here, by the AI of the app's settings (<app>/data, its keys in <app>/.env;
 the checkout by default), with this checkout's rules: a rule judged before it is deployed.
@@ -91,7 +93,13 @@ def draw_local(case: dict) -> dict:
     answers = figure_svg.answers.set(answered)
     try:
         description, kind, front = case["description"], case.get("kind", ""), case.get("front", "")
-        made = asyncio.run(figure_making.made_figure(settings.current(), description, kind=kind, front=front))
+        # (a figure drawn again from its Typst, its description changed: a user's edit)
+        previous = case.get("previous", "")
+        made = asyncio.run(
+            figure_making.made_figure(
+                settings.current(), description, kind=kind, front=front, previous=previous, previous_kind=kind
+            )
+        )
     except Exception as e:
         return {
             "error": f"{type(e).__name__}: {str(e)[:200]}",
