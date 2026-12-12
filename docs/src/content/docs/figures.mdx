@@ -1,0 +1,141 @@
+---
+title: "Figures"
+description: "Every kind of figure the AI draws on the cards, with drawings it made: geometry, graphs, sets, diagrams, charts, tables, clocks, solids, timelines, maps, circuits, mechanics, optics, field lines, chemistry, DNA sequences, phylogenetic trees and Scratch scripts."
+---
+
+import Figures from '../../components/Figures.astro';
+
+When a card needs a figure (see [Card types](../card-types/#figures)), the AI writes what it
+should show, then draws it in [Typst](https://typst.app), with the tools of its kind. Below, each
+kind with two drawings the AI made, as it made them, from the description under each one (the
+pages in other languages than French show the drawings made from English descriptions).
+
+Nothing is placed by eye: what can be computed (a curve from its function, a clock's hands, a
+solid's hidden edges, a refracted ray) is computed.
+
+## Geometry
+
+Points, segments, lines, circles, polygons and angles, with their marks (right angles, equal
+lengths), constructions with compass arcs, a number line, a fraction shown on a shape, a tiling, a
+protractor laid on an angle, shadows and eclipses. Drawn with ctz-euclide.
+
+<Figures lang="en" items={[["geometry-1", "Triangle ABC with a right angle at A, AB = 3 cm and AC = 4 cm; the hypotenuse BC and the right angle marked."], ["geometry-2", "A circle with centre O and radius 3 cm, its diameter CD and a chord AB; the radius OA is drawn."]]} />
+
+## Graphs of functions
+
+One or more functions given by their formula or their properties in a coordinate frame, points
+placed by their coordinates, rectangles under a curve. The curve is computed from the function.
+Drawn with lilaq.
+
+<Figures lang="en" items={[["graph-1", "The graph of f(x) = x² − 2 for x from −3 to 3 in a coordinate frame, its vertex S(0, −2) marked."], ["graph-2", "The lines y = 2x + 1 and y = −x + 4 in a coordinate frame, their intersection point I(1, 3) marked."]]} />
+
+## Sets
+
+Venn diagrams of two or three sets, groups inside one another with their members (ℕ ⊂ ℤ ⊂ ℝ, a
+classification), coloured lights or filters mixed. Drawn with cetz-venn.
+
+<Figures lang="en" items={[["sets-1", "Venn diagram of the numbers from 1 to 12: set A of the multiples of 2 and set B of the multiples of 3, their intersection hatched."], ["sets-2", "The nested sets ℕ ⊂ ℤ ⊂ ℚ, with two example numbers in each."]]} />
+
+## Diagrams
+
+Boxes joined by arrows: a flowchart, a cycle, a chain, a classification key, a probability tree, a
+graph of graph theory (vertices and edges, weighted or directed). Drawn with fletcher.
+
+<Figures lang="en" items={[["diagram-1", "The water cycle: evaporation, condensation, precipitation, runoff, joined by arrows in a loop."], ["diagram-2", "Probability tree: a coin tossed twice; Heads or Tails at each toss, each branch with probability 1/2."]]} />
+
+## Statistics charts
+
+Bar charts, pie charts, histograms, scatter plots with their fitted line, box plots, age pyramids,
+measures over time joined by a line.
+
+<Figures lang="en" items={[["chart-1", "Bar chart of a class's marks: 2 pupils got 8, 5 got 10, 7 got 12, 4 got 14 and 2 got 16."], ["chart-2", "Pie chart of how a class of 24 pupils get to school: 12 walk, 6 by bus, 4 by bike, 2 by car."]]} />
+
+## Tables
+
+Tables of values: a proportionality table with its arrows, a conversion table of units, a two-way
+table and its totals, a table of measures, a cross of genotypes.
+
+<Figures lang="en" items={[["table-1", "Proportionality table: 1, 2, 3 and 5 kg of apples cost 2, 4, 6 and 10 €, with the arrow \"× 2\" to the price."], ["table-2", "Conversion table of lengths from km to mm, with 1.25 m placed in it."]]} />
+
+## Clocks
+
+A clock's face showing a time, to learn to read it. The hands are placed from the time.
+
+<Figures lang="en" items={[["clock-1", "A clock showing a quarter to four."], ["clock-2", "A clock showing ten past ten."]]} />
+
+## Solids
+
+Cubes, cuboids, prisms, pyramids, cylinders, cones and spheres in perspective, their hidden edges
+dashed; the Earth as a globe, a body cut to show its layers, crystals, a coordinate frame of space.
+
+<Figures lang="en" items={[["solid-1", "A cuboid ABCDEFGH, 5 cm long, 3 cm wide and 2 cm high, in oblique perspective, its hidden edges dashed."], ["solid-2", "A right circular cone of radius 2 cm and height 4 cm, its apex S and its axis."]]} />
+
+## Timelines
+
+Dates on a line, or moments in their order without dates (a verb's tenses, the steps of a day).
+
+<Figures lang="en" items={[["timeline-1", "The tenses of a verb on a timeline: past, present, future, with an example of each (I ate, I eat, I will eat)."], ["timeline-2", "A pupil's day in order: waking up, breakfast, school, lunch, homework, dinner, bedtime."]]} />
+
+## Maps
+
+Countries, their cities, rivers, reliefs and seas; countries or regions coloured by group with a
+legend; routes and flows between places. See [Maps for geography and
+history](../card-types/#maps-for-geography-and-history).
+
+<Figures lang="en" items={[["map-1", "Map of the United Kingdom with London, Birmingham, Manchester, Edinburgh and Cardiff, and the River Thames."], ["map-2", "Map of Europe: France, Germany, Spain and Italy coloured, their capitals placed."]]} />
+
+## Electric circuits
+
+Circuits with their components (cells, lamps, switches, resistors, LEDs, meters, motors, sensors, a
+buzzer, a loudspeaker), in series or in parallel, with the current's direction and voltages; a
+two-way switch, a transformer, a relay, a house installation with its breaker and sockets. Drawn
+with ohmage.
+
+<Figures lang="en" items={[["circuit-1", "Two-way switching: a cell G, a lamp L and two two-way switches K1 and K2 joined by two wires; the lamp is on."], ["circuit-2", "Two lamps L1 and L2 in parallel powered by a cell G, an ammeter A in the main branch; the direction of the current I is shown."]]} />
+
+## Mechanics
+
+A body and the forces on it (on the ground, on a slope, hanging, in a liquid), its velocity and
+acceleration, a chronophotograph, a ramp or a track and the energies along it.
+
+<Figures lang="en" items={[["mechanics-1", "A block on a slope inclined at 30°: its weight P, the reaction R of the slope and the friction force f."], ["mechanics-2", "Chronophotograph of a thrown ball: its positions at equal time intervals along its path, with two velocity vectors."]]} />
+
+## Optics
+
+A ray refracted or reflected where two media meet, the image of an object through a converging lens
+with its special rays, an astronomical telescope.
+
+<Figures lang="en" items={[["optics-1", "The image A'B' of an object AB through a converging lens with centre O and focal points F and F', the object before F; the three special rays."], ["optics-2", "A ray of light going from air into water, refracted towards the normal; the angles of incidence i and refraction r."]]} />
+
+## Field lines
+
+The field lines of a bar magnet, of two magnets facing each other, of one or two point charges.
+
+<Figures lang="en" items={[["field-1", "The field lines of a bar magnet, with its north and south poles."], ["field-2", "The electric field lines of two charges +q and −q."]]} />
+
+## Chemistry
+
+Molecules by their formula (developed, semi-developed, skeletal, a ring), their partial charges and
+bond angles, Lewis structures, the periodic table. Drawn with alchemist.
+
+<Figures lang="en" items={[["chemistry-1", "The displayed formula of ethanol, C2H6O."], ["chemistry-2", "The water molecule H2O with its partial charges, δ+ on the hydrogens and δ− on the oxygen."]]} />
+
+## DNA and protein sequences
+
+Sequences of letters aligned to be compared: two alleles and their mutation, a DNA strand and its
+transcribed RNA, a protein.
+
+<Figures lang="en" items={[["sequence-1", "Two aligned DNA sequences, ATGGCATTCGGA and ATGGCATACGGA, the mutation highlighted."], ["sequence-2", "A DNA strand TACGGATTC and its transcribed messenger RNA AUGCCUAAG, aligned."]]} />
+
+## Phylogenetic trees
+
+Species and their kinship, with the innovations they share on the branches.
+
+<Figures lang="en" items={[["phylogeny-1", "Phylogenetic tree of the trout, the frog, the lizard and the cat, with the innovations they share: vertebrae, four limbs, amniotic egg, hair."], ["phylogeny-2", "Phylogenetic tree of the human, the chimpanzee, the gorilla and the orangutan."]]} />
+
+## Scratch scripts
+
+Block programs as Scratch shows them, their blocks fitted into one another: loops, conditions,
+events. Drawn with blockst.
+
+<Figures lang="en" items={[["scratch-1", "A Scratch script: when the green flag is clicked, repeat 4 times: move 100 steps, turn 90 degrees."], ["scratch-2", "A Scratch script: when the space key is pressed, say \"Hello!\" for 2 seconds."]]} />
