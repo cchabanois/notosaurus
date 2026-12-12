@@ -9,6 +9,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Added
 
+- ⚡ Circuits: the two-way switch (va-et-vient), and the photoresistor, thermistor, solar cell, dynamo, alternator, buzzer, microphone and oscilloscope drawn with their own symbols.
 - Maps colored against a reference the lesson gives (above and below the average): red under it, blue over it.
 - ⭐ Android: after the second lesson sent into AnkiDroid, Google Play may ask you to rate the app (at most once a month).
 - Multiple-choice and true/false cards: the answer is chosen by a click or a tap (in Anki on the computer and in AnkiDroid). A new multiple choice's options are shuffled at each review, so their place isn't learnt instead of the answer; when the instructions ask, they keep one order and are read aloud.
@@ -26,6 +27,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Fixed
 
+- ⚡ Circuits: an LED's, a photodiode's or a rheostat's name no longer drawn under its arrows or its slanted line.
 - A map with the equator and the tropics is readable on a phone at once, no longer drawn again twice.
 - A map whose lesson names its colours ("the Allies in blue") is drawn by the atlas in those colours, no longer roughly by hand.
 - A card's picture no longer fails with an internal error when the free picture chosen is too slow to download: it is drawn instead.
