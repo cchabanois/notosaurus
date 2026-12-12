@@ -371,7 +371,7 @@ def no_fractions(body: str) -> str:
 
 # A circuit's ends meant to meet, the AI leaving them a hair apart (an arrow ending 0.1 short of
 # a lamp): the wire cut there, the circuit drawn open. A wire's, a current's arrow's or a branch's end closer
-# than JOIN to a point of the circuit's (zap's elements, not shapes drawn with cetz) is moved
+# than JOIN to a point of the circuit's (ohmage's elements, not shapes drawn with cetz) is moved
 # onto it, a component's point first: never two of a circuit's points, at least 0.5 apart.
 POINT = re.compile(r"\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)")
 CALLER = re.compile(r"([\w.-]+)\s*$")
@@ -398,7 +398,7 @@ def joined_ends(body: str) -> str:
     points = []
     for m in POINT.finditer(body):
         name = _caller(body, m.start())
-        if name and "." not in name:  # zap's, not a shape drawn with cetz
+        if name and "." not in name:  # ohmage's, not a shape drawn with cetz
             points.append((m, (float(m[1]), float(m[2])), name in CONNECTORS))
     targets = sorted({p for _, p, _ in points}, key=lambda p: min(c for _, q, c in points if q == p))
     # Where each point ends up: two connector ends a hair apart both go to the one met first,

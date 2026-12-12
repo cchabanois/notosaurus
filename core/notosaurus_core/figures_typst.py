@@ -1,7 +1,7 @@
 """Figures drawn in Typst, each family with the package made for it (FAMILIES): geometry
 with ctz-euclide (marks at their segment's middle, angles between their rays), graphs with
 lilaq (a curve computed from its function), sets with cetz-venn, diagrams with fletcher,
-circuits with zap, chemistry with alchemist, timelines with cetz (our timeline function),
+circuits with ohmage, chemistry with alchemist, timelines with cetz (our timeline function),
 maps with our atlas (notosaurus-atlas: Natural Earth's countries and cities, a repository of its own),
 clocks with cetz (our clock function: its hands placed by the time), solids with cetz (our
 cuboid, prism, pyramid in cavalier perspective, their hidden edges computed; cylinder, cone,

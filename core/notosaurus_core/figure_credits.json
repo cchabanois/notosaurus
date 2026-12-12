@@ -30,6 +30,12 @@
   "url": "https://typst.app/universe/package/cetz"
  },
  {
+  "name": "cetz",
+  "version": "0.5.3",
+  "licence": "LGPL-3.0-or-later",
+  "url": "https://typst.app/universe/package/cetz"
+ },
+ {
   "name": "cetz-venn",
   "version": "0.2.0",
   "licence": "Apache-2.0",
@@ -72,6 +78,12 @@
   "url": "https://typst.app/universe/package/lilaq"
  },
  {
+  "name": "ohmage",
+  "version": "26.12.6",
+  "licence": "MIT",
+  "url": "https://typst.app/universe/package/ohmage"
+ },
+ {
   "name": "oxifmt",
   "version": "0.2.1",
   "licence": "MIT-0",
@@ -94,12 +106,6 @@
   "version": "0.4.0",
   "licence": "MIT",
   "url": "https://typst.app/universe/package/tiptoe"
- },
- {
-  "name": "zap",
-  "version": "0.6.0",
-  "licence": "MIT",
-  "url": "https://typst.app/universe/package/zap"
  },
  {
   "name": "zero",

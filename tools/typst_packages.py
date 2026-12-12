@@ -24,7 +24,7 @@ PACKAGES = {
     "lilaq": "0.6.0",  # graphs of functions
     "cetz-venn": "0.2.0",  # sets
     "fletcher": "0.5.8",  # diagrams: nodes and arrows
-    "zap": "0.6.0",  # electric circuits
+    "ohmage": "26.12.6",  # electric circuits (zap's fork: zap is no longer maintained)
     "alchemist": "0.2.0",  # chemistry: skeletal formulas
     "blockst": "0.4.1",  # Scratch scripts: its blocks drawn from their text
 }
@@ -47,11 +47,17 @@ def main() -> None:
             continue
         done.add((name, version))
         todo += fetch(name, version)
-    kept = {f"{name}-{version}.tar.gz" for name, version in done}
     for old in TARGET.glob("*.tar.gz"):
-        if old.name not in kept and not old.name.startswith("notosaurus-atlas-"):  # the atlas: its lock's
+        if stale(old.name, done):
             old.unlink()
     print(f"{len(done)} packages, {sum(f.stat().st_size for f in TARGET.glob('*.tar.gz')) / 1e6:.2f} MB")
+
+
+def stale(archive: str, fetched: set[tuple[str, str]]) -> bool:
+    """An archive none of the packages fetched is: removed. Never one of ours (notosaurus-*:
+    the atlas, its lock's; the icons, tools/icons.py's), which this script doesn't fetch."""
+    ours = archive.startswith("notosaurus-")
+    return not ours and archive not in {f"{name}-{version}.tar.gz" for name, version in fetched}
 
 
 def fetch(name: str, version: str) -> list[tuple[str, str]]:
