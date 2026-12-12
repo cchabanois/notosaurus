@@ -16,6 +16,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Changed
 
+- ⚡ Electric circuits are drawn with ohmage, the maintained fork of zap (no longer maintained): same drawings.
 - Maps take purple and gray when the lesson names them; a map of values takes up to nine classes.
 - 🗺️ Maps drawn by notosaurus-atlas 0.25.0: map labels in the figure's language, whatever language or code a place was given in; an island far from its country drawn once; a name that finds no clear room left out, never laid over the others; sea routes found from nearly every port; coasts drawn as finely as a card shows them, maps lighter.
 - The past borders' data no longer under GPL-3.0: OpenHistoricalMap's, credited.
