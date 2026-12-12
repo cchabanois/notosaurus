@@ -234,12 +234,9 @@ def test_the_rule_teaches_shades_numbers_parallels_scale_and_north():
     assert figures_typst.compiled(figures_typst.source("map", '#map(countries: "Brésil", parallels: true)'))
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="notosaurus-atlas 0.25.0 names its parallels at 6.5pt, its other names at 7pt or more: "
-    "a map with parallels too small to read on a phone (drawn again twice, then kept)",
-)
 def test_a_map_with_parallels_is_readable_on_a_card():
+    """notosaurus-atlas 0.25.0 named its parallels at 6.5pt, its other names at 7pt or more: a map
+    with parallels too small to read on a phone (drawn again twice, then kept); 0.26.0's at 7.5pt."""
     figures_typst.compile_svg("map", '#map(countries: "Brésil", parallels: true)')
 
 
@@ -258,4 +255,14 @@ def test_the_rule_teaches_the_lessons_colours_the_atlas_has():
     for name in re.findall(r'"([^"]+)"', names.group(1)):
         assert f'`"{name}"`' in rule, name
     body = '#map(groups: ((legend: "Triple Entente", countries: ("France", "Royaume-Uni"), colour: "blue"),))'
+    assert figures_typst.compile_svg("map", body).startswith("<svg")
+
+
+def test_the_rule_teaches_shades_classes_and_a_center():
+    """notosaurus-atlas 0.26.0 shades up to 9 classes and diverges from a center (an average,
+    zero: the places above and below it); the rule teaches both, only when the description
+    says them, and a choropleth so asked compiles."""
+    rule = (figures_typst.RULES / "map.md").read_text(encoding="utf-8")
+    assert "`classes: <2 to 9>`" in rule and "`center: <its number>`" in rule
+    body = '#map(shades: (values: ("France": 82.3, "Pologne": 77.6, "Nigeria": 52.7), unit: "ans", center: 71.2))'
     assert figures_typst.compile_svg("map", body).startswith("<svg")

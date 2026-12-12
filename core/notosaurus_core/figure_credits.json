@@ -109,13 +109,13 @@
  },
  {
   "name": "notosaurus-atlas",
-  "version": "0.25.0",
+  "version": "0.26.0",
   "licence": "MIT AND Unicode-3.0 AND CC0-1.0",
   "url": "https://github.com/cchabanois/notosaurus-atlas/tree/main/packages/notosaurus-atlas"
  },
  {
   "name": "notosaurus-atlas-history",
-  "version": "0.25.0",
+  "version": "0.26.0",
   "licence": "MIT AND CC0-1.0 AND CC-BY-4.0 AND CC-BY-3.0-IGO",
   "url": "https://github.com/cchabanois/notosaurus-atlas/tree/main/packages/notosaurus-atlas-history"
  },
