@@ -9,12 +9,14 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Added
 
+- Maps colored against a reference the lesson gives (above and below the average): red under it, blue over it.
 - ⭐ Android: after the second lesson sent into AnkiDroid, Google Play may ask you to rate the app (at most once a month).
 - Multiple-choice and true/false cards: the answer is chosen by a click or a tap (in Anki on the computer and in AnkiDroid). A new multiple choice's options are shuffled at each review, so their place isn't learnt instead of the answer; when the instructions ask, they keep one order and are read aloud.
 - 🗺️ Maps colour countries or regions by the lesson's numbers (a choropleth), mark places by numbers for an exercise, and draw the equator and the tropics, a scale and a north arrow when the lesson asks.
 
 ### Changed
 
+- Maps take purple and gray when the lesson names them; a map of values takes up to nine classes.
 - 🗺️ Maps drawn by notosaurus-atlas 0.25.0: map labels in the figure's language, whatever language or code a place was given in; an island far from its country drawn once; a name that finds no clear room left out, never laid over the others; sea routes found from nearly every port; coasts drawn as finely as a card shows them, maps lighter.
 - The past borders' data no longer under GPL-3.0: OpenHistoricalMap's, credited.
 - Figures with text lighter, the same drawn (a map's names up to 40 % of its weight): lessons lighter to sync, a continent's map fits a card.
@@ -23,6 +25,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Fixed
 
+- A map with the equator and the tropics is readable on a phone at once, no longer drawn again twice.
 - A map whose lesson names its colours ("the Allies in blue") is drawn by the atlas in those colours, no longer roughly by hand.
 - A card's picture no longer fails with an internal error when the free picture chosen is too slow to download: it is drawn instead.
 - "Brest" on a map of France is Brittany's, not Belarus's; "Georgia" on a map of the United States is the state.
