@@ -9,6 +9,7 @@ from itertools import pairwise
 
 import pytest
 
+from figures.support import _glyphs
 from notosaurus_core import figures, figures_typst
 
 
@@ -64,6 +65,49 @@ def test_the_circuit_rules_house_installation_compiles():
         + '; wire((2.5, 3), (7, 3)); wire((2.5, 0), (7, 0)); fuse("f", (7, 3), (7, 2)) })'
     )
     assert figures.clean(figures_typst.compile_svg("circuit", body)).startswith("<svg")
+
+
+def test_the_circuit_rules_two_way_switch_compiles():
+    """A va-et-vient (two switches drawn by hand, their travellers missing or crossed): the
+    rule's two-way switch, as it gives it, twice, its contacts joined, compiles in a circuit
+    with its lamp; its blade goes to the contact `to` names."""
+    rules = figures_typst.FAMILIES["circuit"].rules
+    (call,) = re.findall(r"`(two-way\([^`]*\))`", rules)
+    body = (
+        "#circuit({\n  wire((0, 0), (0, 3), (1, 3))\n  " + call + "\n"
+        "  wire((2.5, 3.6), (5.5, 3.6))\n  wire((2.5, 2.4), (5.5, 2.4))\n"
+        '  two-way("k2", (7, 3), (5.5, 3.6), (5.5, 2.4), to: "b", label: $K_2$)\n'
+        '  branch((7, 3), (7, 0), lamp("l", label: $L$))\n  battery("g", (7, 0), (0, 0), label: $G$)\n})'
+    )
+    assert figures.clean(figures_typst.compile_svg("circuit", body)).startswith("<svg")
+    one = '#circuit({{ two-way("k", (0, 0), (1.5, 0.6), (1.5, -0.6), to: "{}") }})'
+    assert figures_typst.compile_svg("circuit", one.format("a")) != figures_typst.compile_svg(
+        "circuit", one.format("b")
+    )
+
+
+@pytest.mark.parametrize(
+    "part", ["ldr", "thermistor", "pvcell", "dcgenerator", "acgenerator", "buzzer", "microphone", "oscilloscope"]
+)
+def test_a_sensors_or_a_machines_own_symbol_in_a_branch(part):
+    """A photoresistor, a solar cell, a dynamo… drawn by ohmage's own symbol (a resistor or a
+    lamp named after it, else): placed by `branch` as the others, its voltage too."""
+    body = f'#circuit({{ branch((0, 0), (4, 0), {part}("x", label: $X$, voltage: $U$), current: $I$) }})'
+    assert figures.clean(figures_typst.compile_svg("circuit", body)).startswith("<svg")
+
+
+@pytest.mark.parametrize("part", ["led", "photodiode", "ldr", "pvcell", "rheostat", "thermistor"])
+def test_a_components_name_clear_of_what_it_draws_beside_its_box(part):
+    """An LED's light arrows, a rheostat's slanted line are drawn outside the box ohmage puts
+    the name against: the name on them. Set further away, above its default place."""
+    body = '#circuit({{ {}("x", (0, 0), (2, 0), label: {}) }})'
+
+    def above_bottom(label: str) -> float:  # the name's baseline, from the drawing's bottom (the wire's side)
+        svg = figures_typst.compile_svg("circuit", body.format(part, label))
+        y = min(y for _, y in _glyphs(svg))  # the highest text: the name (a thermistor's t° is lower)
+        return float(re.search(r'viewBox="0 0 [\d.]+ ([\d.]+)"', svg).group(1)) - y
+
+    assert above_bottom("$X$") > above_bottom("(content: $X$, distance: 7pt)") + 5
 
 
 def test_a_sockets_three_terminals_are_apart():

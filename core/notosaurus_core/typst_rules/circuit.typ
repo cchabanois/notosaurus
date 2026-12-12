@@ -114,6 +114,42 @@
   cetz.draw.line(..pts, stroke: (paint: rgb("#f5d000"), thickness: 2.2pt, dash: (4pt, 4pt), join: "round"))
   earth("", pts.last())
 }
+// A two-way switch (va-et-vient): its common terminal at `com`, its two contacts at `a` and `b`,
+// a dot each; its blade from the common terminal to the contact `to` says ("a" or "b"), stopping
+// short of it when `open`. Its name by the common terminal, on the side away from its contacts.
+// Wired by its three points (or "k.com", "k.a", "k.b")
+#let two-way(name, com, a, b, to: "a", open: false, label: none) = {
+  assert(to in ("a", "b"), message: "two-way: to is \"a\" or \"b\", the contact its blade goes to")
+  let (cx, cy) = (float(com.at(0)), float(com.at(1)))
+  let target = if to == "a" { a } else { b }
+  let (tx, ty) = (float(target.at(0)), float(target.at(1)))
+  let d = calc.sqrt(calc.pow(tx - cx, 2) + calc.pow(ty - cy, 2))
+  assert(d > 0, message: "two-way: its common terminal and its contacts are three different points")
+  let reach = if open { calc.max(d - 0.3, d * 0.6) } else { d }
+  let blade = (cx + (tx - cx) * reach / d, cy + (ty - cy) * reach / d)
+  let tip = if open {
+    // turned a little away from the contact, as an open switch's blade
+    let (ux, uy) = ((tx - cx) / d, (ty - cy) / d)
+    (cx + ux * reach - uy * 0.25, cy + uy * reach + ux * 0.25)
+  } else { blade }
+  cetz.draw.group(name: name, {
+    cetz.draw.line(com, tip, stroke: 0.8pt)
+    for p in (com, a, b) { cetz.draw.circle(p, radius: 0.06, fill: black, stroke: 0.65pt) }
+    cetz.draw.anchor("com", com)
+    cetz.draw.anchor("a", a)
+    cetz.draw.anchor("b", b)
+    if label != none {
+      // beside the common terminal, across the way to its contacts (the wire coming in is on
+      // that way, behind it): above it, or on its left when the contacts are above or below
+      let (mx, my) = ((float(a.at(0)) + float(b.at(0))) / 2 - cx, (float(a.at(1)) + float(b.at(1))) / 2 - cy)
+      let m = calc.max(calc.sqrt(mx * mx + my * my), 0.001)
+      let (nx, ny) = (-my / m, mx / m)
+      if ny < 0 or (ny == 0 and nx > 0) { (nx, ny) = (-nx, -ny) }
+      let anchor = if calc.abs(nx) > calc.abs(ny) { if nx > 0 { "west" } else { "east" } } else { if ny > 0 { "south" } else { "north" } }
+      cetz.draw.content((cx + 0.25 * nx, cy + 0.25 * ny), label, anchor: anchor)
+    }
+  })
+}
 // The voltage across a component from a to b (its `voltage:`): an arrow alongside it, on the
 // side away from its name (ohmage writes that on the left of the way from a to b), clear of its
 // symbol (`across`: half the symbol's size across the wire), as long as the component
@@ -151,8 +187,18 @@
 // A component given without its points, for `branch` to place: its drawing, its length along
 // the wire (ohmage's sizes), half its size across the wire, whether it is a generator; its name and
 // named arguments as the AI writes them. Given its points, the component drawn as ohmage draws it
-#let placeable(draw, length, across: 0.3, generator: false) = (name, ..args) => {
-  let draw = with-voltage(draw, generator, length, across)
+// A component's name kept clear of what its symbol draws outside its box on its side (`aside`,
+// how far: an LED's, a photodiode's, a photoresistor's, a solar cell's light arrows; a
+// rheostat's, a thermistor's slanted line), which ohmage leaves out when it places the name
+#let clear-label(draw, aside) = (name, ..args) => {
+  let params = args.named()
+  if aside != none and params.at("label", default: none) != none and type(params.label) != dictionary {
+    params.label = (content: params.label, distance: aside)
+  }
+  draw(name, ..args.pos(), ..params)
+}
+#let placeable(draw, length, across: 0.3, generator: false, aside: none) = (name, ..args) => {
+  let draw = with-voltage(clear-label(draw, aside), generator, length, across)
   if args.pos().len() == 0 {
     (placeable: draw, length: length, generator: generator, name: name, args: args.named())
   } else {
@@ -166,7 +212,7 @@
 #let isource = placeable(isource, 1.06, across: 0.53, generator: true)
 #let lamp = placeable(lamp, 0.57, across: 0.29)
 #let resistor = placeable(resistor, 1.41, across: 0.2)
-#let rheostat = placeable(rheostat, 1.41, across: 0.35)
+#let rheostat = placeable(rheostat, 1.41, across: 0.35, aside: 14pt)
 #let heater = placeable(heater, 1.41, across: 0.2)
 #let switch = placeable(switch, 0.8, across: 0.3)
 #let button = placeable(button, 0.8, across: 0.3)
@@ -175,19 +221,28 @@
 #let ohmmeter = placeable(ohmmeter, 0.94, across: 0.47)
 #let wattmeter = placeable(wattmeter, 0.94, across: 0.47)
 #let diode = placeable(diode, 0.6, across: 0.3)
-#let led = placeable(led, 0.6, across: 0.4)
+#let led = placeable(led, 0.6, across: 0.4, aside: 20pt)
 #let zener = placeable(zener, 0.6, across: 0.3)
-#let photodiode = placeable(photodiode, 0.6, across: 0.4)
+#let photodiode = placeable(photodiode, 0.6, across: 0.4, aside: 20pt)
 #let capacitor = placeable(capacitor, 0.25, across: 0.4)
 #let inductor = placeable(inductor, 1.65, across: 0.2)
 #let fuse = placeable(fuse, 0.88, across: 0.15)
 #let dcmotor = placeable(dcmotor, 1.16, across: 0.58)
 #let acmotor = placeable(acmotor, 1.16, across: 0.58)
 #let socket = placeable(socket, 0.54, across: 0.3)
+#let ldr = placeable(ldr, 1.41, across: 0.6, aside: 20pt)
+#let thermistor = placeable(thermistor, 1.41, across: 0.35, aside: 14pt)
+#let pvcell = placeable(pvcell, 0.18, across: 0.9, generator: true, aside: 20pt)
+#let dcgenerator = placeable(dcgenerator, 1.16, across: 0.58, generator: true)
+#let acgenerator = placeable(acgenerator, 1.16, across: 0.58, generator: true)
+#let buzzer = placeable(buzzer, 0.64, across: 0.32)
+#let microphone = placeable(microphone, 0.6, across: 0.3)
+#let oscilloscope = placeable(oscilloscope, 1.2, across: 0.45)
 // the components `branch` places, by their names
 #let _placeables = ("battery", "cell", "vsource", "acvsource", "isource", "lamp", "resistor", "rheostat",
   "heater", "switch", "button", "ammeter", "voltmeter", "ohmmeter", "wattmeter", "diode", "led", "zener",
-  "photodiode", "capacitor", "inductor", "fuse", "dcmotor", "acmotor", "socket")
+  "photodiode", "capacitor", "inductor", "fuse", "dcmotor", "acmotor", "socket", "ldr", "thermistor", "pvcell",
+  "dcgenerator", "acgenerator", "buzzer", "microphone", "oscilloscope")
 // Where a branch `length` long puts its parts (placeable components, in their order), as
 // distances from its start: each component's span (`parts`), the current's arrow's (`arrow`,
 // none without a current) and the components' scale. They are spaced evenly (at least 0.4 of
