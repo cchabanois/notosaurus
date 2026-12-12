@@ -17,8 +17,10 @@ AI writes them (a sentence saying what to draw, its labels and values): the figu
 went wrong, or a syllabus's figures (one or two per chapter, the kinds it calls for). Ids
 short and stable: the runs are compared by id. A case may also say its `"kind"` (a family,
 as the cards' AI gives it: not asked again; the same description under two kinds compares
-two families) and its `"front"` (`"question → answer"`, the card the figure goes on the
-front of: nothing on it may give the answer away). Both with `--local` only: the relay's
+two families), its `"previous"` (the Typst it was drawn with before, in that kind: drawn
+again from it, its description changed, as when a user edits a figure) and its `"front"`
+(`"question → answer"`, the card the figure goes on the front of: nothing on it may give the
+answer away). All with `--local` only: the relay's
 `/v1/figure` takes a description alone. Keep the file outside git (your scratch
 folder, or the maintainer's private bench folder), and nothing from a user's lesson in it.
 
