@@ -864,7 +864,7 @@ def test_a_figure_of_two_kinds_drawn_in_panels(monkeypatch):
     width, height = (float(v) for v in re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', made.svg).groups())
     assert width > 1.5 * height  # side by side
     credited = llm.figure_credits(made)
-    assert any(c.startswith("zap ") for c in credited) and any(c.startswith("ctz-euclide ") for c in credited)
+    assert any(c.startswith("ohmage ") for c in credited) and any(c.startswith("ctz-euclide ") for c in credited)
 
 
 def test_a_figure_not_split_drawn_as_one(monkeypatch):

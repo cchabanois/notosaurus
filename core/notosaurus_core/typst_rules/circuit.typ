@@ -1,5 +1,5 @@
 #set page(width: auto, height: auto, margin: 6pt)
-#import "@preview/zap:0.6.0": *
+#import "@preview/ohmage:26.12.6": *
 #import "common.typ": *
 #let switch(name, ..args) = {
   let params = args.named()
@@ -107,7 +107,7 @@
   })
 }
 // The earth conductor, green-and-yellow striped, along its points (from a socket's "earth"),
-// zap's earth symbol at its last point
+// ohmage's earth symbol at its last point
 #let earth-wire(..points) = {
   let pts = points.pos()
   cetz.draw.line(..pts, stroke: (paint: rgb("#169c3c"), thickness: 2.2pt, join: "round"))
@@ -115,7 +115,7 @@
   earth("", pts.last())
 }
 // The voltage across a component from a to b (its `voltage:`): an arrow alongside it, on the
-// side away from its name (zap writes that on the left of the way from a to b), clear of its
+// side away from its name (ohmage writes that on the left of the way from a to b), clear of its
 // symbol (`across`: half the symbol's size across the wire), as long as the component
 // (`size`, 0.8 at least), its name beside it. It points to the component's + : a generator's
 // second point; a receiver's first, where the current comes in (the receiver convention: the
@@ -136,7 +136,7 @@
   let m = p(0)
   cetz.draw.content((m.at(0) + 0.12 * nx, m.at(1) + 0.12 * ny), text(fill: paint, label), anchor: anchor)
 }
-// A component drawn as zap draws it, its voltage's arrow too when `voltage:` is given
+// A component drawn as ohmage draws it, its voltage's arrow too when `voltage:` is given
 #let with-voltage(draw, generator, size, across) = (name, ..args) => {
   let params = args.named()
   let voltage = params.remove("voltage", default: none)
@@ -149,8 +149,8 @@
   }
 }
 // A component given without its points, for `branch` to place: its drawing, its length along
-// the wire (zap's sizes), half its size across the wire, whether it is a generator; its name and
-// named arguments as the AI writes them. Given its points, the component drawn as zap draws it
+// the wire (ohmage's sizes), half its size across the wire, whether it is a generator; its name and
+// named arguments as the AI writes them. Given its points, the component drawn as ohmage draws it
 #let placeable(draw, length, across: 0.3, generator: false) = (name, ..args) => {
   let draw = with-voltage(draw, generator, length, across)
   if args.pos().len() == 0 {
@@ -202,7 +202,7 @@
     if g == none { 0 } else { g + 1 }
   }
   let needed = gap-min * (n + 1) + if current { arrow-room - gap-min } else { 0 }
-  // a hair of wire at both ends of each: zap draws none of zero length
+  // a hair of wire at both ends of each: ohmage draws none of zero length
   let sizes = parts.map(p => p.at("length", default: 0.6) + 0.1)
   let total = sizes.sum(default: 0)
   let scale = if total > 0 and total > length - needed { calc.max((length - needed) / total, 0.3) } else { 1 }
@@ -237,7 +237,7 @@
 // out by `branch-layout`: joined by wires to each other and to both ends, so the branch is
 // never open. The branch is written the way its current goes: each component from `from`
 // towards `to` (a generator's + towards `to`), the current's arrow pointing to `to`. The
-// components' names on one side of the branch (zap's: left of the way it goes), the
+// components' names on one side of the branch (ohmage's: left of the way it goes), the
 // current's on the other
 #let branch(from, to, ..items, current: none, current-colour: black) = {
   let paint = _paint(current-colour, "current-colour, the current's arrow's,")

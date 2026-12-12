@@ -1,4 +1,4 @@
-"""The circuit (zap), mechanics (our mechanics function) and chemistry (alchemist)
+"""The circuit (ohmage), mechanics (our mechanics function) and chemistry (alchemist)
 families."""
 
 import io
@@ -24,7 +24,7 @@ def test_the_circuit_rules_current_arrow_compiles():
 
 
 def test_a_closed_switch_is_seen():
-    """zap's closed switch is a mere wire: ours keeps its two contacts, closed or open."""
+    """ohmage's closed switch is a mere wire: ours keeps its two contacts, closed or open."""
     circuit = '#circuit({{ battery("g", (0, 0), (0, 3)); {} lamp("l", (3, 3), (3, 0)); wire((3, 0), (0, 0)) }})'
     wired = figures_typst.compile_svg("circuit", circuit.format("wire((0, 3), (3, 3));"))
     closed = figures_typst.compile_svg("circuit", circuit.format('switch("k", (0, 3), (3, 3), closed: true);'))
@@ -143,7 +143,7 @@ def test_a_two_pole_breaker_opens_both_lines_together():
 
 
 def test_an_earth_wires_end_is_earthed():
-    """The earth wire ends on zap's earth symbol (black, below its last point), the wire
+    """The earth wire ends on ohmage's earth symbol (black, below its last point), the wire
     itself green and yellow: without it, nothing black."""
     dark, width, _ = _dark_pixels("#circuit({ earth-wire((0, 0), (2, 0)) })")
     assert dark and min(x for x, _ in dark) > width / 2
@@ -974,7 +974,7 @@ def _voltage_drawn(component: str):
 
 
 def test_a_components_voltage_drawn_as_an_arrow_beside_it():
-    """A capacitor's voltage u_C: written by the AI (voltage: $u_C$), never drawn: zap ignores
+    """A capacitor's voltage u_C: written by the AI (voltage: $u_C$), never drawn: ohmage ignores
     what it doesn't know (6 circuits in 6). Its arrow beside the component, on the side away from
     its name, pointing to its +: a receiver's first point (the current comes in there), a
     generator's second."""
