@@ -31,9 +31,11 @@ import androidx.core.content.IntentCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import com.google.android.play.core.review.ReviewManagerFactory
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
@@ -145,6 +147,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Google Play's review sheet (Reviews), if the app is in front (the cards may have been
+     * sent in the background): asked for, Google Play deciding whether it shows. Not waited
+     * for, its failures (no Google Play, an app not installed from it) ignored. */
+    private fun askReview(): Boolean {
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return false
+        lifecycleScope.launch {
+            runCatching {
+                val reviews = ReviewManagerFactory.create(this@MainActivity)
+                reviews.launchReviewFlow(this@MainActivity, reviews.requestReviewFlow().await()).await()
+            }.onFailure { if (it is CancellationException) throw it }
+        }
+        return true
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -188,6 +204,7 @@ class MainActivity : ComponentActivity() {
             version,
             requestAnkiPermission = ::askAnkiPermission,
             installAnki = ::openAnkiDroidPage,
+            askReview = ::askReview,
             scan = ::scanQrCode,
             createDocument = ::createDocument,
             modeChanged = { runOnUiThread { Shortcuts.update(this, server) } },

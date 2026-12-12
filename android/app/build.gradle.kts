@@ -188,6 +188,7 @@ dependencies {
     implementation(libs.document.scanner) // the camera's pages scanned (Scanner)
     implementation(libs.play.billing) // the subscription (Google Play Billing)
     implementation(libs.play.integrity) // the free trial: the app from Google Play on a real phone
+    implementation(libs.play.review) // the review asked for in the app (Reviews)
     implementation(libs.kotlinx.coroutines.play.services)
     testImplementation(libs.junit)
     testImplementation(libs.ktor.server.test.host)

@@ -105,6 +105,34 @@ class AnkiRoutesTest : LocalServerTestBase() {
 
 
     @Test
+    fun aReviewAskedForOnceASecondLessonIsSent() = app { client ->
+        suspend fun send(lesson: JsonObject) = client.post("/api/anki/send") {
+            page(); contentType(ContentType.Application.Json)
+            setBody("""{"deck": "Espagnol", "cards": ${lesson["cards"]}, "voice": "", "lesson_id": "${lesson.string("id")}"}""")
+        }.json()
+        anki.sentNotes = mapOf("c1" to 1L) // kept with each lesson sent
+        val first = client.extract()
+        send(first)
+        send(first) // sent again: still one lesson
+        assertEquals(0, reviewsAsked)
+
+        // The app in the background as the second lesson is sent: asked for at the next send
+        inFront = false
+        val second = client.extract()
+        send(second)
+        assertEquals(0, reviewsAsked)
+        inFront = true
+        send(second)
+        assertEquals(1, reviewsAsked)
+
+        send(client.extract()) // not again within a month
+        assertEquals(1, reviewsAsked)
+        local.prefs[Reviews.ASKED_AT] = (System.currentTimeMillis() - 31 * 86_400_000L).toString()
+        send(first)
+        assertEquals(2, reviewsAsked)
+    }
+
+    @Test
     fun theRelaysVoicesReadTheBacks() = app { client ->
         relayAnswers(voices)
         val listed = client.get("/api/voices") { page() }.json().jsonArray

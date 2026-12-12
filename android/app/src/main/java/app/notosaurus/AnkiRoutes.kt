@@ -65,6 +65,10 @@ internal fun Route.ankiRoutes(server: LocalServer) {
                 // brings back; the page asks for the prune once nothing can (PictureRoutes), as on the computer
                 // Its notes no card updated (cards deleted, or remade): the page offers to delete them
                 val leftovers = if (lessonId.isEmpty() || switches.off("anki.delete")) emptyList() else withContext(Dispatchers.IO) { anki.leftovers(lessonId, sent.notes.values.toSet() + sent.fresh) }
+                // Google Play's review asked for after a send that went well, the page asking nothing more
+                if (leftovers.isEmpty() && sent.added + sent.updated > 0 && reviews.due(lessons.list().count { (it["anki_notes"] as? JsonObject)?.isNotEmpty() == true })) {
+                    if (askReview()) reviews.asked()
+                }
                 buildJsonObject {
                     put("leftovers", JsonArray(leftovers.map { buildJsonObject { put("id", it.id); put("text", it.text); put("deck", it.deck) } }))
                     put("added", sent.added)
