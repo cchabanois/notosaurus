@@ -72,6 +72,7 @@ export default defineConfig({
 						{ slug: 'tests' },
 						{ slug: 'voices' },
 						{ slug: 'card-types' },
+						{ slug: 'figures' },
 						{ slug: 'cards-in-anki' },
 						{ slug: 'several-children' },
 					],
