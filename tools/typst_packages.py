@@ -34,12 +34,12 @@ PACKAGES = {
     "fletcher": "0.5.8",  # diagrams: nodes and arrows
     "ohmage": "26.12.6",  # electric circuits (zap's fork: zap is no longer maintained)
     "alchemist": "0.2.0",  # chemistry: skeletal formulas
-    "blockst": "0.4.1",  # Scratch scripts: its blocks drawn from their text
+    "blockst": "0.4.3",  # Scratch scripts: its blocks drawn from their text
 }
 
 # Imported only inside a function the figures never call: not shipped (Typst reads an import
 # when it runs it). Blockst's stage (`scratch-run`, a script's pen drawing) imports its own
-# cetz; its blocks don't.
+# cetz (0.4.2, still in blockst 0.4.3); its blocks don't.
 UNUSED = {("cetz", "0.4.2")}
 
 IMPORT = re.compile(r"@preview/([\w-]+):(\d+\.\d+\.\d+)")
