@@ -21,6 +21,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Changed
 
+- ⬆️ Diagrams are drawn with fletcher 0.6.0: same drawings.
 - Figures are drawn with cetz 0.5.3. Its fixes make the space around math labels more exact.
 - Maps know middling towns (Calais, Inverness, Agen), not only capitals and the largest cities.
 - ⚡ Electric circuits are drawn with ohmage, the maintained fork of zap (no longer maintained): same drawings.
