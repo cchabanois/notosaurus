@@ -1,0 +1,56 @@
+name: Typst packages
+
+# The Typst packages the figures are drawn with (tools/typst_packages.py, PACKAGES) against
+# Typst Universe, weekly: Dependabot knows no Typst. Newer versions keep one issue open,
+# its list updated; none left (each one upgraded), the issue closed. An upgrade is a pull
+# request of its own, judged with the figure bench (CLAUDE.md).
+on:
+  schedule:
+    - cron: "41 5 * * 1"  # Mondays
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: typst-packages
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write  # the issue opened, updated or closed
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      # The standard library only: nothing installed
+      - run: python tools/typst_packages.py --check > newer.md
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: "Typst packages: new versions on Universe"
+        run: |
+          issue=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title \
+            --jq ".[] | select(.title == env.TITLE) | .number" | head -n 1)
+          if [ ! -s newer.md ]; then
+            [ -z "$issue" ] || gh issue close "$issue" --comment "Every package is at its latest version."
+            exit 0
+          fi
+          {
+            echo "Typst Universe has newer versions of packages the figures are drawn with:"
+            echo
+            cat newer.md
+            echo
+            echo "Each one upgraded in a pull request of its own: its version in \`PACKAGES\`"
+            echo "(\`tools/typst_packages.py\`, run again), the preambles' imports, its credit;"
+            echo "judged with the figure bench. Updated weekly by the \"Typst packages\" workflow."
+          } > body.md
+          if [ -z "$issue" ]; then
+            gh issue create --title "$TITLE" --body-file body.md
+          else
+            gh issue edit "$issue" --body-file body.md
+          fi

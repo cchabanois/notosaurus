@@ -64,6 +64,12 @@ the pins (Dependabot proposes updates every week):
 uv pip compile requirements.in --universal --python-version 3.13 -o requirements.txt --upgrade
 ```
 
+The figures' Typst packages are pinned in `tools/typst_packages.py` (`PACKAGES`), their
+archives in `core/notosaurus_core/typst/`. Dependabot knows no Typst: the "Typst packages"
+workflow compares them with Typst Universe every Monday and keeps an issue open while newer
+versions exist (`.venv/bin/python tools/typst_packages.py --check` lists them). Each upgrade
+is a pull request of its own, judged with the figure bench.
+
 ## Architecture
 
 Stack:

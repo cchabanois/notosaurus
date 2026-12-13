@@ -6,9 +6,17 @@ The figures unpack them once, in the cache (figures_typst.packages). Run again t
 version (PACKAGES), then commit what it wrote.
 
   .venv/bin/python tools/typst_packages.py
+  .venv/bin/python tools/typst_packages.py --check   # PACKAGES's newer versions on Universe
+
+`--check` writes nothing: a line per package Typst Universe has a newer version of (none when
+all are current), for the weekly workflow (typst-packages.yml) to keep an issue open with.
+What a package imports itself (lilaq's zero and tiptoe, which graph.typ imports at lilaq's
+version to share their settings) follows that package: not checked.
 """
 
+import argparse
 import io
+import json
 import re
 import tarfile
 import urllib.request
@@ -36,9 +44,18 @@ UNUSED = {("cetz", "0.4.2")}
 
 IMPORT = re.compile(r"@preview/([\w-]+):(\d+\.\d+\.\d+)")
 COMMENT = re.compile(r"^\s*//.*", re.M)  # an import in a comment line (its docs): not imported
+INDEX = "https://packages.typst.org/preview/index.json"  # every version Universe publishes
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--check", action="store_true", help="list PACKAGES's newer versions, write nothing")
+    if parser.parse_args().check:
+        with urllib.request.urlopen(INDEX, timeout=60) as res:
+            index = json.load(res)
+        for name, (version, latest) in newer(PACKAGES, index).items():
+            print(f"- [{name}](https://typst.app/universe/package/{name}): {version} → {latest}")
+        return
     TARGET.mkdir(parents=True, exist_ok=True)
     todo, done = list(PACKAGES.items()), set()
     while todo:
@@ -51,6 +68,24 @@ def main() -> None:
         if stale(old.name, done):
             old.unlink()
     print(f"{len(done)} packages, {sum(f.stat().st_size for f in TARGET.glob('*.tar.gz')) / 1e6:.2f} MB")
+
+
+def newer(packages: dict[str, str], index: list[dict]) -> dict[str, tuple[str, str]]:
+    """The packages Universe's index has a newer version of: their version and the latest,
+    versions compared as numbers (0.10.0 after 0.9.2)."""
+    latest: dict[str, tuple[int, ...]] = {}
+    for entry in index:
+        if entry["name"] in packages:
+            latest[entry["name"]] = max(latest.get(entry["name"], ()), _numbers(entry["version"]))
+    return {
+        name: (version, ".".join(map(str, latest[name])))
+        for name, version in packages.items()
+        if latest.get(name, ()) > _numbers(version)
+    }
+
+
+def _numbers(version: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in version.split("."))
 
 
 def stale(archive: str, fetched: set[tuple[str, str]]) -> bool:
