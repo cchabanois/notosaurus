@@ -266,3 +266,13 @@ def test_the_rule_teaches_shades_classes_and_a_center():
     assert "`classes: <2 to 9>`" in rule and "`center: <its number>`" in rule
     body = '#map(shades: (values: ("France": 82.3, "Pologne": 77.6, "Nigeria": 52.7), unit: "ans", center: 71.2))'
     assert figures_typst.compile_svg("map", body).startswith("<svg")
+
+
+def test_the_rule_teaches_the_atlas_towns():
+    """notosaurus-atlas 0.26.1 has every town of Natural Earth's populated places (Calais,
+    Inverness), not only capitals and the largest cities: the rule says so, the AI naming a
+    middling town rather than placing it by coordinates from memory, and such a town compiles."""
+    rule = (figures_typst.RULES / "map.md").read_text(encoding="utf-8")
+    assert "Natural Earth's populated places" in rule
+    body = '#map(countries: "France", cities: ("Paris", "Calais", "Agen"))'
+    assert figures_typst.compile_svg("map", body).startswith("<svg")
