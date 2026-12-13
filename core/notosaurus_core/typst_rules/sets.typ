@@ -1,5 +1,6 @@
 #set page(width: auto, height: auto, margin: 6pt)
-#import "@preview/cetz:0.5.3"
+// The cetz cetz-venn draws with (0.5.2): its drawing and the canvas of one version
+#import "@preview/cetz:0.5.2"
 #import "@preview/cetz-venn:0.2.0"
 #import "common.typ": *
 #let hatch = tiling(size: (5pt, 5pt), std.line(start: (0pt, 5pt), end: (5pt, 0pt), stroke: 0.6pt))

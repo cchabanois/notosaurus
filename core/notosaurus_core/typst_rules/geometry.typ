@@ -1,6 +1,7 @@
 #set page(width: auto, height: auto, margin: 6pt)
 #import "@preview/ctz-euclide:0.3.0": *
-#import "@preview/cetz:0.5.3"
+// The cetz ctz-euclide draws with (0.5.2): its drawing and the canvas of one version
+#import "@preview/cetz:0.5.2"
 // A fraction shown on a shape: a disc, a bar or a rectangle (`rows` rows) cut into `parts`
 // equal parts, exactly `coloured` of them filled whole (a disc's from the top, clockwise; a
 // bar's or a rectangle's from the left, row by row), every bar or rectangle the same outside:

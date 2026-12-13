@@ -2,6 +2,7 @@
 offline and cut when too long, the families' rules and preambles, the kinds, the credits."""
 
 import re
+import tarfile
 
 import pytest
 
@@ -481,3 +482,21 @@ def test_the_compiler_never_given_the_servers_secrets(monkeypatch):
     (env,) = given
     assert "NOTOSAURUS_TEST_SECRET" not in env and "GEMINI_API_KEY" not in env
     assert env["MALLOC_ARENA_MAX"] == "2" and set(env) <= {*figures_typst.COMPILE_ENV_KEPT, "MALLOC_ARENA_MAX"}
+
+
+@pytest.mark.parametrize(("family", "library"), [("geometry", "ctz-euclide"), ("sets", "cetz-venn")])
+def test_a_librarys_drawing_in_a_canvas_of_its_own_cetz(family, library):
+    """A family whose library draws inside the preamble's `cetz.canvas` (ctz-euclide's
+    constructions, cetz-venn's sets) imports the cetz that library imports: one version's
+    drawing never run by another's canvas, whatever version the other families use."""
+    preamble = figures_typst.FAMILIES[family].preamble
+    version = re.search(rf'@preview/{library}:([\d.]+)"', preamble)
+    cetz = re.findall(r'@preview/cetz:([\d.]+)"', preamble)
+    assert version and cetz
+    with tarfile.open(figures_typst.ARCHIVES / f"{library}-{version[1]}.tar.gz", mode="r:gz") as tar:
+        text = "".join(
+            tar.extractfile(m).read().decode("utf-8", "replace")  # type: ignore[union-attr]
+            for m in tar.getmembers()
+            if m.isfile() and m.name.endswith(".typ")
+        )
+    assert set(cetz) == set(re.findall(r"@preview/cetz:([\d.]+)", text))
