@@ -9,6 +9,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Added
 
+- ⚡ Circuits: the transformer, the relay and the loudspeaker drawn with their symbols.
 - ⚡ Circuits: the two-way switch (va-et-vient), and the photoresistor, thermistor, solar cell, dynamo, alternator, buzzer, microphone and oscilloscope drawn with their own symbols.
 - Maps colored against a reference the lesson gives (above and below the average): red under it, blue over it.
 - ⭐ Android: after the second lesson sent into AnkiDroid, Google Play may ask you to rate the app (at most once a month).
