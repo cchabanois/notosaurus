@@ -392,6 +392,7 @@ async def card_picture(
             engine=made.engine,
             made_with=llm.figure_credits(made),
             careful=made.careful,
+            notes=list(made.notes),
         )
         kept = llm.kept_source(made)
         return CardPicture(card, figures.clean(made.svg).encode(), "svg", (kept,) if kept else ())

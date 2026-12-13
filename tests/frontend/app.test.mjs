@@ -714,6 +714,17 @@ test("a figure's credits link each project to its page as the credits give it (t
     ["https://typst.app", "https://example.org/atlas", "https://typst.app/universe/package/cetz"]);
 });
 
+test("what a figure couldn't draw is told under it: the places left out, a color, never a key", async () => {
+  const page = await loadScripts("app.js", { routes: () => new Response({}) });
+  const c = page.component();
+  const note = (kind, name) => ({ code: "left_out", kind, name });
+  const card = { picture_source: { notes: [note("city", "Pau"), note("color", "violet"), note("city", "Gap"), note("key", "fill"), note("city", "Pau")] } };
+  assert.equal(c.figureNotes(card), "⚠️ Not in the atlas, left off the map: Pau, Gap. ⚠️ Color not available (violet): another one instead.");
+  assert.equal(c.figureNotes({ picture_source: { notes: [note("icon", "flag")] } }), "");
+  assert.equal(c.figureNotes({ picture_source: { source: "drawn" } }), "");
+  assert.equal(c.figureNotes({}), "");
+});
+
 test("the 🎤 stays when a lesson is shown, and the lesson's dictation option stays a yes/no", async () => {
   // Both were called "dictation": showing a lesson replaced the 🎤's state by its option
   const page = await loadScripts("app.js", { routes: () => new Response({}) });

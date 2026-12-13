@@ -4,8 +4,9 @@ Typst's message on stderr and exit code 1.
 
 Run as a script, `-P` (its folder never on sys.path: `typst/` there is the packages'
 archives, not the library): `python -P typst_compile.py <memory> <figure.typ> <root>
-<packages> <fonts>`. Offline (offline()): no package but the shipped ones. Only the standard
-library and typst: nothing of notosaurus_core."""
+<packages> <fonts> [<label>]`: with a label (`<notosaurus-atlas-left-out>`), the values of the
+figure's metadata of that label written as JSON to <root>/queried.json. Offline (offline()): no
+package but the shipped ones. Only the standard library and typst: nothing of notosaurus_core."""
 
 import os
 import sys
@@ -26,7 +27,7 @@ def offline() -> None:
         os.environ[name] = NOWHERE
 
 
-def main(memory: int, path: str, root: str, packages: str, fonts: str) -> int:
+def main(memory: int, path: str, root: str, packages: str, fonts: str, label: str = "") -> int:
     offline()
     import typst
 
@@ -51,10 +52,25 @@ def main(memory: int, path: str, root: str, packages: str, fonts: str) -> int:
         # "δ" or an accent came out as "\ufffd" to the AI)
         sys.stderr.buffer.write(str(e).encode("utf-8"))
         return 1
+    if label:
+        import json
+
+        found = typst.query(
+            path,
+            label,
+            root=root,
+            package_path=packages,
+            package_cache_path=root,
+            font_paths=[fonts],
+            ignore_system_fonts=True,
+        )
+        values = [m.get("value") for m in json.loads(found)]
+        with open(os.path.join(root, "queried.json"), "w", encoding="utf-8") as f:
+            json.dump(values, f)
     sys.stdout.buffer.write(svg)
     return 0
 
 
 if __name__ == "__main__":
-    memory, path, root, packages, fonts = sys.argv[1:]
-    sys.exit(main(int(memory), path, root, packages, fonts))
+    memory, path, root, packages, fonts, *label = sys.argv[1:]
+    sys.exit(main(int(memory), path, root, packages, fonts, *label))

@@ -321,6 +321,20 @@ const picturesPart = {
     });
   },
 
+  // What a figure couldn't draw as asked (picture_source.notes), said: the places a map left
+  // out (not in the atlas), a color it couldn't take; "" when nothing (a key or an icon the AI
+  // got wrong: nothing the user can do about it)
+  figureNotes(card) {
+    const left = (card?.picture_source?.notes ?? []).filter((n) => n.code === "left_out");
+    const names = (kinds) => [...new Set(left.filter((n) => kinds(n.kind)).map((n) => n.name))].join(", ");
+    const places = names((kind) => !["color", "key", "icon"].includes(kind));
+    const colors = names((kind) => kind === "color");
+    return [
+      places && t("app.pictures.notePlaces", { names: places }),
+      colors && t("app.pictures.noteColor", { names: colors }),
+    ].filter(Boolean).join(" ");
+  },
+
   // A figure's credit line, before its projects' links: who drew it
   figureCreditText(card) {
     return t("app.pictures.madeWith", { model: card?.picture_source?.model || "AI" });

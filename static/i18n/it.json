@@ -495,6 +495,8 @@
       "redraw": "📐 Ridisegnala",
       "redrawCareful": "📐 Ridisegnala con cura",
       "keep": "Tienila",
+      "notePlaces": "⚠️ Non presente nell'atlante, omesso dalla carta: {names}.",
+      "noteColor": "⚠️ Colore non disponibile ({names}): ne è stato usato un altro.",
       "madeWith": "📐 Disegnata da {model} con ",
       "carefully": "con cura",
       "sourceLesson": "📖 Disegno della lezione"

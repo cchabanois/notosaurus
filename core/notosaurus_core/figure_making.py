@@ -14,6 +14,7 @@ from . import ai, figure_svg, figures, figures_typst
 from .calls import ExtractionError, Image
 from .config import AIConfig
 from .errors import AppError, loggable
+from .models import FigureNote
 from .prompts import FIGURE_CHECK_RULES, PICTURE_CHECK_RULES
 
 log = logging.getLogger("notosaurus")
@@ -62,6 +63,7 @@ class MadeFigure(NamedTuple):
     careful: bool
     typst: str = ""  # its Typst, what it was drawn with (figures_typst.made_with)
     panels: tuple["MadeFigure", ...] = ()  # a figure in panels (family "panels"): each one drawn
+    notes: tuple[FigureNote, ...] = ()  # what it couldn't draw as asked, told to the user
 
 
 def kept_source(made: MadeFigure) -> str:
@@ -71,6 +73,28 @@ def kept_source(made: MadeFigure) -> str:
     if made.engine != "typst" or made.panels or not made.typst.strip():
         return ""
     return made.typst.strip() + "\n"
+
+
+def _leniently(family: str, body: str) -> tuple[str, tuple[FigureNote, ...]] | None:
+    """A drawing refused, compiled leniently (figures_typst.LENIENT): its SVG, cleaned, and what
+    it left out, each a note; none when it is refused even so (not for a name: drawn as SVG)."""
+    left: list[tuple[str, str]] = []
+    token = figures_typst.left_out.set(left)
+    try:
+        svg = figures.clean(figures_typst.compile_svg(family, body, lenient=True))
+    except figures_typst.TooSmall as e:  # (readable or not, a map rather than one drawn by hand)
+        try:
+            svg = figures.clean(e.svg)
+        except figures.FigureError:
+            return None
+    except (figures_typst.Unusable, figures.FigureError) as e:
+        _refused(family, body, f"leniently: {e}")
+        return None
+    finally:
+        figures_typst.left_out.reset(token)
+    log.warning("Figure drawn leniently: %d left out", len(left))
+    notes = dict.fromkeys(FigureNote(code="left_out", kind=kind[:20], name=name[:200]) for kind, name in left)
+    return svg, tuple(notes)[:50]
 
 
 def _from_previous(body: str) -> str:
@@ -209,7 +233,8 @@ async def _in_panels(
     )
     svg = await asyncio.to_thread(figures.side_by_side, [m.svg for m in made])
     engine = "typst" if any(m.engine == "typst" for m in made) else "svg"
-    return MadeFigure(svg, engine, "panels", any(m.careful for m in made), panels=tuple(made))
+    notes = tuple(n for m in made for n in m.notes)
+    return MadeFigure(svg, engine, "panels", any(m.careful for m in made), panels=tuple(made), notes=notes)
 
 
 async def check_figure(s: AIConfig, description: str, svg: str) -> str:
@@ -291,6 +316,7 @@ async def _drawn(s: AIConfig, text: str, description: str, family: str, light: b
         asked = text
         small: figures_typst.TooSmall | None = None  # the most readable drawing too small, its body
         small_body = ""
+        last = ""  # the AI's last drawing refused
         for _ in range(2):
             try:
                 body = (await ai._ask_provider(s, [], asked, figures_typst.Figure, rules, light=light)).typst
@@ -307,6 +333,7 @@ async def _drawn(s: AIConfig, text: str, description: str, family: str, light: b
                     small, small_body = e, body
                 said = str(e) if isinstance(e, figures_typst.Unusable) else _unusable_svg(e)
                 _refused(family, body, said)
+                last = body
                 asked = (
                     f"{text}\n\nYour previous answer didn't compile:\n{body}\n\n"
                     f"Typst said: {said}\n\nAnswer it again, corrected."
@@ -319,6 +346,11 @@ async def _drawn(s: AIConfig, text: str, description: str, family: str, light: b
                 return MadeFigure(figures.clean(small.svg), "typst", family, not light, small_body)
             except figures.FigureError as e:  # refused by the cleaning: drawn as SVG, as when Typst refuses it
                 _refused(family, small_body, _unusable_svg(e))
+        # refused twice, by a package that can draw leniently (a map): its last drawing so, what
+        # it refused for a name or a small option left out and told, rather than one drawn by
+        # hand (rough shapes in place of the countries)
+        if last and family in figures_typst.LENIENT and (lenient := await asyncio.to_thread(_leniently, family, last)):
+            return MadeFigure(lenient[0], "typst", family, not light, last, notes=lenient[1])
         log.warning("Figure drawn as SVG: Typst refused it")
     svg = await figure_svg.drawn(s, text, description, light)
     return MadeFigure(svg, "svg", family, not light)

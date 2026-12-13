@@ -3,7 +3,7 @@ corrections, explanations, and the record of each call."""
 
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, BeforeValidator, Field, field_validator
+from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, field_validator
 
 from .figures_typst import KINDS, FigureKind
 
@@ -41,6 +41,19 @@ class SourceFile(BaseModel):
     file: str  # beside the picture: "picture-c1-ab12cd34.typ"
 
 
+class FigureNote(BaseModel):
+    """What a figure couldn't draw as asked, told to the user under it (in their language, by
+    its code: static/i18n's app.pictures.note.<code>): "left_out", a place the atlas doesn't
+    have, left out of a map rather than the map drawn by hand; its kind ("city", "color"…) and
+    its name as the figure gave it."""
+
+    model_config = ConfigDict(frozen=True)  # (hashable: the same one told once)
+
+    code: Literal["left_out"]
+    kind: str = Field(default="", max_length=20)
+    name: str = Field(default="", max_length=200)
+
+
 class PictureSource(BaseModel):
     """Where a card's picture comes from, kept with the card (and, on the computer, in its
     Anki note's hidden Source field): to check a free picture's page later, or find the
@@ -63,6 +76,8 @@ class PictureSource(BaseModel):
     # A figure's: what it was drawn from, in the language of its engine and with its family
     # (Card.figure_kind), in the order they are used
     sources: list[SourceFile] = []
+    # A figure's: what it couldn't draw as asked (FigureNote), told under it
+    notes: list[FigureNote] = Field(default=[], max_length=50)
 
     @field_validator("page", "licence_url", mode="before")
     @classmethod

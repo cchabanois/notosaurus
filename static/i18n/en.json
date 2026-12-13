@@ -495,6 +495,8 @@
       "redraw": "📐 Redraw it",
       "redrawCareful": "📐 Redraw it carefully",
       "keep": "Keep it",
+      "notePlaces": "⚠️ Not in the atlas, left off the map: {names}.",
+      "noteColor": "⚠️ Color not available ({names}): another one instead.",
       "madeWith": "📐 Drawn by {model} with ",
       "carefully": "carefully",
       "sourceLesson": "📖 Drawing from the lesson"
