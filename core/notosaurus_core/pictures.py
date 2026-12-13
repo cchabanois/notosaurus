@@ -291,6 +291,7 @@ async def sourced_picture(
     pixabay_key: str = "",
     draw_it: bool = True,
     step: Step | None = None,
+    credit: bool = False,
 ) -> tuple[bytes, PictureSource]:
     """The card-size picture of a subject, and where it comes from: from the cache, or
     found or drawn (then cached). `search`: what a free picture would show
@@ -298,15 +299,18 @@ async def sourced_picture(
     choosing it (`context`: the card, "front → back"); drawn when none fits, if `draw_it`
     (the image model costs: the user said yes), else picture.needs_drawing. `fresh`: draw
     it again (the user didn't like it); the new one replaces it in the cache. `step`: told
-    each step as it begins (relay_api.PictureStep's fields)."""
+    each step as it begins (relay_api.PictureStep's fields). `credit`: the client credits a free
+    picture's author under it (stock.search): one whose licence asks for it may be found."""
     tell = step or (lambda _: None)
     if search.strip() and s.picture_find and not fresh:
-        key = hashlib.sha1(f"found|{search.strip().lower()}".encode()).hexdigest()
+        # apart from those found without (one asking for a credit never given to a client without)
+        kind = "found+credit" if credit else "found"
+        key = hashlib.sha1(f"{kind}|{search.strip().lower()}".encode()).hexdigest()
         found_path, origin_path = (files.cache_dir("pictures", f"{key}.{ext}") for ext in ("jpg", "json"))
         if found_path.is_file() and origin_path.is_file():
             return found_path.read_bytes(), PictureSource.model_validate_json(origin_path.read_text())
         tell({"step": "searching"})
-        if found := await stock.find(s, search, context, pixabay_key):
+        if found := await stock.find(s, search, context, pixabay_key, credit):
             found_path.parent.mkdir(parents=True, exist_ok=True)
             found_path.write_bytes(found[0])
             origin_path.write_text(found[1].model_dump_json())
@@ -346,6 +350,7 @@ async def card_picture(
     previous: Sequence[str] = (),
     previous_kind: str = "",
     previous_engine: str = "",
+    credit: bool = False,
 ) -> CardPicture:
     """A card's figure or picture: the one rule for the computer and the relay (the app).
 
@@ -363,7 +368,7 @@ async def card_picture(
     family `previous_kind` (its card's picture_source.engine and figure_kind then): drawn
     again from it when its engine is one a figure is drawn again from (Typst), else anew;
     nothing assumed of it. A figure's figure_kind becomes the family it was drawn in (not
-    asked again)."""
+    asked again). `credit`: as sourced_picture's."""
     card = await planned(s, card, asked, language, step)
     if card.figure.strip():
         # A text with gaps: its question as shown, each gap hidden (its answers are in them, its
@@ -394,7 +399,7 @@ async def card_picture(
     search = card.picture_search if find else ""
     try:
         jpeg, card.picture_source = await sourced_picture(
-            s, card.picture_prompt, fresh, search, context, pixabay_key, draw_it=draw, step=step
+            s, card.picture_prompt, fresh, search, context, pixabay_key, draw_it=draw, step=step, credit=credit
         )
     except AppError as e:
         if e.code != "picture.needs_drawing":
@@ -464,11 +469,12 @@ async def figure_or_picture(
     previous: Sequence[str] = (),
     previous_kind: str = "",
     previous_engine: str = "",
+    credit: bool = False,
 ) -> str:
     """The card's figure or picture (card_picture), saved in the lesson, the card's picture
     fields updated in place (what it shows, where it comes from); returns its file name. What
     a figure was drawn from kept beside it, named in its picture_source.sources, to draw it
-    again from (`previous`, read with kept_sources)."""
+    again from (`previous`, read with kept_sources). `credit`: as sourced_picture's."""
     made = await card_picture(
         s,
         card,
@@ -483,6 +489,7 @@ async def figure_or_picture(
         previous=previous,
         previous_kind=previous_kind,
         previous_engine=previous_engine,
+        credit=credit,
     )
     for field in PICTURE_FIELDS:
         setattr(card, field, getattr(made.card, field))
@@ -724,6 +731,7 @@ async def draw_all(
     not_from_lesson: Sequence[str] = (),
     previous: Mapping[str, tuple[PictureSource, str]] | None = None,
     saved: Callable[[str], Card | None] | None = None,
+    credit: bool = False,
 ) -> Drawn:
     """The missing pictures (cards with a picture_prompt or a figure, and no picture), a few
     at a time: figures drawn, free pictures found; a picture none fits drawn by the image
@@ -742,7 +750,7 @@ async def draw_all(
     as the lesson is saved now, by its id (None: no longer in it), read when its turn comes:
     one corrected since `cards` were read (superseded) is not drawn, nothing paid for a
     picture that would be set aside (the lesson's stale_picture); the page draws it again
-    from what it says now."""
+    from what it says now. `credit`: as sourced_picture's."""
     todo = [c for c in cards if needs_picture(c)]
     # The cards the lesson's drawings may give wait for them; the others (figures first) are
     # made meanwhile: they never come from the lesson's pages
@@ -768,6 +776,7 @@ async def draw_all(
                     draw=draw,
                     find=not draw,
                     step=told,
+                    credit=credit,
                     **redrawn(redraw_from(folder, card, replaced)),
                 )
                 if told is not None:  # shown at once, not when the others are done

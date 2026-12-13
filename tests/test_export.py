@@ -582,6 +582,47 @@ def test_where_a_picture_comes_from_kept_hidden(tmp_path):
         assert all("Source" not in t["qfmt"] + t["afmt"] for t in note.nt.templates)  # never shown
 
 
+def test_a_picture_whose_licence_asks_for_a_credit_credited_under_it(tmp_path):
+    """CC BY, CC BY-SA: its author, its licence and where it was found under the picture, in its
+    note's Picture (BackPicture) field, the note types unchanged; with the author in its Source
+    field too. A public domain one as before: the picture alone."""
+    from app.models import ExportRequest
+    from notosaurus_core.models import PictureSource
+
+    name = "picture-c1-0123abcd.jpg"
+    picture = tmp_path / name
+    picture.write_bytes(b"jpeg")
+    fox = PictureSource(
+        source="commons",
+        licence="CC BY 4.0",
+        author="Jo Martin",
+        licence_url="https://creativecommons.org/licenses/by/4.0",
+        page="https://commons.wikimedia.org/wiki/File:Fox.jpg",
+    )
+    cards = [
+        Card(front="Le renard ?", back="the fox", picture=name, picture_source=fox),
+        Card(
+            front="Ce renard ?", back="roux", choices=["gris"], picture=name, picture_source=fox, picture_on_back=True
+        ),
+        Card(
+            front="La Bastille ?",
+            back="1789",
+            picture=name,
+            picture_source=PictureSource(source="commons", licence="Public domain"),
+        ),
+    ]
+    notes = anki.notes(ExportRequest(deck="D", cards=cards, voice=""), pictures={0: picture, 1: picture, 2: picture})
+    credit = (
+        '<div class="notosaurus-credit" style="font-size: 0.7em; opacity: 0.75; margin-top: 0.3em; line-height: 1.3">'
+        'Jo Martin · <a href="https://creativecommons.org/licenses/by/4.0">CC BY 4.0</a> · '
+        '<a href="https://commons.wikimedia.org/wiki/File:Fox.jpg">Wikimedia Commons</a></div>'
+    )
+    assert notes[0].fields["Picture"] == f'<img src="{name}">{credit}'
+    assert notes[1].fields["BackPicture"] == f'<img src="{name}">{credit}' and not notes[1].fields["Picture"]
+    assert notes[2].fields["Picture"] == f'<img src="{name}">'
+    assert notes[0].fields["Source"].startswith("Wikimedia Commons · CC BY 4.0 · by Jo Martin · ")
+
+
 def test_a_source_page_is_a_web_link_or_none(tmp_path):
     """A picture's page is a link in the page and in the Anki note: an imported or shared
     lesson holding another kind of address (javascript:…) still loads, without it. An http:

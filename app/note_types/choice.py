@@ -6,6 +6,7 @@ from pathlib import Path
 
 from notosaurus_core import tts
 from notosaurus_core.cards import fixed_options
+from notosaurus_core.picture_credit import credit_html
 
 from .common import (
     BACK_INFO,
@@ -136,7 +137,7 @@ def choice_note_type(voice: str = "") -> NoteType:
 def choice_fields(card, card_id: str, picture_file: Path | None) -> dict[str, str]:
     """Not typed nor heard: the options are read. Its picture (`picture_file`), if any,
     on the question or with the answer."""
-    picture = f'<img src="{picture_file.name}">' if picture_file else ""
+    picture = f'<img src="{picture_file.name}">' + credit_html(card.picture_source) if picture_file else ""
     return {
         "Question": field_html(card.front.strip()),
         "Answer": field_html(card.back.strip()),

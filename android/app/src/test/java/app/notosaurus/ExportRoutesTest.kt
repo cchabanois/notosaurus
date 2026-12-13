@@ -139,4 +139,26 @@ class ExportRoutesTest : LocalServerTestBase() {
         val apkg = OpenedApkg(answer.bodyAsBytes(), folder.newFolder())
         assertEquals(listOf("picture-q1-12345678.jpg"), apkg.media.values.toList())
     }
+
+    @Test
+    fun aPictureWhoseLicenceAsksForACreditCreditedUnderIt() = app { client ->
+        // CC BY: its author, its licence and where it was found under it, in its note's field (as the
+        // computer's notes); a public domain one, the picture alone
+        val lesson = client.lesson("SVT")
+        folder.root.resolve("lessons/${lesson.string("id")}/images").apply { mkdirs() }.resolve("picture-q1-12345678.jpg").writeBytes(byteArrayOf(1))
+        val fox = """{"source": "commons", "licence": "CC BY 4.0", "author": "Jo Martin",
+            "licence_url": "https://creativecommons.org/licenses/by/4.0", "page": "https://commons.wikimedia.org/wiki/File:Fox.jpg"}"""
+        val cards = """[{"front": "Le renard ?", "back": "the fox", "picture": "picture-q1-12345678.jpg", "picture_source": $fox},
+            {"front": "Le chat ?", "back": "the cat", "picture": "picture-q1-12345678.jpg", "picture_source": {"source": "commons", "licence": "Public domain"}}]"""
+        val answer = client.post("/api/export") {
+            page(); contentType(ContentType.Application.Json)
+            setBody("""{"deck": "SVT", "cards": $cards, "voice": "", "lesson_id": "${lesson.string("id")}"}""")
+        }
+        val fields = OpenedApkg(answer.bodyAsBytes(), folder.newFolder()).query("SELECT flds FROM notes ORDER BY id") { it.getString(1) }
+        val credit = "<div class=\"notosaurus-credit\" style=\"font-size: 0.7em; opacity: 0.75; margin-top: 0.3em; line-height: 1.3\">" +
+            "Jo Martin · <a href=\"https://creativecommons.org/licenses/by/4.0\">CC BY 4.0</a> · " +
+            "<a href=\"https://commons.wikimedia.org/wiki/File:Fox.jpg\">Wikimedia Commons</a></div>"
+        assertTrue(fields[0], "\">$credit" in fields[0] || ">$credit" in fields[0])
+        assertFalse(fields[1], "notosaurus-credit" in fields[1])
+    }
 }

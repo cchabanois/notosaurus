@@ -19,6 +19,23 @@ function describedAs(card) {
   return JSON.stringify(DESCRIBED.map((field) => card[field] ?? ""));
 }
 
+// The credit under a free picture whose licence asks for one (CC BY, CC BY-SA), as its Anki
+// note shows it (picture_credit.credit_html): its author, its licence and where it was found,
+// each with its page (an http: or https: one); null when none is due
+function pictureCredit(card) {
+  const origin = card?.picture_source;
+  const author = (origin?.author ?? "").trim();
+  if (!origin || !author || !(origin.licence ?? "").startsWith("CC BY")) return null;
+  const web = (url) => (/^https?:\/\//i.test(url ?? "") ? url : "");
+  return {
+    author,
+    licence: origin.licence,
+    licenceUrl: web(origin.licence_url),
+    site: SOURCE_NAMES[origin.source] ?? origin.source,
+    page: web(origin.page),
+  };
+}
+
 // A card whose picture is still to be made: it says what to show (a picture_prompt or a
 // figure) and has none; a sentence with gaps' too (the computer's pictures.needs_picture, the
 // phone's Pictures.needsPicture: core/shared-cases.json's needs_picture)
@@ -265,7 +282,13 @@ const picturesPart = {
     if (origin.source === "photo") return t("app.pictures.sourcePhoto");
     if (origin.source === "lesson") return t("app.pictures.sourceLesson");
     if (origin.source === "drawn") return origin.model ? t("app.pictures.sourceDrawnBy", { model: origin.model }) : t("app.pictures.sourceDrawn");
-    return t("app.pictures.sourceFound", { source: SOURCE_NAMES[origin.source] ?? origin.source, licence: origin.licence });
+    const source = SOURCE_NAMES[origin.source] ?? origin.source;
+    if (origin.author) return t("app.pictures.sourceFoundBy", { source, licence: origin.licence, author: origin.author });
+    return t("app.pictures.sourceFound", { source, licence: origin.licence });
+  },
+
+  pictureCredit(card) {
+    return pictureCredit(card);
   },
 
   // The picture's page at its source, as a link: an http: or https: address only (a lesson

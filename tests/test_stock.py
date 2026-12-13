@@ -22,8 +22,11 @@ def jpeg(side=300) -> bytes:
     return plain_image(side, side, "teal")
 
 
-def commons_page(index, title, licence="pd", categories="Paintings", host="upload.wikimedia.org", mime="image/jpeg"):
+def commons_page(
+    index, title, licence="pd", categories="Paintings", host="upload.wikimedia.org", mime="image/jpeg", **more
+):
     meta = {"License": {"value": licence}, "Categories": {"value": categories}}
+    meta |= {name: {"value": value} for name, value in more.items()}  # Artist, LicenseShortName…
     return {
         "index": index,
         "title": title,
@@ -47,6 +50,19 @@ COMMONS = {
             "4": commons_page(4, "File:Nude study.jpg"),  # not for pupils
             "5": commons_page(5, "File:Bastille.svg", mime="image/svg+xml"),
             "6": commons_page(6, "File:Elsewhere.jpg", host="evil.example"),  # its preview is never fetched
+            # Asking for a credit: its author named, kept for a client that credits it; not without
+            "7": commons_page(
+                7,
+                "File:Fox.jpg",
+                licence="cc-by-4.0",
+                Artist='<a href="//commons.wikimedia.org/wiki/User:Jo">Jo  Martin</a>',
+                LicenseShortName="CC BY 4.0",
+                LicenseUrl="https://creativecommons.org/licenses/by/4.0",
+            ),
+            # Not commercial: not a licence we follow, its author named or not
+            "8": commons_page(
+                8, "File:Not for sale.jpg", licence="cc-by-nc-4.0", Artist="Jo", LicenseShortName="CC BY-NC 4.0"
+            ),
         }
     }
 }
@@ -67,8 +83,29 @@ OPENVERSE = {
             "mature": True,
             "thumbnail": "https://api.openverse.org/v1/images/93cbbfc8-a7d7-4a4d-b7af-ada48bb57f66/thumb/",
         },
+        {
+            "id": "5c1f6e2a-0d6b-4d6a-9f1e-3b9e2a7c4d10",
+            "title": "Fox in the snow",
+            "license": "by-sa",
+            "license_version": "2.0",
+            "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
+            "creator": "Ann Lee",
+            "mature": False,
+            "thumbnail": "https://api.openverse.org/v1/images/5c1f6e2a-0d6b-4d6a-9f1e-3b9e2a7c4d10/thumb/",
+            "foreign_landing_url": "https://www.flickr.com/photos/ann/2",
+        },
+        {  # its author unknown: no credit to give
+            "id": "7a0d3c55-2e1b-4c8e-8f3a-6d5b4c3a2b11",
+            "title": "Fox",
+            "license": "by",
+            "license_version": "4.0",
+            "creator": "",
+            "mature": False,
+            "thumbnail": "https://api.openverse.org/v1/images/7a0d3c55-2e1b-4c8e-8f3a-6d5b4c3a2b11/thumb/",
+        },
     ]
 }
+CREDITED_OPENVERSE = "5c1f6e2a-0d6b-4d6a-9f1e-3b9e2a7c4d10"
 PIXABAY = {
     "hits": [
         {
@@ -255,11 +292,11 @@ def test_a_decompression_bomb_found_is_left_out(monkeypatch):
 
 
 def test_found_on_the_computer(client, monkeypatch):
-    async def as_found(s, subject, context="", pixabay_key=""):
+    async def as_found(s, subject, context="", pixabay_key="", credit=False):
         assert pixabay_key == ""  # never on the computer
         yield [stock.Found(source="commons", id="File:A.jpg", title="A", preview="data:,", licence="CC0")]
 
-    async def fetch(source, id_, pixabay_key=""):
+    async def fetch(source, id_, pixabay_key="", credit=False):
         assert (source, id_) == ("commons", "File:A.jpg")
         return jpeg(), PictureSource(
             source="commons", licence="CC0", page="https://commons.wikimedia.org/wiki/File:A.jpg"
@@ -288,6 +325,8 @@ def test_found_on_the_computer(client, monkeypatch):
         "source": "photo",
         "licence": "",
         "page": "",
+        "author": "",
+        "licence_url": "",
         "title": "",
         "model": "",
         "engine": "",
@@ -306,7 +345,7 @@ def test_found_for_a_long_card(client, monkeypatch):
     "front → back", far past a picture's subject (up to relay_api.MAX_CARD)."""
     seen = []
 
-    async def as_found(s, subject, context="", pixabay_key=""):
+    async def as_found(s, subject, context="", pixabay_key="", credit=False):
         seen.append(context)
         yield []
 
@@ -323,7 +362,7 @@ def test_found_for_a_card_longer_than_a_card_is_sent(client, monkeypatch):
 
     seen = []
 
-    async def as_found(s, subject, context="", pixabay_key=""):
+    async def as_found(s, subject, context="", pixabay_key="", credit=False):
         seen.append(context)
         yield []
 
@@ -356,10 +395,10 @@ def test_each_sources_pictures_as_it_answers(monkeypatch):
     monkeypatch.setattr(stock, "SOURCE_WAIT", 2)
     gate = asyncio.Event()
 
-    async def quick(client, subject):
-        return [("commons", "u", ("File:A.jpg", "A", "CC0", ""))]
+    async def quick(client, subject, credit):
+        return [("commons", "u", ("File:A.jpg", "A", {"licence": "CC0", "page": ""}))]
 
-    async def slow(client, subject):
+    async def slow(client, subject, credit):
         await gate.wait()  # never: too slow
         return []
 
@@ -386,9 +425,9 @@ def test_each_sources_pictures_as_it_answers(monkeypatch):
 
 
 def test_more_looked_for_and_at_most_max_sorted(monkeypatch):
-    many = [("commons", f"u{i}", (f"File:{i}.jpg", "", "CC0", "")) for i in range(12)]
+    many = [("commons", f"u{i}", (f"File:{i}.jpg", "", {"licence": "CC0", "page": ""})) for i in range(12)]
 
-    async def listed(client, subject):
+    async def listed(client, subject, credit):
         return many
 
     async def preview(client, source, url):
@@ -449,7 +488,7 @@ def test_the_cards_search_words_used_as_they_are(client, monkeypatch):
     async def words(*_):
         raise AssertionError("not asked again")
 
-    async def as_found(s, subject, context="", pixabay_key=""):
+    async def as_found(s, subject, context="", pixabay_key="", credit=False):
         assert subject == "Bastille fortress"
         yield [stock.Found(source="commons", id="File:A.jpg", title="A", preview="data:,", licence="CC0")]
         yield [stock.Found(source="openverse", id="o1", title="B", preview="data:,", licence="CC0")]
@@ -469,7 +508,7 @@ def test_the_cards_search_words_used_as_they_are(client, monkeypatch):
 
 
 def test_a_search_failing_as_it_streams_ends_with_its_error(client, monkeypatch):
-    async def as_found(s, subject, context="", pixabay_key=""):
+    async def as_found(s, subject, context="", pixabay_key="", credit=False):
         raise AppError("picture.search_failed", 502)
         yield []
 
@@ -517,7 +556,7 @@ def test_the_one_picked_too_slow_drawn_instead(services, monkeypatch, slow):
 
     monkeypatch.setattr(llm, "pick_picture", pick)
     found = run(stock.search("Bastille"))  # the previews, fetched before it is slow
-    monkeypatch.setattr(stock, "search", lambda *_: asyncio.sleep(0, found))
+    monkeypatch.setattr(stock, "search", lambda *_, **__: asyncio.sleep(0, found))
 
     def too_slow(request: httpx.Request) -> httpx.Response:
         if request.url.host == slow:
@@ -536,7 +575,7 @@ def test_found_first_drawn_otherwise(monkeypatch, tmp_path):
     monkeypatch.setattr(files, "_cache_root", lambda: tmp_path)  # restored after
     finds, draws = [], []
 
-    async def find(s, query, context, pixabay_key=""):
+    async def find(s, query, context, pixabay_key="", credit=False):
         finds.append((query, context, pixabay_key))
         return None if query == "nothing" else (jpeg(100), PictureSource(source="commons", licence="CC0"))
 
@@ -566,7 +605,7 @@ def test_the_cards_say_what_to_search_for(client, monkeypatch):
     """The computer's pictures, after a generation: the card's picture_search and the card itself."""
     asked = []
 
-    async def find(s, query, context, pixabay_key=""):
+    async def find(s, query, context, pixabay_key="", credit=False):
         asked.append((query, context, pixabay_key))
         return jpeg(), PictureSource(source="pixabay", licence="Pixabay", page="https://pixabay.com/photos/dog-1/")
 
@@ -600,7 +639,7 @@ def test_a_failing_search_logs_nothing_of_the_lesson(monkeypatch, caplog):
     """The relay's logs hold nothing of a lesson: neither the query nor an error quoting it."""
     subject = "storming of the Bastille"
 
-    async def search(query, pixabay_key=""):
+    async def search(query, pixabay_key="", credit=False):
         raise AppError("picture.api_error", status=503, detail=f"nothing for {query}")
 
     monkeypatch.setattr(stock, "search", search)
@@ -608,3 +647,65 @@ def test_a_failing_search_logs_nothing_of_the_lesson(monkeypatch, caplog):
         assert run(stock.find(AIConfig(llm="gemini"), subject, "14 juillet 1789 → prise de la Bastille")) is None
     assert caplog.records and "picture.api_error (503)" in caplog.text
     assert not any("Bastille" in r.getMessage() for r in caplog.records)
+
+
+def test_pictures_asking_for_a_credit_only_for_a_client_that_gives_it(services):
+    """CC BY and CC BY-SA kept when the client credits the author under the picture (`credit`:
+    a released app shows no credit), their author and licence's page with them; one whose
+    author is unknown, or under another licence (not commercial), left out all the same."""
+    stock._cache.clear()
+    without = run(stock.search("fox", per_source=10, most=20))
+    assert not any(f.licence.startswith("CC BY") or f.author for f in without)
+    found = {f.id: f for f in run(stock.search("fox", per_source=10, most=20, credit=True))}
+    fox = found["File:Fox.jpg"]
+    assert (fox.licence, fox.author, fox.licence_url) == (
+        "CC BY 4.0",
+        "Jo Martin",  # the name its link shows, as text
+        "https://creativecommons.org/licenses/by/4.0",
+    )
+    assert "File:Someone's.jpg" not in found  # CC BY-SA, its author unknown
+    assert "File:Not for sale.jpg" not in found
+    flickr = found[CREDITED_OPENVERSE]
+    assert (flickr.licence, flickr.author, flickr.page) == (
+        "CC BY-SA 2.0",
+        "Ann Lee",
+        "https://www.flickr.com/photos/ann/2",
+    )
+    assert "7a0d3c55-2e1b-4c8e-8f3a-6d5b4c3a2b11" not in found
+    asked = [r.url.params["license"] for r in services.asked if r.url.path == "/v1/images/"]
+    assert asked == ["cc0,pdm", "cc0,pdm,by,by-sa"]
+
+
+def test_a_picture_asking_for_a_credit_fetched_with_its_author_only_for_a_client_that_gives_it(services):
+    _, origin = run(stock.fetch("commons", "File:Fox.jpg", credit=True))
+    assert (origin.licence, origin.author, origin.licence_url) == (
+        "CC BY 4.0",
+        "Jo Martin",
+        "https://creativecommons.org/licenses/by/4.0",
+    )
+    _, origin = run(stock.fetch("openverse", CREDITED_OPENVERSE, credit=True))
+    assert (origin.licence, origin.author) == ("CC BY-SA 2.0", "Ann Lee")
+    for source, id_ in (("commons", "File:Fox.jpg"), ("openverse", CREDITED_OPENVERSE)):
+        with pytest.raises(AppError) as e:
+            run(stock.fetch(source, id_))  # an id a client without credit was never given
+        assert e.value.code == "picture.not_found"
+
+
+def test_a_picture_asking_for_a_credit_never_kept_for_a_client_that_gives_none(monkeypatch, tmp_path):
+    """The pictures found are kept for every lesson (the relay's for every app): one asking for
+    a credit, found for a client that gives it, is never the one a client without gets."""
+    monkeypatch.setattr(files, "_cache_root", lambda: tmp_path)  # restored after
+    asked = []
+
+    async def find(s, query, context, pixabay_key="", credit=False):
+        asked.append(credit)
+        licence = "CC BY 4.0" if credit else "CC0"
+        return jpeg(100), PictureSource(source="commons", licence=licence, author="Jo" if credit else "")
+
+    monkeypatch.setattr(stock, "find", find)
+    s = AIConfig(llm="gemini")
+    _, credited = run(pictures.sourced_picture(s, "a fox", search="fox", credit=True))
+    _, free = run(pictures.sourced_picture(s, "a fox", search="fox"))
+    _, again = run(pictures.sourced_picture(s, "a fox", search="fox", credit=True))
+    assert (credited.licence, free.licence, again.licence) == ("CC BY 4.0", "CC0", "CC BY 4.0")
+    assert asked == [True, False]  # each kept apart, found once

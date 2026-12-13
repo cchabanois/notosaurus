@@ -416,6 +416,26 @@ class Pictures(
     internal data class Redraw(val sources: List<String>, val kind: String, val engine: String)
 
     companion object {
+        private val SOURCE_NAMES = mapOf("commons" to "Wikimedia Commons", "openverse" to "Openverse", "pixabay" to "Pixabay")
+        private const val CREDIT_STYLE = "font-size: 0.7em; opacity: 0.75; margin-top: 0.3em; line-height: 1.3"
+
+        /** The credit under a free picture whose licence asks for one (CC BY, CC BY-SA), with it in
+         * its note's Picture (BackPicture) field: its author, its licence and where it was found,
+         * each linked to its page (an http: or https: one); "" when none is due. As the
+         * computer's (picture_credit.credit_html, core/shared-cases.json's picture_credit). */
+        fun credit(origin: PictureOrigin?): String {
+            val author = origin?.author?.trim().orEmpty()
+            if (origin == null || author.isEmpty() || !origin.licence.startsWith("CC BY")) return ""
+            fun web(url: String) = url.trim().takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) }.orEmpty()
+            fun link(text: String, url: String) = web(url).let { if (it.isEmpty()) escaped(text) else "<a href=\"${escaped(it)}\">${escaped(text)}</a>" }
+            val parts = listOf(escaped(author), link(origin.licence, origin.licenceUrl), link(SOURCE_NAMES[origin.source] ?: origin.source, origin.page))
+            return "<div class=\"notosaurus-credit\" style=\"$CREDIT_STYLE\">${parts.joinToString(" · ")}</div>"
+        }
+
+        // As Python's html.escape
+        private fun escaped(text: String) = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            .replace("\"", "&quot;").replace("'", "&#x27;")
+
         /** A card whose picture is still to be made: it says what to show (a picture_prompt or a
          * figure) and has none. A sentence with gaps' too: its note type shows it (Anki.kt sends its
          * Picture and BackPicture fields), on its question or its answer. As the computer's and the

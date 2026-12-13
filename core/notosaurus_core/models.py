@@ -47,8 +47,12 @@ class PictureSource(BaseModel):
     cards using one that must go."""
 
     source: Literal["commons", "openverse", "pixabay", "drawn", "photo", "lesson"]  # lesson: its own pages' drawing
-    licence: str = ""  # a free picture's: "Public domain", "CC0", "Pixabay"
+    licence: str = ""  # a free picture's: "Public domain", "CC0", "Pixabay", "CC BY-SA 4.0"…
     page: str = ""  # its page at its source: an http: or https: address, else none
+    # A free picture whose licence asks for a credit (CC BY, CC BY-SA): its author, as its
+    # source names them, and its licence's page; credited under it on the card (picture_credit)
+    author: str = ""
+    licence_url: str = ""
     title: str = ""
     model: str = ""  # a drawing's: the model that drew it
     # A figure's: drawn in Typst or as SVG; Typst's and its packages' names and versions
@@ -60,7 +64,7 @@ class PictureSource(BaseModel):
     # (Card.figure_kind), in the order they are used
     sources: list[SourceFile] = []
 
-    @field_validator("page", mode="before")
+    @field_validator("page", "licence_url", mode="before")
     @classmethod
     def web_only(cls, page: object) -> object:
         """A link in the page and in the Anki note: an imported or shared lesson could hold

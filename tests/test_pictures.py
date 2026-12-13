@@ -170,7 +170,7 @@ def test_a_picture_chosen_while_the_lesson_is_drawn_kept(client, drawn, monkeypa
     draw = pictures.draw
     chosen = {}
 
-    async def fetch(source, id_, pixabay_key=""):
+    async def fetch(source, id_, pixabay_key="", credit=False):
         return plain_image(300, 200, "teal", "JPEG"), PictureSource(source="commons", licence="CC0")
 
     async def meanwhile(s, subject):
@@ -272,7 +272,16 @@ def test_the_cards_a_correction_replaced_passed_on(client, monkeypatch):
     told = {}
 
     async def draw_all(
-        s, folder, cards, draw=False, step=None, photos=None, not_from_lesson=(), previous=None, saved=None
+        s,
+        folder,
+        cards,
+        draw=False,
+        step=None,
+        photos=None,
+        not_from_lesson=(),
+        previous=None,
+        saved=None,
+        credit=False,
     ):
         told["not_from_lesson"] = list(not_from_lesson)
         return pictures.Drawn(0, None, [])
@@ -755,7 +764,7 @@ def test_a_figure_turned_into_a_picture_stays_the_figure_until_one_is_chosen(cli
     assert client.post(f"{url}/check").json() == {"ok": True, "problem": ""}
     assert seen == [figure["figure"]]
 
-    async def fetch(source, id_, pixabay_key=""):
+    async def fetch(source, id_, pixabay_key="", credit=False):
         return plain_image(300, 200, "teal", "JPEG"), PictureSource(source="commons", licence="CC0")
 
     monkeypatch.setattr(stock, "fetch", fetch)

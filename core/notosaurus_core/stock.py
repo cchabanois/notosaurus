@@ -2,8 +2,10 @@
 paintings, places, people, species), Openverse, and Pixabay (everyday things) with a
 key — the relay's own; the computer has none.
 
-Only licences that ask for no credit: public domain, CC0, Pixabay's. Searched with the
-card's subject (English, as the AI writes it). The previews come as data (nothing the
+Licences that ask for no credit (public domain, CC0, Pixabay's) and, when the client
+credits the author under the picture (`credit`: picture_credit, from the version that does),
+CC BY and CC BY-SA, their author known. Searched with the card's subject (English, as the AI
+writes it). The previews come as data (nothing the
 page loads from elsewhere, no hotlinking); the one chosen is fetched again by its
 source and id, never by an address the client gives, and made card size.
 
@@ -14,6 +16,7 @@ shouldn't see; the user always picks the picture.
 
 import asyncio
 import base64
+import html
 import io
 import logging
 import re
@@ -70,8 +73,10 @@ class Found(BaseModel):
     id: str  # the source's own (a Commons file's title, an Openverse UUID, a Pixabay number)
     title: str
     preview: str  # data:image/jpeg;base64,…
-    licence: str  # "Public domain", "CC0", "Pixabay"
+    licence: str  # "Public domain", "CC0", "Pixabay", "CC BY-SA 4.0"…
     page: str = ""  # its page at its source
+    author: str = ""  # a licence asking for a credit: its author (PictureSource.author)
+    licence_url: str = ""
 
 
 _cache: dict[tuple, tuple[float, Any]] = {}  # key → (when, a source's answer)
@@ -94,14 +99,17 @@ def _client() -> httpx.AsyncClient:
 
 
 async def search(
-    subject: str, pixabay_key: str = "", per_source: int = PER_SOURCE, most: int = MAX_RESULTS
+    subject: str, pixabay_key: str = "", per_source: int = PER_SOURCE, most: int = MAX_RESULTS, credit: bool = False
 ) -> list[Found]:
     """Up to `most` free pictures of `subject` (English), `per_source` from each, the
     sources taking turns. A source that fails, finds nothing or is too slow (SOURCE_WAIT)
-    leaves the others."""
+    leaves the others. `credit`: those whose licence asks for a credit too (the client shows
+    it)."""
     subject = _subject(subject)
     async with _client() as client:
-        found = await asyncio.gather(*_sources(client, subject, pixabay_key, per_source), return_exceptions=True)
+        found = await asyncio.gather(
+            *_sources(client, subject, pixabay_key, per_source, credit), return_exceptions=True
+        )
     lists = [f for f in found if isinstance(f, list)]
     if not lists:
         raise AppError("picture.search_failed")
@@ -109,13 +117,13 @@ async def search(
 
 
 async def sorted_as_found(
-    s: AIConfig, subject: str, context: str = "", pixabay_key: str = ""
+    s: AIConfig, subject: str, context: str = "", pixabay_key: str = "", credit: bool = False
 ) -> AsyncIterator[list[Found]]:
     """Free pictures of `subject` (English) to choose from, each source's as soon as it
     answers (within SOURCE_WAIT), the cards' AI keeping those that show it, the best first
     (it sees their previews; as they came when it can't sort them): MAX_SORTED at most in
     all. picture.search_failed when every source failed. `context`: the card,
-    "front → back"."""
+    "front → back". `credit`: as search's."""
     subject = _subject(subject)
     async with _client() as client:
 
@@ -123,7 +131,8 @@ async def sorted_as_found(
             found = await source
             return await _sorted(s, found, subject, context) if found else []
 
-        tasks = [asyncio.ensure_future(kept(f)) for f in _sources(client, subject, pixabay_key, SORT_PER_SOURCE)]
+        listed = _sources(client, subject, pixabay_key, SORT_PER_SOURCE, credit)
+        tasks = [asyncio.ensure_future(kept(f)) for f in listed]
         failed, left = 0, MAX_SORTED
         try:
             for done in asyncio.as_completed(tasks):
@@ -142,9 +151,11 @@ async def sorted_as_found(
                 task.cancel()  # the client went away: the sources and the AI stop
 
 
-async def sorted_search(s: AIConfig, subject: str, context: str = "", pixabay_key: str = "") -> list[Found]:
+async def sorted_search(
+    s: AIConfig, subject: str, context: str = "", pixabay_key: str = "", credit: bool = False
+) -> list[Found]:
     """sorted_as_found's pictures, all at once."""
-    return [f async for batch in sorted_as_found(s, subject, context, pixabay_key) for f in batch]
+    return [f async for batch in sorted_as_found(s, subject, context, pixabay_key, credit) for f in batch]
 
 
 def _subject(subject: str) -> str:
@@ -154,10 +165,10 @@ def _subject(subject: str) -> str:
     return subject
 
 
-def _sources(client: httpx.AsyncClient, subject: str, pixabay_key: str, per_source: int) -> list:
+def _sources(client: httpx.AsyncClient, subject: str, pixabay_key: str, per_source: int, credit: bool) -> list:
     """Each source's pictures (awaitables of list[Found])."""
     listed = [_pixabay(client, subject, pixabay_key)] if pixabay_key else []
-    listed += [_openverse(client, subject), _commons(client, subject)]
+    listed += [_openverse(client, subject, credit), _commons(client, subject, credit)]
     return [_with_previews(client, found, per_source) for found in listed]
 
 
@@ -169,8 +180,8 @@ async def _with_previews(client: httpx.AsyncClient, listed: Awaitable[list], per
         chosen = (await listed)[:per_source]
         previews = await asyncio.gather(*(_preview(client, source, url) for source, url, _ in chosen))
         return [
-            Found(source=source, id=id_, title=title, preview=preview, licence=licence, page=page)
-            for (source, _, (id_, title, licence, page)), preview in zip(chosen, previews, strict=True)
+            Found(source=source, id=id_, title=title, preview=preview, **origin)
+            for (source, _, (id_, title, origin)), preview in zip(chosen, previews, strict=True)
             if preview
         ]
 
@@ -187,15 +198,16 @@ async def _sorted(s: AIConfig, found: list[Found], subject: str, context: str) -
     return [found[i] for i in order]
 
 
-async def fetch(source: str, id_: str, pixabay_key: str = "") -> tuple[bytes, PictureSource]:
+async def fetch(source: str, id_: str, pixabay_key: str = "", credit: bool = False) -> tuple[bytes, PictureSource]:
     """The picture chosen, card size (JPEG), and where it comes from: looked up again by
-    its source and id. A source that fails or is too slow: picture.search_failed."""
+    its source and id (`credit`: as search's, one asking for a credit not found without). A
+    source that fails or is too slow: picture.search_failed."""
     async with _client() as client:
         try:
             if source == "commons":
-                url, origin = await _commons_url(client, id_)
+                url, origin = await _commons_url(client, id_, credit)
             elif source == "openverse":
-                url, origin = await _openverse_url(client, id_)
+                url, origin = await _openverse_url(client, id_, credit)
             elif source == "pixabay" and pixabay_key:
                 url, origin = await _pixabay_url(client, id_, pixabay_key)
             else:
@@ -210,22 +222,27 @@ def _image(found: Found) -> llm.Image:
     return llm.Image(base64.b64decode(found.preview.split(",", 1)[1]), "image/jpeg")
 
 
-async def find(s: AIConfig, query: str, context: str, pixabay_key: str = "") -> tuple[bytes, PictureSource] | None:
+async def find(
+    s: AIConfig, query: str, context: str, pixabay_key: str = "", credit: bool = False
+) -> tuple[bytes, PictureSource] | None:
     """A free picture for a card, chosen by the cards' AI among those found (it sees their
     previews): card size, and where it comes from; None when none fits or nothing could be
-    had (then it is drawn)."""
+    had (then it is drawn). `credit`: as search's."""
     try:
-        found = await search(query, pixabay_key)
+        found = await search(query, pixabay_key, credit=credit)
         if not found:
             return None
         choice = await llm.pick_picture(s, [_image(f) for f in found], query, context)
-        return None if choice is None else await fetch(found[choice].source, found[choice].id, pixabay_key)
+        if choice is None:
+            return None
+        return await fetch(found[choice].source, found[choice].id, pixabay_key, credit)
     except AppError as e:  # a source down, a model that can't see pictures…: drawn instead
         log.warning("No free picture, drawn instead: %s", loggable(e))  # never the query: no lesson in logs
         return None
 
 
-# --- The sources: each gives (source, preview URL, (id, title, licence)) ------------
+# --- The sources: each gives (source, preview URL, (id, title, origin: Found's licence,
+# page, author, licence_url)) ----------------------------------------------------------
 
 
 async def _json(client: httpx.AsyncClient, url: str, params: dict) -> dict:
@@ -237,26 +254,23 @@ async def _json(client: httpx.AsyncClient, url: str, params: dict) -> dict:
     return _keep(key, res.json())
 
 
-async def _commons(client: httpx.AsyncClient, subject: str) -> list:
+async def _commons(client: httpx.AsyncClient, subject: str, credit: bool) -> list:
     data = await _json(client, COMMONS, _commons_params(gsrsearch=f"{subject} filetype:bitmap", gsrlimit=12))
     pages = sorted((data.get("query") or {}).get("pages", {}).values(), key=lambda p: p.get("index", 0))
     return [
-        ("commons", info["thumburl"], (page["title"], _title(page["title"]), licence, info.get("descriptionurl", "")))
+        ("commons", info["thumburl"], (page["title"], _title(page["title"]), origin))
         for page in pages
-        if (info := (page.get("imageinfo") or [None])[0]) and (licence := _commons_licence(page["title"], info))
+        if (info := (page.get("imageinfo") or [None])[0]) and (origin := _commons_origin(page["title"], info, credit))
     ]
 
 
-async def _commons_url(client: httpx.AsyncClient, title: str) -> tuple[str, PictureSource]:
+async def _commons_url(client: httpx.AsyncClient, title: str, credit: bool) -> tuple[str, PictureSource]:
     data = await _json(client, COMMONS, _commons_params(titles=title, iiurlwidth=1024))
     for page in (data.get("query") or {}).get("pages", {}).values():
         info = (page.get("imageinfo") or [None])[0]
         same = page.get("title", "").replace("_", " ") == title.replace("_", " ")  # that file, no other
-        if same and info and (licence := _commons_licence(title, info)):
-            origin = PictureSource(
-                source="commons", licence=licence, page=info.get("descriptionurl", ""), title=_title(title)
-            )
-            return info["thumburl"], origin
+        if same and info and (origin := _commons_origin(title, info, credit)):
+            return info["thumburl"], PictureSource(source="commons", title=_title(title), **origin)
     raise AppError("picture.not_found")
 
 
@@ -267,62 +281,101 @@ def _commons_params(**query) -> dict:
         "prop": "imageinfo",
         "iiprop": "url|mime|extmetadata",
         "iiurlwidth": PREVIEW,
-        "iiextmetadatafilter": "License|LicenseShortName|Categories",
+        "iiextmetadatafilter": "License|LicenseShortName|LicenseUrl|Artist|Attribution|Categories",
     }
     if "gsrsearch" in query:
         params |= {"generator": "search", "gsrnamespace": 6}
     return params | query
 
 
-def _commons_licence(title: str, info: dict) -> str | None:
-    """ "Public domain" or "CC0" for a picture pupils may see; None otherwise."""
+# A Commons licence asking for a credit that we can give (its author named under the picture):
+# CC BY or CC BY-SA, any version ("cc-by-4.0", "cc-by-sa-3.0"); not their -nc, -nd variants
+CREDITED = re.compile(r"cc-by(-sa)?-\d(\.\d)?")
+
+
+def _commons_origin(title: str, info: dict, credit: bool) -> dict | None:
+    """A picture pupils may see, under a licence we can follow: its licence, page and (a
+    licence asking for a credit, `credit` given) its author and licence's page; None
+    otherwise."""
     meta = info.get("extmetadata") or {}
-    licence = str((meta.get("License") or {}).get("value", "")).lower()
-    categories = str((meta.get("Categories") or {}).get("value", ""))
+
+    def value(name: str) -> str:
+        return str((meta.get(name) or {}).get("value", ""))
+
+    licence, categories = value("License").lower(), value("Categories")
     if info.get("mime") not in ("image/jpeg", "image/png", "image/webp") or UNSUITABLE.search(f"{title} {categories}"):
         return None
+    page = info.get("descriptionurl", "")
     if licence == "cc0":
-        return "CC0"
-    return "Public domain" if licence == "pd" or licence.startswith("pd-") else None
+        return {"licence": "CC0", "page": page}
+    if licence == "pd" or licence.startswith("pd-"):
+        return {"licence": "Public domain", "page": page}
+    # the attribution its author asks for, else its author; a picture without one can't be credited
+    author = _text(value("Attribution")) or _text(value("Artist"))
+    if credit and CREDITED.fullmatch(licence) and author and value("LicenseShortName"):
+        return {
+            "licence": value("LicenseShortName"),
+            "page": page,
+            "author": author,
+            "licence_url": value("LicenseUrl"),
+        }
+    return None
 
 
-async def _openverse(client: httpx.AsyncClient, subject: str) -> list:
-    data = await _json(client, OPENVERSE, {"q": subject, "license": "cc0,pdm", "page_size": 12})
+def _text(markup: str) -> str:
+    """Commons' metadata HTML (an author's name in a link, a span) as text, 120 characters at most."""
+    text = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", markup)).split())
+    return text[:117] + "…" if len(text) > 120 else text
+
+
+async def _openverse(client: httpx.AsyncClient, subject: str, credit: bool) -> list:
+    licences = "cc0,pdm,by,by-sa" if credit else "cc0,pdm"
+    data = await _json(client, OPENVERSE, {"q": subject, "license": licences, "page_size": 12})
     return [
-        (
-            "openverse",
-            r["thumbnail"],
-            (r["id"], r.get("title") or "", _openverse_licence(r), r.get("foreign_landing_url") or ""),
-        )
+        ("openverse", r["thumbnail"], (r["id"], r.get("title") or "", origin))
         for r in data.get("results", [])
-        if not r.get("mature") and not UNSUITABLE.search(r.get("title") or "")
+        if not r.get("mature")
+        and not UNSUITABLE.search(r.get("title") or "")
+        and (origin := _openverse_origin(r, credit))
     ]
 
 
-def _openverse_licence(result: dict) -> str:
-    return "CC0" if result.get("license") == "cc0" else "Public domain"
+def _openverse_origin(result: dict, credit: bool) -> dict | None:
+    """Its licence and page, and (CC BY, CC BY-SA, `credit` given) its author and licence's
+    page; None for a licence we can't follow, or a credit without its author."""
+    licence, page = result.get("license"), result.get("foreign_landing_url") or ""
+    if licence == "cc0":
+        return {"licence": "CC0", "page": page}
+    if licence == "pdm":
+        return {"licence": "Public domain", "page": page}
+    author = " ".join(str(result.get("creator") or "").split())[:120]
+    if credit and licence in ("by", "by-sa") and author:
+        name = f"CC {licence.upper()} {result.get('license_version') or ''}".strip()
+        return {"licence": name, "page": page, "author": author, "licence_url": result.get("license_url") or ""}
+    return None
 
 
-async def _openverse_url(client: httpx.AsyncClient, id_: str) -> tuple[str, PictureSource]:
+async def _openverse_url(client: httpx.AsyncClient, id_: str, credit: bool) -> tuple[str, PictureSource]:
     if not re.fullmatch(r"[0-9a-f-]{36}", id_):
         raise AppError("picture.not_found")
     found = await _json(client, f"{OPENVERSE}{id_}/", {})
-    if found.get("license") not in ("cc0", "pdm") or found.get("mature"):
+    origin = _openverse_origin(found, credit)
+    if origin is None or found.get("mature"):
         raise AppError("picture.not_found")
-    origin = PictureSource(
-        source="openverse",
-        licence=_openverse_licence(found),
-        page=found.get("foreign_landing_url") or "",
-        title=found.get("title") or "",
+    return f"{OPENVERSE}{id_}/thumb/?full_size=true", PictureSource(
+        source="openverse", title=found.get("title") or "", **origin
     )
-    return f"{OPENVERSE}{id_}/thumb/?full_size=true", origin
 
 
 async def _pixabay(client: httpx.AsyncClient, subject: str, key: str) -> list:
     data = await _json(client, PIXABAY, {"key": key, "q": subject[:100], "safesearch": "true", "per_page": 12})
     hits = data.get("hits", [])
     return [
-        ("pixabay", h["previewURL"], (str(h["id"]), _tags(h.get("tags", "")), "Pixabay", h.get("pageURL", "")))
+        (
+            "pixabay",
+            h["previewURL"],
+            (str(h["id"]), _tags(h.get("tags", "")), {"licence": "Pixabay", "page": h.get("pageURL", "")}),
+        )
         for h in hits
     ]
 

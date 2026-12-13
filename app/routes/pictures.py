@@ -17,6 +17,10 @@ from ..models import DecidedPicture, DrawPictures, FoundPicture, Lesson, Picture
 from ..origins import PICTURE_POLICY
 from .common import IMAGE_TYPES, Step, page_lang, read_photo, streamed, wants_stream
 
+# The computer's page and its notes credit a free picture's author under it (picture_credit):
+# pictures whose licence asks for a credit may be found
+CREDIT = True
+
 router = APIRouter()
 
 
@@ -49,6 +53,7 @@ async def draw_pictures(id: str, req: DrawPictures | None = None, accept: str | 
                     not_from_lesson=not_from_lesson,
                     previous=previous,
                     saved=saved_card,
+                    credit=CREDIT,
                 )
 
         def saved_card(card_id: str) -> Card | None:
@@ -137,6 +142,7 @@ async def make_picture(
                         card,
                         fresh=True,
                         step=step,
+                        credit=CREDIT,
                         **pictures.redrawn(redraw),
                     )
                 else:
@@ -174,6 +180,7 @@ async def draw_picture(id: str, card_id: str, req: RedrawRequest | None = None, 
                     card,
                     fresh=True,
                     find=False,
+                    credit=CREDIT,
                     step=step,
                     problem=problem,
                     careful=careful,
@@ -302,7 +309,7 @@ async def _found(req: PictureSearch) -> AsyncIterator[dict]:
                 words = await llm.search_words(s, req.subject, req.context)
             except AppError:  # no AI to ask: the words as they are
                 words = req.subject
-        async for batch in stock.sorted_as_found(s, words, req.context):
+        async for batch in stock.sorted_as_found(s, words, req.context, credit=CREDIT):
             yield {"found": jsonable_encoder(batch)}
         yield {"done": {"words": words}}
 
@@ -313,7 +320,7 @@ async def found_picture(id: str, card_id: str, req: FoundPicture) -> dict:
     await access.editable(id)
 
     async def use(draft: Lesson, card: Card) -> None:
-        jpeg, card.picture_source = await stock.fetch(req.source, req.id)
+        jpeg, card.picture_source = await stock.fetch(req.source, req.id, credit=CREDIT)
         if req.decided:
             _decide(card, req.decided)
         card.picture = pictures.save(lessons.existing_folder(id) / "images", card, jpeg)

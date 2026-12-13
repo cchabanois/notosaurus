@@ -122,6 +122,9 @@
   color: #fff; font-size: .85rem; text-align: center; }
 .viewer-credit a { color: #fff; text-decoration: underline; white-space: nowrap; }
 .picture-source a { white-space: nowrap; }
+/* A free picture's credit under it, its licence asking for one: as on the card in Anki */
+.picture-credit { margin: .2rem 0 0; color: var(--muted); font-size: .75rem; line-height: 1.3; }
+.picture-credit a { color: var(--primary); }
 .picture-source a { margin-left: .35rem; color: var(--primary); font-weight: 700; }
 .found-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.2rem, 1fr)); gap: .4rem; margin-bottom: .35rem; }
 .found-pick {

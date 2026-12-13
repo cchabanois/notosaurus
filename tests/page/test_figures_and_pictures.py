@@ -87,7 +87,16 @@ def test_a_figure_redrawn_shows_its_steps_and_first_try(page, monkeypatch):
     first = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300"></svg>'
 
     async def draw_all(
-        s, folder, cards, draw=False, step=None, photos=None, not_from_lesson=(), previous=None, saved=None
+        s,
+        folder,
+        cards,
+        draw=False,
+        step=None,
+        photos=None,
+        not_from_lesson=(),
+        previous=None,
+        saved=None,
+        credit=False,
     ):
         step({"card": cards[0].id, "step": "drawing"})
         step({"card": cards[0].id, "step": "redrawing", "problem": "L'angle est du mauvais côté.", "first": first})
@@ -490,7 +499,16 @@ def test_a_picture_shown_as_soon_as_ready(page, monkeypatch):
     real, go_on = routes.pictures.draw_all, threading.Event()
 
     async def draw_all(
-        s, folder, cards, draw=False, step=None, photos=None, not_from_lesson=(), previous=None, saved=None
+        s,
+        folder,
+        cards,
+        draw=False,
+        step=None,
+        photos=None,
+        not_from_lesson=(),
+        previous=None,
+        saved=None,
+        credit=False,
     ):
         folder.mkdir(parents=True, exist_ok=True)
         name = f"picture-{cards[0].id}-0123abcd.svg"
@@ -563,6 +581,52 @@ def test_a_figure_checked_on_demand_then_redrawn(page, monkeypatch):
     sync_api.expect(found.get_by_role("button", name="📐 Redessiner avec soin")).to_be_visible()
 
 
+def test_a_picture_whose_licence_asks_for_a_credit_credited_under_it(page, monkeypatch):
+    """CC BY: its author, its licence and where it was found under the picture on the card, each
+    linked to its page, as in Anki; the picture's page names its author too."""
+    from app.routes import pictures as routes
+
+    real = routes.pictures.draw_all
+    fox = routes.PictureSource(
+        source="commons",
+        licence="CC BY 4.0",
+        author="Jo Martin",
+        licence_url="https://creativecommons.org/licenses/by/4.0",
+        page="https://commons.wikimedia.org/wiki/File:Fox.jpg",
+    )
+
+    async def draw_all(
+        s,
+        folder,
+        cards,
+        draw=False,
+        step=None,
+        photos=None,
+        not_from_lesson=(),
+        previous=None,
+        saved=None,
+        credit=False,
+    ):
+        def told(said):
+            step({**said, "picture_source": fox.model_dump()} if said["step"] == "ready" else said)
+
+        drawn = await real(s, folder, cards, draw, told, photos, not_from_lesson)
+        for card in cards:
+            card.picture_source = fox
+        return drawn
+
+    monkeypatch.setattr(routes.pictures, "draw_all", draw_all)
+    generate_free(page, "Le triangle rectangle (géométrie)")
+    credit = page.locator(".flash").first.locator(".picture-credit:visible")
+    sync_api.expect(credit).to_contain_text("Jo Martin · CC BY 4.0 · Wikimedia Commons")
+    sync_api.expect(credit.get_by_role("link", name="CC BY 4.0")).to_have_attribute(
+        "href", "https://creativecommons.org/licenses/by/4.0"
+    )
+    sync_api.expect(credit.get_by_role("link", name="Wikimedia Commons")).to_have_attribute(
+        "href", "https://commons.wikimedia.org/wiki/File:Fox.jpg"
+    )
+
+
 def test_a_figures_credits_link_its_projects(page, monkeypatch):
     """What drew a figure, each project linked: on its picture's page and under it full screen."""
     from app.routes import pictures as routes
@@ -574,7 +638,16 @@ def test_a_figures_credits_link_its_projects(page, monkeypatch):
     )
 
     async def draw_all(
-        s, folder, cards, draw=False, step=None, photos=None, not_from_lesson=(), previous=None, saved=None
+        s,
+        folder,
+        cards,
+        draw=False,
+        step=None,
+        photos=None,
+        not_from_lesson=(),
+        previous=None,
+        saved=None,
+        credit=False,
     ):
         def told(said):  # each card's picture as Typst drew it
             step({**said, "picture_source": typst.model_dump()} if said["step"] == "ready" else said)
@@ -810,7 +883,7 @@ def test_a_figure_turned_into_a_photo_stays_the_figure_until_one_is_chosen(page,
     async def check(s, description, svg):
         return "L'angle droit n'est pas marqué."
 
-    async def fetch(source, id_, pixabay_key=""):
+    async def fetch(source, id_, pixabay_key="", credit=False):
         return plain_image(300, 200, "teal", "JPEG"), PictureSource(source="commons", licence="CC0")
 
     monkeypatch.setattr(llm, "plan_picture", plan)
