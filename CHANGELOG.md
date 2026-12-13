@@ -9,6 +9,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Added
 
+- 🖼️ Free pictures under CC BY and CC BY-SA too (Wikimedia Commons, Openverse), many more to choose from: their author, licence and source shown in a small line under the picture, on the card in Anki and AnkiDroid too.
 - 📝 Documentation: a Figures page, every kind of figure with drawings the AI made.
 - ⚡ Circuits: the transformer, the relay and the loudspeaker drawn with their symbols.
 - ⚡ Circuits: the two-way switch (va-et-vient), and the photoresistor, thermistor, solar cell, dynamo, alternator, buzzer, microphone and oscilloscope drawn with their own symbols.
