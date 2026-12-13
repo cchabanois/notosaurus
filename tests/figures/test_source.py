@@ -137,12 +137,12 @@ def test_a_grids_fractional_columns_sized_by_their_content():
 
 
 def test_an_edges_unreadable_marks_still_an_arrow():
-    """The AI writes the arrow as marks fletcher can't read ("-|Side", "-|_", "-|/"), the whole
-    figure refused. Drawn as the rule's arrow, or left out where the edge has its marks
-    already; fletcher's own marks kept."""
+    """The AI writes the arrow as marks fletcher can't read ("-|Side", "-|_", "-|/", fletcher
+    0.5's "-X" that 0.6 no longer has), the whole figure refused. Drawn as the rule's arrow, or
+    left out where the edge has its marks already; fletcher's own marks kept."""
     edge = "#diagram(node((0, 0), [Solide]), node((2, 0), [Liquide]), edge((0, 0), (2, 0), {}, [fusion]))"
     arrow = figures_typst.compile_svg("diagram", edge.format('"-|>"'))
-    for slip in ('"-|Side"', '"-|_"', '"-| >"', '"-|/"'):
+    for slip in ('"-|Side"', '"-|_"', '"-| >"', '"-|/"', '"-X"'):
         assert figures_typst.compile_svg("diagram", edge.format(slip)) == arrow
     assert figures_typst.compile_svg("diagram", edge.format('"-|Side-shift", "-|>"')) == arrow
     both = figures_typst.compile_svg("diagram", edge.format('"<|-|>"'))

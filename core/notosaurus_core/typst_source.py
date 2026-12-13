@@ -47,11 +47,12 @@ def unbarred(marks: re.Match) -> str:
 # Typst refusing the whole figure. Read: a line ("-", "--", "..", "=", "~") with a head at
 # either end or none, as the rule and fletcher write them; or a mark named (its
 # default-marks.typ). Anything else a slip, its bars already dropped (unbarred).
-HEAD = r"(?:<\||\|>|<<|>>|<|>|\||[xXoO*@])"
+HEAD = r"(?:<\||\|>|<<|>>|<|>|\||[xo*@])"
 READABLE_MARKS = re.compile(rf"{HEAD}?(?:--|-|\.\.|\.|==|=|~){HEAD}?")
 MARK_NAMES = {
-    "head", "doublehead", "triplehead", "harpoon", "straight", "solid", "stealth", "latex", "cone", "circle",
-    "square", "diamond", "bar", "cross", "bracket", "parenthesis", "hook", "hooks", "crowfoot",
+    "head", "flexihead", "harpoon", "harpoons", "straight", "corner", "solid", "stealth", "latex", "cone",
+    "hollow", "circle", "square", "diamond", "bar", "cross", "bracket", "parenthesis", "hook", "hooks", "loop",
+    "crowfoot", "glyph", "tilde",
 }  # fmt: skip
 EDGE_CALL = re.compile(r"(?<![\w.-])edge\(")
 STRING = re.compile(r'"(?:[^"\\]|\\.)*"')

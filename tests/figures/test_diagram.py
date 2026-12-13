@@ -87,8 +87,8 @@ def test_a_diagrams_arrow_labels_clear_of_its_boxes():
     labelled = _svg_width(figures_typst.compile_svg("diagram", chain.format(f"[{label}]")))
     assert labelled - bare > alone - 20  # pt: the label's width (the node's alone, its inset and stroke)
     wide = chain.replace("1em", "3em")  # wide enough for a short label: as given
-    assert _svg_width(figures_typst.compile_svg("diagram", wide.format("[a]"))) == _svg_width(
-        figures_typst.compile_svg("diagram", wide.format(""))
+    assert _svg_width(figures_typst.compile_svg("diagram", wide.format("[a]"))) == pytest.approx(
+        _svg_width(figures_typst.compile_svg("diagram", wide.format(""))), abs=0.01
     )
     # a cycle: a label beside an arrow going down and one on the slanting arrow, the same gap
     cycle = (
@@ -413,3 +413,63 @@ def test_an_edge_to_no_node_refused():
         'node((0, 2), [Fin]), edge((0, 0), (-1, 1), "-"), edge((-1, 1), (0, 2), "-|>")',
     ):
         assert figures_typst.compile_svg("diagram", f"#diagram({two}{edge})").startswith("<svg"), edge
+
+
+def test_a_labels_side_is_the_edges_own():
+    """`label-side: left` puts an arrow's label on its left as it goes (above an arrow going
+    right, below one going left, right of one going down), as the rule says and as fletcher 0.5
+    did; fletcher 0.6 reads left as the page's, the labels of two arrows each way between them.
+    A probability tree's labels above its upper branch, below its lower one."""
+
+    def label_y(body: str) -> tuple[float, float]:
+        """The label's baseline, the nodes' (the two texts of the nodes on one row)."""
+        runs = _glyphs(figures_typst.compile_svg("diagram", body))
+        ys = [y for _, y in runs]
+        nodes = max(set(ys), key=ys.count)
+        return next(y for y in ys if y != nodes), nodes
+
+    two = '#diagram(node((0, 0), [Solide]), node((1, 0), [Liquide]), edge({}, "-|>", [fusion], label-side: {}))'
+    label, nodes = label_y(two.format("(0, 0), (1, 0)", "left"))
+    assert label < nodes  # going right, its left above
+    label, nodes = label_y(two.format("(0, 0), (1, 0)", "right"))
+    assert label > nodes
+    label, nodes = label_y(two.format("(1, 0), (0, 0)", "left"))
+    assert label > nodes  # going left, its left below
+    column = '#diagram(node((0, 0), [A]), node((0, 1), [B]), edge((0, 0), (0, 1), "-|>", [x], label-side: left))'
+    down = _glyphs(figures_typst.compile_svg("diagram", column))
+    xs = [x for x, _ in down]
+    column = max(set(xs), key=xs.count)
+    assert next(x for x in xs if x != column) > column  # going down, its left to the right
+    tree = _glyphs(figures_typst.compile_svg("diagram", "#tree(($A$, [0,4]), ($B$, [0,6]))"))
+    leaves = sorted(tree, key=lambda p: p[0])[-2:]  # A, B: the farthest right
+    labels = [p for p in tree if p not in leaves]
+    upper, lower = sorted(leaves, key=lambda p: p[1])
+    assert min(y for _, y in labels) < upper[1] and max(y for _, y in labels) > lower[1]
+
+
+def test_fletcher_05s_shapes_and_arguments_still_drawn():
+    """A diagram written for fletcher 0.5 (a figure drawn before, edited; the AI's habit): a
+    shape as fletcher's function (`fletcher.shapes.pill`), a diagram's `cell-size` or
+    `label-sep`, which fletcher 0.6 refuses. Drawn as with the shape's name, the arguments
+    fletcher 0.6 has no more left out."""
+    body = '#diagram({}node((0, 0), [Début], shape: {}), edge("-|>"), node((0, 1), [N pair ?], shape: {}))'
+    named = figures_typst.compile_svg("diagram", body.format("", '"pill"', '"diamond"'))
+    functions = body.format("", "fletcher.shapes.pill", "fletcher.shapes.diamond")
+    assert figures_typst.compile_svg("diagram", functions) == named
+    gone = body.format("cell-size: 1cm, label-sep: 3pt, ", '"pill"', '"diamond"')
+    assert figures_typst.compile_svg("diagram", gone) == named
+    # an edge `stroke: none` (the AI's, beside the arrow it meant): nothing drawn, not its heads
+    # alone, thick, as fletcher 0.6 draws it
+    unseen = body.format("", '"pill"', '"diamond"').replace("edge(", 'edge((0, 0), (0, 1), "-||", stroke: none), edge(')
+    paints = lambda svg: re.findall(r'(?:fill|stroke)="#000000"', svg)  # noqa: E731
+    assert len(paints(figures_typst.compile_svg("diagram", unseen))) == len(paints(named))
+
+
+def test_a_slanting_arrows_label_goes_along_it():
+    """A label on a slanting arrow, written across it, lay on the line: turned along the arrow."""
+    svg = figures_typst.compile_svg(
+        "diagram",
+        '#diagram(node((0, 0), [A]), node((1, 1), [B]), edge((0, 0), (1, 1), "-|>", [un long label ici]))',
+    )
+    turned = re.findall(r'transform="matrix\(([-\d.]+) ([-\d.]+) ', svg)
+    assert any(abs(float(b)) > 0.1 for _, b in turned)

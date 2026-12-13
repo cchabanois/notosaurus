@@ -19,12 +19,6 @@
  },
  {
   "name": "cetz",
-  "version": "0.3.4",
-  "licence": "LGPL-3.0-or-later",
-  "url": "https://typst.app/universe/package/cetz"
- },
- {
-  "name": "cetz",
   "version": "0.5.2",
   "licence": "LGPL-3.0-or-later",
   "url": "https://typst.app/universe/package/cetz"
@@ -55,7 +49,7 @@
  },
  {
   "name": "fletcher",
-  "version": "0.5.8",
+  "version": "0.6.0",
   "licence": "MIT",
   "url": "https://typst.app/universe/package/fletcher"
  },
@@ -82,12 +76,6 @@
   "version": "26.12.6",
   "licence": "MIT",
   "url": "https://typst.app/universe/package/ohmage"
- },
- {
-  "name": "oxifmt",
-  "version": "0.2.1",
-  "licence": "MIT-0",
-  "url": "https://typst.app/universe/package/oxifmt"
  },
  {
   "name": "oxifmt",
