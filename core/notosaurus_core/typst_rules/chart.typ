@@ -1,5 +1,5 @@
 #set page(width: auto, height: auto, margin: 6pt)
-#import "@preview/cetz:0.5.2"
+#import "@preview/cetz:0.5.3"
 // Numbers written as the figure's language writes them: its decimal separator, set by
 // figures_typst.source from the AI's `#set text(lang: …)` (a point when none is said)
 #import "common.typ": *

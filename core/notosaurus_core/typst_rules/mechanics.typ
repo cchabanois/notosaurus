@@ -1,5 +1,5 @@
 #set page(width: auto, height: auto, margin: 6pt)
-#import "@preview/cetz:0.5.2"
+#import "@preview/cetz:0.5.3"
 #import "common.typ": *
 // A body and the vectors at it (forces, a velocity, an acceleration, a Frenet frame), each
 // given by its direction, never placed by eye, in its scene: on a circle (an orbit: the body

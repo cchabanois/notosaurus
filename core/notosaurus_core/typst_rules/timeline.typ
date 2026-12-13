@@ -1,5 +1,5 @@
 #set page(width: auto, height: auto, margin: 6pt)
-#import "@preview/cetz:0.5.2"
+#import "@preview/cetz:0.5.3"
 #import "common.typ": *
 // A line of dates: events above it (a dot, a text on its line, an icon before it when given),
 // periods under it, each a bar

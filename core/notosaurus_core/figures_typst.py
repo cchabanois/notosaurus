@@ -216,7 +216,7 @@ FORBIDDEN = re.compile(rf"(?<![\w-])({'|'.join(FORBIDDEN_WORDS)})(?![\w-])(?!\.(
 # after the preamble: its own functions keep Typst's (icon(): a function keeps the names it was
 # defined with)
 SHADOWED = '#let image(..args) = panic("No image: only drawing commands.")\n'
-# The modules a preamble imports whole ("#import "@preview/cetz:0.5.2"", "… as lq"): a body
+# The modules a preamble imports whole ("#import "@preview/cetz:0.5.3"", "… as lq"): a body
 # may import from them (`import cetz.draw: *`), never anything else; the module it imports
 # from never given another value (`cetz = (draw: "@preview/…")`): its name always followed by
 # a field

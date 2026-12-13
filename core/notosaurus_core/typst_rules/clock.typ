@@ -1,5 +1,5 @@
 #set page(width: auto, height: auto, margin: 6pt)
-#import "@preview/cetz:0.5.2"
+#import "@preview/cetz:0.5.3"
 #import "common.typ": *
 // A clock's face at hour:minute: its hands placed by the time, never by eye (the hour hand
 // between its two hours as the minutes go by). numbers: the 12 hours written; minutes: the
