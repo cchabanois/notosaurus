@@ -3,8 +3,8 @@
 // shape, colour and width from what it says (its words measured in the figure's font),
 // never drawn by hand. A block Scratch doesn't have is drawn grey and refused
 // (figures_typst: the AI told which, to write it again)
-#import "@preview/blockst:0.4.1": set-blockst
-#import "@preview/blockst:0.4.1": scratch as _scratch
+#import "@preview/blockst:0.4.3": set-blockst
+#import "@preview/blockst:0.4.3": scratch as _scratch
 #import "common.typ": *
 #set-blockst(font: "DejaVu Sans")
 // A block of the script's own used with "call" in every language: blockst reads its French

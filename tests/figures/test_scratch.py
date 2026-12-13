@@ -70,9 +70,11 @@ def test_a_block_of_the_scripts_own_used_with_call_in_any_language(code, languag
 
 
 def test_an_if_blocks_foot_drawn_whole_without_a_loops_arrow():
-    """blockst drew an "if" with a loop's arrow at its foot (as if it looped), and an "if …
-    else" ending a script without its foot (its SVG too short). A loop keeps its arrow, an
-    "if" has none; the foot drawn whole, the figure grown to it."""
+    """blockst draws an "if" with a loop's arrow at its foot (as if it looped): a loop keeps
+    its arrow, an "if" has none. Its 0.4.1 drew an "if … else" ending a script past its own
+    image (its SVG too short, the figure grown to it); since 0.4.2 the foot is drawn whole
+    within it, the figure its image and its margins only (what it would draw past them still
+    shown)."""
     loop = "quand le drapeau vert est cliqué\nrépéter (2) fois\n  dire [x]\nfin"
     assert _script(loop).count("#sb-loopArrow") == 1  # the loop's
     for language, code in (
@@ -86,7 +88,7 @@ def test_an_if_blocks_foot_drawn_whole_without_a_loops_arrow():
     assert 'overflow="visible"' in inner
     drawn = float(re.search(r'viewBox="[-\d.]+ [-\d.]+ [\d.]+ ([\d.]+)"', svg)[1])
     image = float(re.search(r'<image[^>]* height="([\d.]+)"', svg)[1])
-    assert drawn > image + 12 + 5  # grown past the image blockst gave (its margins, 6 pt each)
+    assert abs(drawn - (image + 12)) < 1  # the image blockst gave and its margins (6 pt each)
 
 
 def test_blockst_shipped_without_the_cetz_of_its_stage():
