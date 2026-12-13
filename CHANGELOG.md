@@ -9,6 +9,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Added
 
+- Under a map, what it couldn't show: the places not in the atlas, a color not available.
 - 🖼️ Free pictures under CC BY and CC BY-SA too (Wikimedia Commons, Openverse), many more to choose from: their author, licence and source shown in a small line under the picture, on the card in Anki and AnkiDroid too.
 - 📝 Documentation: a Figures page, every kind of figure with drawings the AI made.
 - ⚡ Circuits: the transformer, the relay and the loudspeaker drawn with their symbols.
@@ -31,6 +32,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Fixed
 
+- A map naming a place the atlas lacks is drawn by the atlas without it, no longer roughly by hand.
 - 🧩 Scratch scripts: an "if … else" block is drawn without a white gap under its last blocks (blockst 0.4.3).
 - ⚡ Circuits: an LED's, a photodiode's or a rheostat's name no longer drawn under its arrows or its slanted line.
 - A map with the equator and the tropics is readable on a phone at once, no longer drawn again twice.
