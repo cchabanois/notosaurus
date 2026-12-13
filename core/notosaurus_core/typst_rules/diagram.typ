@@ -1,11 +1,95 @@
 #set page(width: auto, height: auto, margin: 6pt)
-#import "@preview/fletcher:0.5.8" as fletcher: diagram, edge
+#import "@preview/fletcher:0.6.0" as fletcher
 #import "@preview/cetz:0.5.3"
 #import "common.typ": *
-// A node's text wider than its column may be goes on to the next line by itself (diagram
-// sets that width): a newline typed in it is only a space, and a long text on one line makes
-// the whole diagram tiny
-#let node = fletcher.node
+// A node and an edge as the AI writes them, read before they are drawn (fletcher makes them
+// drawing functions, nothing left to read): their cells, names, ends and texts found as
+// fletcher finds them (its own reading of their arguments), their arguments kept to draw
+// them with. A node's text wider than its column may be goes on to the next line by itself
+// (diagram sets that width): a newline typed in it is only a space, and a long text on one
+// line makes the whole diagram tiny.
+// A node's shape is a name ("pill", "diamond"); a shape written as fletcher's function
+// (`fletcher.shapes.pill`, as fletcher 0.5 took it, in a figure drawn before) is given its
+// name
+#let _shapes = dictionary(fletcher.shapes).pairs().filter(((k, f)) => type(f) == function and k in fletcher.shapes.NODE_SHAPES)
+#let _shape(s) = {
+  if type(s) != function { return s }
+  for (k, f) in _shapes { if f == s { return k } }
+  s
+}
+#let node(..args) = {
+  let named = args.named()
+  // a node enclosing cells, its own cell written too (`node((0, 2), [Plante], enclose: …)`,
+  // as fletcher 0.5 took it): placed by what it encloses, its cell one of them
+  let pos = args.pos()
+  let at = none
+  if named.at("enclose", default: none) != none and pos.len() > 0 and type(pos.first()) not in (content, symbol, label, str) {
+    at = pos.remove(0)
+  }
+  let o = fletcher.parsing.interpret-node-positional-args(pos, (
+    position: none,
+    body: named.at("body", default: none),
+    name: named.at("name", default: none),
+    enclose: named.at("enclose", default: none),
+  ))
+  let shape = _shape(named.at("shape", default: auto))
+  for k in ("body", "name", "shape") { let _ = named.remove(k, default: none) }
+  let enclose = if o.enclose == none { () } else if type(o.enclose) == array and o.enclose.len() == 2 and o.enclose.all(v => type(v) in (int, float)) { (o.enclose,) } else { fletcher.utils.one-or-array(o.enclose) }
+  if at != none {
+    enclose.push(at)
+    named.enclose = enclose
+  }
+  metadata((class: "node", pos: if at != none { at } else { o.position }, body: o.body, name: o.name, shape: shape, enclose: enclose, has-enclose: o.enclose != none, named: named))
+}
+#let edge(..args) = {
+  let named = args.named()
+  let o = fletcher.parsing.interpret-edge-positional-args(args.pos(), (
+    vertices: named.at("vertices", default: ()),
+    marks: named.at("marks", default: ()),
+    label: named.at("label", default: none),
+    label-side: named.at("label-side", default: auto),
+  ))
+  let vertices = o.at("vertices", default: named.at("vertices", default: ()))
+  let label = o.at("label", default: named.at("label", default: none))
+  // one end given, `edge((1, 1), "-|>")`: where it goes, from the node before (fletcher's
+  // documented `edge(to) == edge(auto, to)`; fletcher 0.6.0 reads it as where it starts)
+  let pos = args.pos()
+  if "vertices" not in named and vertices.len() == 2 and vertices.first() != auto and vertices.last() == auto and pos.len() > 0 and pos.first() != auto {
+    pos = (auto, ..pos)
+    vertices = (auto, vertices.first())
+  }
+  // a label's side left or right of the edge, as it goes (fletcher 0.5's, the rule's): fletcher
+  // 0.6 reads left and right as the page's, its side along the edge a boolean (true: left);
+  // the label as far from its edge as fletcher 0.5 put it
+  let side = o.at("label-side", default: named.at("label-side", default: auto))
+  if side in (left, right) {
+    pos = pos.filter(x => type(x) != alignment)
+    named.label-side = side == left
+  }
+  if "label-sep" not in named { named.label-sep = 0.4em }
+  // an edge `stroke: none` drawn by nothing (its label alone), as fletcher 0.5 drew it: fletcher
+  // 0.6 draws its heads alone, thick
+  if named.at("stroke", default: auto) == none { named.stroke = (paint: rgb(0, 0, 0, 0)) }
+  metadata((class: "edge", vertices: vertices, label: label, pos: pos, named: named, extra: (:)))
+}
+#let _drawn(v) = {
+  if v.class == "node" {
+    let at = if v.has-enclose or v.pos == none { () } else { (v.pos,) }
+    fletcher.node(..at, ..v.named, body: v.body, name: v.name, shape: v.shape)
+  } else {
+    fletcher.edge(..v.pos, ..(v.named + v.extra))
+  }
+}
+// fletcher 0.5's arguments of a diagram that 0.6 no longer takes: its edges' style named as
+// such, the others (a label's size, a cell's least size) left to fletcher's defaults
+#let _diagram-args(named) = {
+  let kept = (:)
+  for (k, v) in named {
+    if k in ("crossing-fill", "crossing-thickness") { kept.insert("edge-" + k, v) }
+    else if k not in ("cell-size", "label-sep", "label-size", "label-wrapper", "render") { kept.insert(k, v) }
+  }
+  kept
+}
 // A diagram fits a card: past 12 cm wide, shrunk to a phone's width, its text was too small
 // to read (four boxes of two lines on a row: 22 cm). Its nodes' texts on more lines, all
 // wrapped at the widest width that makes the whole fit, measured; never under a text's
@@ -17,6 +101,12 @@
   if type(words) != str { return 0pt }
   calc.max(0pt, ..words.replace(regex("(\\w)\\("), m => m.captures.first() + " (").split(regex("\\s+")).map(w => measure(w).width))
 }
+// an edge's label (one, or the first of several), to measure
+#let _label-body(l) = {
+  if type(l) == array { l = l.at(0, default: none) }
+  if type(l) == dictionary { l = l.at("body", default: none) }
+  if type(l) in (content, str, symbol) { l } else { none }
+}
 // The gaps between columns and rows wide enough for every arrow's label: measured, never
 // the AI's guess (a long label on a short arrow lay on the boxes it joins). A label needs
 // its width along a row (its height down a column), shared by the cells its arrow crosses;
@@ -24,18 +114,17 @@
 // across); a slanting arrow's label, in the middle of the gap, leaves room there for those,
 // and goes along its arrow (across it, a long one lay on the line).
 #let _cell(c) = if type(c) == array and c.len() == 2 and c.all(v => type(v) in (int, float)) { c } else { none }
+// a node or an edge of ours (node, edge): what fletcher is to draw, read; none for another
+#let _item(m) = if type(m) == content and m.func() == metadata and type(m.value) == dictionary and m.value.at("class", default: none) in ("node", "edge") { m.value } else { none }
 #let diagram(..args) = context {
   let items = args.pos()
   let slanting = ()
-  let at(i) = {
-    let m = items.at(i)
-    if type(m) == content and m.func() == metadata and type(m.value) == dictionary { m.value } else { none }
-  }
+  let at(i) = _item(items.at(i))
   let node-cell(i, step) = {
     let j = i + step
     while j >= 0 and j < items.len() {
       let v = at(j)
-      if v != none and v.at("class", default: none) == "node" { return _cell(v.pos.raw) }
+      if v != none and v.class == "node" { return _cell(v.pos) }
       j += step
     }
     none
@@ -51,7 +140,7 @@
   // a node does by itself is written in it
   for i in range(items.len()) {
     let e = at(i)
-    if e == none or e.at("class", default: none) != "edge" { continue }
+    if e == none or e.class != "edge" { continue }
     let v = e.vertices.map(_cell)
     if v.len() == 2 and v.first() != none and v.first() == v.last() {
       panic("diagram: an edge from the node at " + repr(v.first()) + " to itself: what a node does by itself is written in its box, never an arrow (a graph's loop: network)")
@@ -61,35 +150,43 @@
   // it): an arrow into the void, from or to nothing. Its ends found as fletcher finds them: an
   // end not given the node before (after), a relative one from the vertex before it, a name
   // its node's; a node's cells its own and those it encloses. An end that can't be known (a
-  // node placed otherwise) is never refused.
+  // node placed otherwise, drawn by something else than node, the axes turned) is never
+  // refused.
   let cells = ()
   let names = (:)
-  let known = true
+  let known = "axes" not in args.named()
   for i in range(items.len()) {
     let v = at(i)
-    if v == none or v.at("class", default: none) != "node" { continue }
-    let c = _cell(v.pos.at("raw", default: none))
-    if c == none { known = false; continue }
-    cells.push(c)
-    cells += v.at("enclose", default: ()).map(_cell).filter(x => x != none)
-    if v.at("name", default: none) != none { names.insert(repr(v.name), c) }
+    if v == none {
+      if items.at(i) != none { known = false }
+      continue
+    }
+    if v.class != "node" { continue }
+    let c = _cell(v.pos)
+    if c == none and not v.has-enclose { known = false; continue }
+    if c != none { cells.push(c) }
+    cells += v.enclose.map(_cell).filter(x => x != none)
+    if v.name != none and c != none { names.insert(str(v.name), c) }
   }
   let same(a, b) = calc.abs(a.at(0) - b.at(0)) < 0.01 and calc.abs(a.at(1) - b.at(1)) < 0.01
   let on-node(c) = cells.any(n => same(n, c))
-  // each edge's vertices, resolved: none for a missing node, "unknown" when it can't be known
+  // each edge's vertices, resolved: none for a missing node, "unknown" when it can't be known.
+  // A relative end written as a direction ("u", "r"): one cell that way, up a row less.
   let resolved = (:)
   for i in range(items.len()) {
     let e = at(i)
-    if not known or e == none or e.at("class", default: none) != "edge" { continue }
+    if not known or e == none or e.class != "edge" { continue }
     let v = e.vertices
     if v.len() < 2 { continue }
     let found = ()
     let prev = none
     for (k, x) in v.enumerate() {
       let c = if x == auto { node-cell(i, if k == 0 { -1 } else { 1 }) }
-        else if type(x) == label { names.at(repr(x), default: "unknown") }
+        else if type(x) in (label, str) { names.at(str(x), default: "unknown") }
         else if type(x) == dictionary and "rel" in x and prev != none and prev != "unknown" and _cell(x.rel) != none {
-          (prev.at(0) + x.rel.at(0), prev.at(1) + x.rel.at(1))
+          let (du, dv) = x.rel
+          if x.at("no-flip", default: false) { dv = -dv }
+          (prev.at(0) + du, prev.at(1) + dv)
         } else if _cell(x) != none { _cell(x) } else { "unknown" }
       found.push(c)
       prev = c
@@ -102,7 +199,7 @@
   for (key, found) in resolved.pairs() {
     let i = int(key)
     let e = at(i)
-    let words = e.at("label", default: none)
+    let words = _label-body(e.label)
     let named = if words == none or type(_plain(words)) != str { "an edge" } else { "the edge « " + _plain(words) + " »" }
     for (side, c) in (("from", found.first()), ("to", found.last())) {
       if c == "unknown" { continue }
@@ -116,13 +213,13 @@
   }
   for i in range(items.len()) {
     let e = at(i)
-    if e == none or e.at("class", default: none) != "edge" or e.at("label", default: none) == none { continue }
+    if e == none or e.class != "edge" or _label-body(e.label) == none { continue }
     // an end not given (`edge("-|>")` between two nodes): the node before, the node after
     let v = e.vertices.map(_cell)
     let from = if v.len() >= 2 and v.first() != none { v.first() } else { node-cell(i, -1) }
     let to = if v.len() >= 1 and v.last() != none { v.last() } else { node-cell(i, 1) }
     if from == none or to == none { continue }
-    let size = measure(e.label)
+    let size = measure(_label-body(e.label))
     let (dx, dy) = (calc.abs(to.at(0) - from.at(0)), calc.abs(to.at(1) - from.at(1)))
     if dx > 0 and dy > 0 {
       need-x = calc.max(need-x, (size.width + 2 * pad) / dx)
@@ -141,21 +238,22 @@
   // a slanting label in the middle of a gap, one beside a straight arrow on either side of it
   if slant-w > 0pt { need-x = calc.max(need-x, 2 * beside-x + slant-w + 2 * pad) }
   if slant-h > 0pt { need-y = calc.max(need-y, 2 * beside-y + slant-h + 2 * pad) }
-  for i in slanting { items.at(i) = metadata((..at(i), label-angle: auto)) }
+  for i in slanting { items.at(i) = metadata((..at(i), extra: (label-angle: auto))) }
   // every node's text wrapped at `most`, on more lines, still a box (fletcher makes a
   // squarish node a circle); a bracket glued to its word ("Plasmocytes(anticorps)") a place
   // to break
   let wrapped(most) = range(items.len()).map(i => {
-    let v = at(i)
-    if v == none or v.at("class", default: none) != "node" or v.label == none { return items.at(i) }
-    let width = calc.max(most, _longest-word(v.label))
-    if measure(v.label).width <= width { return items.at(i) }
-    let body = v.label
+    let v = _item(items.at(i))  // as changed above (`at` reads them as they were)
+    if v == none { return items.at(i) }
+    if v.class != "node" or v.body == none { return _drawn(v) }
+    let width = calc.max(most, _longest-word(v.body))
+    if measure(v.body).width <= width { return _drawn(v) }
+    let body = v.body
     body = { show regex("\\w\\("): it => it.text.clusters().first() + sym.zws + "("; body }
-    let shape = if v.at("shape", default: auto) == auto { fletcher.shapes.rect } else { v.shape }
-    metadata((..v, label: block(width: width, align(center, body)), shape: shape))
+    let shape = if v.shape == auto { "rect" } else { v.shape }
+    _drawn((..v, body: block(width: width, align(center, body)), shape: shape))
   })
-  let drawn(most) = fletcher.diagram(..wrapped(most), ..args.named(), spacing: (need-x, need-y))
+  let drawn(most) = fletcher.diagram(..wrapped(most), .._diagram-args(args.named()), spacing: (need-x, need-y))
   let fits(most) = measure(drawn(most)).width <= _card-width
   let most = if fits(4.5cm) { 4.5cm } else if not fits(2cm) { 2cm } else {
     let (low, high) = (2cm, 4.5cm)
@@ -214,7 +312,7 @@
     ..placed.nodes.map(((at, name)) => fletcher.node(at, if name == none { [] } else { name })),
     // each label near the branch's end, where branches are farthest apart
     ..placed.edges.map(((from, to, label, side, along)) => fletcher.edge(
-      from, to, "-", label, label-side: side, label-sep: 2pt, label-pos: along,
+      from, to, "-", label, label-side: side == left, label-sep: 2pt, label-pos: along,
     )),
   )
 }

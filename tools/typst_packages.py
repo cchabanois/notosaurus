@@ -31,7 +31,7 @@ PACKAGES = {
     "ctz-euclide": "0.3.0",  # geometry: constructions, marks (tkz-euclide's port)
     "lilaq": "0.6.0",  # graphs of functions
     "cetz-venn": "0.2.0",  # sets
-    "fletcher": "0.5.8",  # diagrams: nodes and arrows
+    "fletcher": "0.6.0",  # diagrams: nodes and arrows
     "ohmage": "26.12.6",  # electric circuits (zap's fork: zap is no longer maintained)
     "alchemist": "0.2.0",  # chemistry: skeletal formulas
     "blockst": "0.4.3",  # Scratch scripts: its blocks drawn from their text
