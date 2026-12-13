@@ -31,6 +31,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Fixed
 
+- 🧩 Scratch scripts: an "if … else" block is drawn without a white gap under its last blocks (blockst 0.4.3).
 - ⚡ Circuits: an LED's, a photodiode's or a rheostat's name no longer drawn under its arrows or its slanted line.
 - A map with the equator and the tropics is readable on a phone at once, no longer drawn again twice.
 - A map whose lesson names its colours ("the Allies in blue") is drawn by the atlas in those colours, no longer roughly by hand.
