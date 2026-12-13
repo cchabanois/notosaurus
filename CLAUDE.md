@@ -78,7 +78,9 @@ another `port` in its config when 8000 is taken. `NOTOSAURUS_LLM=fake` (or the s
   of the preamble, the AI giving only the values: never placed by the AI's eye.
 - A new family: its `<family>.md` and `<family>.typ` (the example after the `EXAMPLE` marker,
   compiled by the tests), its name in `FAMILIES` and `FigureKind`, its kind described in
-  `typst_rules/kinds.md` (what picks it, what doesn't), its packages credited.
+  `typst_rules/kinds.md` (what picks it, what doesn't), its packages credited, its section on the
+  documentation's Figures page in every language with two drawings the AI made (French ones for
+  `fr/`, English ones for the others: `tests/test_docs_figures.py`).
 - Judge a change to a figure family by drawing real descriptions with the real AI, before
   and after, several times each, and looking at every drawing: the `figure-bench` skill
   (`tools/bench_figures.py`).

@@ -1,0 +1,148 @@
+---
+title: "Las figuras"
+description: "Todos los tipos de figuras que la IA dibuja en las tarjetas, con dibujos que ha hecho: geometría, gráficas, conjuntos, diagramas, estadística, tablas, relojes, cuerpos geométricos, líneas de tiempo, mapas, circuitos, mecánica, óptica, líneas de campo, química, secuencias de ADN, árboles filogenéticos y programas de Scratch."
+---
+
+import Figures from '../../../components/Figures.astro';
+
+Cuando una tarjeta necesita una figura (ver [Los tipos de tarjeta](../card-types/#figuras)), la IA
+escribe lo que debe mostrar y luego la dibuja en [Typst](https://typst.app), con las herramientas de
+su tipo. Abajo, cada tipo con dos dibujos hechos por la IA, tal cual, a partir de la descripción
+escrita debajo de cada uno (en inglés: los dibujos de esta página se hicieron a partir de
+descripciones en inglés).
+
+Nada se coloca a ojo: lo que se puede calcular (una curva a partir de su función, las agujas de un
+reloj, las aristas ocultas de un cuerpo, un rayo refractado) se calcula.
+
+## Geometría
+
+Puntos, segmentos, rectas, circunferencias, polígonos y ángulos, con sus marcas (ángulos rectos,
+longitudes iguales), construcciones con sus arcos de compás, una recta numérica, una fracción
+representada en una figura, un mosaico, un transportador sobre un ángulo, sombras y eclipses.
+Dibujada con ctz-euclide.
+
+<Figures lang="en" items={[["geometry-1", "Triangle ABC with a right angle at A, AB = 3 cm and AC = 4 cm; the hypotenuse BC and the right angle marked."], ["geometry-2", "A circle with centre O and radius 3 cm, its diameter CD and a chord AB; the radius OA is drawn."]]} />
+
+## Gráficas de funciones
+
+Una o varias funciones dadas por su fórmula o sus propiedades en unos ejes de coordenadas, puntos
+colocados por sus coordenadas, rectángulos bajo una curva. La curva se calcula a partir de la
+función. Dibujadas con lilaq.
+
+<Figures lang="en" items={[["graph-1", "The graph of f(x) = x² − 2 for x from −3 to 3 in a coordinate frame, its vertex S(0, −2) marked."], ["graph-2", "The lines y = 2x + 1 and y = −x + 4 in a coordinate frame, their intersection point I(1, 3) marked."]]} />
+
+## Conjuntos
+
+Diagramas de Venn de dos o tres conjuntos, grupos unos dentro de otros con sus elementos (ℕ ⊂ ℤ ⊂ ℝ,
+una clasificación), luces o filtros de colores mezclados. Dibujados con cetz-venn.
+
+<Figures lang="en" items={[["sets-1", "Venn diagram of the numbers from 1 to 12: set A of the multiples of 2 and set B of the multiples of 3, their intersection hatched."], ["sets-2", "The nested sets ℕ ⊂ ℤ ⊂ ℚ, with two example numbers in each."]]} />
+
+## Diagramas
+
+Cajas unidas por flechas: un diagrama de flujo, un ciclo, una cadena, una clave dicotómica, un árbol
+de probabilidades, un grafo (vértices y aristas, ponderado u orientado). Dibujados con fletcher.
+
+<Figures lang="en" items={[["diagram-1", "The water cycle: evaporation, condensation, precipitation, runoff, joined by arrows in a loop."], ["diagram-2", "Probability tree: a coin tossed twice; Heads or Tails at each toss, each branch with probability 1/2."]]} />
+
+## Gráficos estadísticos
+
+Diagramas de barras, diagramas de sectores, histogramas, nubes de puntos con su recta de ajuste,
+diagramas de caja, pirámides de población, medidas a lo largo del tiempo unidas por una línea.
+
+<Figures lang="en" items={[["chart-1", "Bar chart of a class's marks: 2 pupils got 8, 5 got 10, 7 got 12, 4 got 14 and 2 got 16."], ["chart-2", "Pie chart of how a class of 24 pupils get to school: 12 walk, 6 by bus, 4 by bike, 2 by car."]]} />
+
+## Tablas
+
+Tablas de valores: una tabla de proporcionalidad con sus flechas, una tabla de conversión de
+unidades, una tabla de doble entrada con sus totales, una tabla de medidas, un cruce de genotipos.
+
+<Figures lang="en" items={[["table-1", "Proportionality table: 1, 2, 3 and 5 kg of apples cost 2, 4, 6 and 10 €, with the arrow \"× 2\" to the price."], ["table-2", "Conversion table of lengths from km to mm, with 1.25 m placed in it."]]} />
+
+## Relojes
+
+La esfera de un reloj que marca una hora, para aprender a leerla. Las agujas se colocan a partir de
+la hora.
+
+<Figures lang="en" items={[["clock-1", "A clock showing a quarter to four."], ["clock-2", "A clock showing ten past ten."]]} />
+
+## Cuerpos geométricos
+
+Cubos, ortoedros, prismas, pirámides, cilindros, conos y esferas en perspectiva, con sus aristas
+ocultas discontinuas; la Tierra como globo, un astro cortado para mostrar sus capas, cristales, unos
+ejes del espacio.
+
+<Figures lang="en" items={[["solid-1", "A cuboid ABCDEFGH, 5 cm long, 3 cm wide and 2 cm high, in oblique perspective, its hidden edges dashed."], ["solid-2", "A right circular cone of radius 2 cm and height 4 cm, its apex S and its axis."]]} />
+
+## Líneas de tiempo
+
+Fechas sobre una línea, o momentos en su orden sin fechas (los tiempos de un verbo, las etapas de un
+día).
+
+<Figures lang="en" items={[["timeline-1", "The tenses of a verb on a timeline: past, present, future, with an example of each (I ate, I eat, I will eat)."], ["timeline-2", "A pupil's day in order: waking up, breakfast, school, lunch, homework, dinner, bedtime."]]} />
+
+## Mapas
+
+Los países, sus ciudades, ríos, relieves y mares; países o regiones coloreados por grupo con una
+leyenda; rutas y flujos entre lugares. Ver [Los mapas de geografía y de
+historia](../card-types/#los-mapas-de-geografía-y-de-historia).
+
+<Figures lang="en" items={[["map-1", "Map of the United Kingdom with London, Birmingham, Manchester, Edinburgh and Cardiff, and the River Thames."], ["map-2", "Map of Europe: France, Germany, Spain and Italy coloured, their capitals placed."]]} />
+
+## Circuitos eléctricos
+
+Circuitos con sus componentes (pilas, lámparas, interruptores, resistencias, LED, aparatos de
+medida, motores, sensores, zumbador, altavoz), en serie o en paralelo, con el sentido de la
+corriente y las tensiones; un conmutador, un transformador, un relé, una instalación doméstica con
+su interruptor automático y sus enchufes. Dibujados con ohmage.
+
+<Figures lang="en" items={[["circuit-1", "Two-way switching: a cell G, a lamp L and two two-way switches K1 and K2 joined by two wires; the lamp is on."], ["circuit-2", "Two lamps L1 and L2 in parallel powered by a cell G, an ammeter A in the main branch; the direction of the current I is shown."]]} />
+
+## Mecánica
+
+Un cuerpo y las fuerzas que actúan sobre él (en el suelo, en un plano inclinado, colgado, en un
+líquido), su velocidad y su aceleración, una cronofotografía, una rampa o una pista y las energías a
+lo largo de ella.
+
+<Figures lang="en" items={[["mechanics-1", "A block on a slope inclined at 30°: its weight P, the reaction R of the slope and the friction force f."], ["mechanics-2", "Chronophotograph of a thrown ball: its positions at equal time intervals along its path, with two velocity vectors."]]} />
+
+## Óptica
+
+Un rayo refractado o reflejado en la separación de dos medios, la imagen de un objeto a través de
+una lente convergente con sus rayos notables, un telescopio astronómico.
+
+<Figures lang="en" items={[["optics-1", "The image A'B' of an object AB through a converging lens with centre O and focal points F and F', the object before F; the three special rays."], ["optics-2", "A ray of light going from air into water, refracted towards the normal; the angles of incidence i and refraction r."]]} />
+
+## Líneas de campo
+
+Las líneas de campo de un imán recto, de dos imanes enfrentados, de una o dos cargas puntuales.
+
+<Figures lang="en" items={[["field-1", "The field lines of a bar magnet, with its north and south poles."], ["field-2", "The electric field lines of two charges +q and −q."]]} />
+
+## Química
+
+Moléculas por su fórmula (desarrollada, semidesarrollada, de esqueleto, un ciclo), sus cargas
+parciales y sus ángulos de enlace, estructuras de Lewis, la tabla periódica. Dibujadas con
+alchemist.
+
+<Figures lang="en" items={[["chemistry-1", "The displayed formula of ethanol, C2H6O."], ["chemistry-2", "The water molecule H2O with its partial charges, δ+ on the hydrogens and δ− on the oxygen."]]} />
+
+## Secuencias de ADN y de proteínas
+
+Secuencias de letras alineadas para compararlas: dos alelos y su mutación, una hebra de ADN y el ARN
+transcrito, una proteína.
+
+<Figures lang="en" items={[["sequence-1", "Two aligned DNA sequences, ATGGCATTCGGA and ATGGCATACGGA, the mutation highlighted."], ["sequence-2", "A DNA strand TACGGATTC and its transcribed messenger RNA AUGCCUAAG, aligned."]]} />
+
+## Árboles filogenéticos
+
+Especies y su parentesco, con las innovaciones que comparten sobre las ramas.
+
+<Figures lang="en" items={[["phylogeny-1", "Phylogenetic tree of the trout, the frog, the lizard and the cat, with the innovations they share: vertebrae, four limbs, amniotic egg, hair."], ["phylogeny-2", "Phylogenetic tree of the human, the chimpanzee, the gorilla and the orangutan."]]} />
+
+## Programas de Scratch
+
+Programas por bloques tal como los muestra Scratch, con sus bloques encajados: bucles, condiciones,
+eventos. Dibujados con blockst.
+
+<Figures lang="en" items={[["scratch-1", "A Scratch script: when the green flag is clicked, repeat 4 times: move 100 steps, turn 90 degrees."], ["scratch-2", "A Scratch script: when the space key is pressed, say \"Hello!\" for 2 seconds."]]} />

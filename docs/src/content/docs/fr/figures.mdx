@@ -1,0 +1,150 @@
+---
+title: "Les figures"
+description: "Toutes les sortes de figures que l'IA dessine sur les cartes, avec des dessins qu'elle a faits : géométrie, courbes, ensembles, schémas, statistiques, tableaux, horloges, solides, frises, cartes, circuits, mécanique, optique, lignes de champ, chimie, séquences d'ADN, arbres phylogénétiques et scripts Scratch."
+---
+
+import Figures from '../../../components/Figures.astro';
+
+Quand une carte a besoin d'une figure (voir [Les types de cartes](../card-types/#figures)), l'IA
+écrit ce qu'elle doit montrer, puis la dessine en [Typst](https://typst.app), avec les outils de
+sa sorte. Ci-dessous, chaque sorte avec deux dessins faits par l'IA, tels quels, à partir de la
+description écrite sous chacun.
+
+Rien n'est placé à l'œil : ce qui peut se calculer (une courbe à partir de sa fonction, les
+aiguilles d'une horloge, les arêtes cachées d'un solide, un rayon réfracté) est calculé.
+
+## Géométrie
+
+Points, segments, droites, cercles, polygones et angles, avec leurs codages (angles droits,
+longueurs égales), des constructions avec leurs arcs de compas, une droite graduée, une fraction
+représentée sur une figure, un pavage, un rapporteur posé sur un angle, les ombres et les éclipses.
+Dessinée avec ctz-euclide.
+
+<Figures lang="fr" items={[["geometry-1", "Triangle ABC rectangle en A, avec AB = 3 cm et AC = 4 cm ; l'hypoténuse [BC] et l'angle droit marqué."], ["geometry-2", "Un cercle de centre O et de rayon 3 cm, son diamètre [CD] et une corde [AB] ; le rayon [OA] est tracé."]]} />
+
+## Courbes de fonctions
+
+Une ou plusieurs fonctions données par leur formule ou leurs propriétés dans un repère, des points
+placés par leurs coordonnées, des rectangles sous une courbe. La courbe est calculée à partir de la
+fonction. Dessinées avec lilaq.
+
+<Figures lang="fr" items={[["graph-1", "La courbe de la fonction f(x) = x² − 2 sur [−3 ; 3] dans un repère, son sommet S(0 ; −2) marqué."], ["graph-2", "Les droites d'équations y = 2x + 1 et y = −x + 4 dans un repère, leur point d'intersection I(1 ; 3) marqué."]]} />
+
+## Ensembles
+
+Diagrammes de Venn de deux ou trois ensembles, groupes emboîtés avec leurs éléments (ℕ ⊂ ℤ ⊂ ℝ, une
+classification), lumières ou filtres colorés mélangés. Dessinés avec cetz-venn.
+
+<Figures lang="fr" items={[["sets-1", "Diagramme de Venn des nombres de 1 à 12 : l'ensemble A des multiples de 2 et l'ensemble B des multiples de 3, leur intersection hachurée."], ["sets-2", "Les ensembles emboîtés ℕ ⊂ ℤ ⊂ ℚ, avec deux exemples de nombres dans chacun."]]} />
+
+## Schémas
+
+Des cases reliées par des flèches : un organigramme, un cycle, une chaîne, une clé de détermination,
+un arbre de probabilités, un graphe (sommets et arêtes, pondéré ou orienté). Dessinés avec fletcher.
+
+<Figures lang="fr" items={[["diagram-1", "Le cycle de l'eau : évaporation, condensation, précipitations, ruissellement, reliés par des flèches en boucle."], ["diagram-2", "Arbre de probabilités : on lance une pièce deux fois ; Pile ou Face à chaque lancer, chaque branche de probabilité 1/2."]]} />
+
+## Graphiques statistiques
+
+Diagrammes en barres, diagrammes circulaires, histogrammes, nuages de points et leur droite
+d'ajustement, boîtes à moustaches, pyramides des âges, mesures au cours du temps reliées par une
+ligne.
+
+<Figures lang="fr" items={[["chart-1", "Diagramme en barres des notes d'une classe : 2 élèves ont 8, 5 ont 10, 7 ont 12, 4 ont 14 et 2 ont 16."], ["chart-2", "Diagramme circulaire des trajets d'une classe de 24 élèves : 12 à pied, 6 en bus, 4 à vélo, 2 en voiture."]]} />
+
+## Tableaux
+
+Tableaux de valeurs : un tableau de proportionnalité et ses flèches, un tableau de conversion
+d'unités, un tableau à double entrée et ses totaux, un tableau de mesures, un échiquier de
+croisement.
+
+<Figures lang="fr" items={[["table-1", "Tableau de proportionnalité : 1, 2, 3 et 5 kg de pommes coûtent 2, 4, 6 et 10 €, avec la flèche « × 2 » du prix."], ["table-2", "Tableau de conversion des longueurs du km au mm, avec 1,25 m placé dedans."]]} />
+
+## Horloges
+
+Le cadran d'une horloge qui indique une heure, pour apprendre à la lire. Les aiguilles sont placées
+à partir de l'heure.
+
+<Figures lang="fr" items={[["clock-1", "Une horloge qui indique 3 h 45."], ["clock-2", "Une horloge qui indique 10 h 10."]]} />
+
+## Solides
+
+Cubes, pavés droits, prismes, pyramides, cylindres, cônes et boules en perspective, leurs arêtes
+cachées en pointillés ; la Terre en globe, un astre coupé pour montrer ses couches, des cristaux, un
+repère de l'espace.
+
+<Figures lang="fr" items={[["solid-1", "Un pavé droit ABCDEFGH de longueur 5 cm, largeur 3 cm et hauteur 2 cm, en perspective cavalière, ses arêtes cachées en pointillés."], ["solid-2", "Un cône de révolution de rayon 2 cm et de hauteur 4 cm, son sommet S et son axe."]]} />
+
+## Frises
+
+Des dates sur une ligne, ou des moments dans leur ordre sans dates (les temps d'un verbe, les étapes
+d'une journée).
+
+<Figures lang="fr" items={[["timeline-1", "Les temps du verbe sur une frise : passé, présent, futur, avec un exemple pour chacun (j'ai mangé, je mange, je mangerai)."], ["timeline-2", "La journée d'un écolier dans l'ordre : réveil, petit-déjeuner, école, déjeuner, devoirs, dîner, coucher."]]} />
+
+## Cartes
+
+Les pays, leurs villes, fleuves, reliefs et mers ; des pays ou des régions colorés par groupe avec
+une légende ; des routes et des flux entre des lieux. Voir [Les cartes de géographie et
+d'histoire](../card-types/#les-cartes-de-géographie-et-dhistoire).
+
+<Figures lang="fr" items={[["map-1", "Carte de la France avec Paris, Lyon, Marseille, Bordeaux et Lille, et les fleuves Seine, Loire, Rhône et Garonne."], ["map-2", "Carte de l'Europe : la France, l'Allemagne, l'Espagne et l'Italie colorées, leurs capitales placées."]]} />
+
+## Circuits électriques
+
+Des circuits avec leurs dipôles (piles, lampes, interrupteurs, résistances, DEL, appareils de
+mesure, moteurs, capteurs, buzzer, haut-parleur), en série ou en dérivation, avec le sens du courant
+et les tensions ; un va-et-vient, un transformateur, un relais, une installation domestique avec son
+disjoncteur et ses prises. Dessinés avec ohmage.
+
+<Figures lang="fr" items={[["circuit-1", "Montage va-et-vient : une pile G, une lampe L et deux interrupteurs va-et-vient K1 et K2 reliés par deux fils ; la lampe est allumée."], ["circuit-2", "Deux lampes L1 et L2 en dérivation alimentées par une pile G, un ampèremètre A dans la branche principale ; le sens du courant I est indiqué."]]} />
+
+## Mécanique
+
+Un corps et les forces qui s'exercent sur lui (au sol, sur un plan incliné, suspendu, dans un
+liquide), sa vitesse et son accélération, une chronophotographie, une rampe ou une piste et les
+énergies le long de celle-ci.
+
+<Figures lang="fr" items={[["mechanics-1", "Un solide posé sur un plan incliné de 30° : son poids P, la réaction R du plan et la force de frottement f."], ["mechanics-2", "Chronophotographie d'une balle lancée : ses positions à intervalles de temps égaux le long de sa trajectoire, avec deux vecteurs vitesse."]]} />
+
+## Optique
+
+Un rayon réfracté ou réfléchi à la séparation de deux milieux, l'image d'un objet par une lentille
+convergente avec ses rayons particuliers, une lunette astronomique.
+
+<Figures lang="fr" items={[["optics-1", "L'image A'B' d'un objet AB par une lentille convergente de centre O et de foyers F et F', l'objet placé avant F ; les trois rayons particuliers."], ["optics-2", "Un rayon lumineux passant de l'air dans l'eau, réfracté en se rapprochant de la normale ; les angles d'incidence i et de réfraction r."]]} />
+
+## Lignes de champ
+
+Les lignes de champ d'un aimant droit, de deux aimants face à face, d'une ou deux charges
+ponctuelles.
+
+<Figures lang="fr" items={[["field-1", "Les lignes de champ d'un aimant droit, avec ses pôles nord et sud."], ["field-2", "Les lignes de champ électrique de deux charges +q et −q."]]} />
+
+## Chimie
+
+Des molécules par leur formule (développée, semi-développée, topologique, un cycle), leurs charges
+partielles et leurs angles de liaison, des schémas de Lewis, le tableau périodique. Dessinées avec
+alchemist.
+
+<Figures lang="fr" items={[["chemistry-1", "La formule développée de l'éthanol C2H6O."], ["chemistry-2", "La molécule d'eau H2O avec ses charges partielles δ+ sur les hydrogènes et δ− sur l'oxygène."]]} />
+
+## Séquences d'ADN et de protéines
+
+Des séquences de lettres alignées pour être comparées : deux allèles et leur mutation, un brin d'ADN
+et l'ARN transcrit, une protéine.
+
+<Figures lang="fr" items={[["sequence-1", "Deux séquences d'ADN alignées, ATGGCATTCGGA et ATGGCATACGGA, la mutation mise en évidence."], ["sequence-2", "Un brin d'ADN TACGGATTC et l'ARN messager transcrit AUGCCUAAG, alignés."]]} />
+
+## Arbres phylogénétiques
+
+Des espèces et leur parenté, avec les innovations qu'elles partagent sur les branches.
+
+<Figures lang="fr" items={[["phylogeny-1", "Arbre phylogénétique de la truite, de la grenouille, du lézard et du chat, avec les innovations qu'ils partagent : vertèbres, quatre membres, œuf amniotique, poils."], ["phylogeny-2", "Arbre phylogénétique de l'humain, du chimpanzé, du gorille et de l'orang-outan."]]} />
+
+## Scripts Scratch
+
+Des programmes en blocs tels que Scratch les montre, leurs blocs emboîtés : boucles, conditions,
+événements. Dessinés avec blockst.
+
+<Figures lang="fr" items={[["scratch-1", "Un script Scratch : quand le drapeau vert est cliqué, répéter 4 fois : avancer de 100, tourner de 90 degrés."], ["scratch-2", "Un script Scratch : quand la touche espace est pressée, dire « Bonjour ! » pendant 2 secondes."]]} />

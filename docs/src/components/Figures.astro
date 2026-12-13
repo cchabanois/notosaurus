@@ -1,0 +1,28 @@
+---
+// Drawings the AI made from a description (docs/src/assets/figures/<lang>/<name>.svg), side by
+// side, each with the description it was given as its caption. The French page shows French
+// drawings; the other languages, English ones.
+import { Image } from 'astro:assets';
+
+interface Props {
+	lang: 'fr' | 'en';
+	items: [name: string, description: string][];
+}
+const { lang, items } = Astro.props;
+const drawings = import.meta.glob<{ default: ImageMetadata }>('../assets/figures/*/*.svg', { eager: true });
+---
+
+<div class="figures not-content">
+	{
+		items.map(([name, description]) => {
+			const drawing = drawings[`../assets/figures/${lang}/${name}.svg`];
+			if (!drawing) throw new Error(`No drawing ${lang}/${name}.svg`);
+			return (
+				<figure>
+					<Image src={drawing.default} alt={description} />
+					<figcaption>{description}</figcaption>
+				</figure>
+			);
+		})
+	}
+</div>
