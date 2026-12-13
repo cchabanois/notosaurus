@@ -747,7 +747,11 @@ class Anki(private val context: Context) : AnkiTarget {
                 }
                 fun note(variant: String, fields: Map<String, String>) = Built(noteTypes[variant], name, common + fields, tags, key)
                 // Only for the cards showing them (lazy): no file into AnkiDroid that no note shows
-                val picture by lazy { media.pictures[card.picture]?.let { if (card.isChoice()) file(it, "image") else deciding(it, "image", key) }.orEmpty() }
+                // with its credit under it when its licence asks for one (Pictures.credit)
+                val picture by lazy {
+                    val shown = media.pictures[card.picture]?.let { if (card.isChoice()) file(it, "image") else deciding(it, "image", key) }.orEmpty()
+                    if (shown.isEmpty()) "" else shown + Pictures.credit(card.pictureSource)
+                }
                 // Any card's picture (not a card of its own): on its question, or with its answer
                 val pictures = mapOf(
                     "Picture" to (if (card.pictureOnBack) "" else picture), "BackPicture" to (if (card.pictureOnBack) picture else ""),

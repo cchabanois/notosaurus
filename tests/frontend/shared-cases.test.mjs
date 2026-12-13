@@ -78,3 +78,19 @@ test("the decks offered for a lesson's deck, as children.decks_for_ai", async ()
     assert.deepEqual(offered, c.out, c.child || "none");
   }
 });
+
+test("the credit under a free picture, as picture_credit.credit_html", async () => {
+  // The page shows the parts the card's credit is made of: none when the card's has none
+  const page = await loadScripts("app.js");
+  for (const c of cases.picture_credit) {
+    const credit = page.run(`pictureCredit(${JSON.stringify({ picture_source: c.source })})`);
+    assert.equal(credit === null, c.out === "", c.name);
+    if (credit) {
+      for (const part of [credit.author, credit.licence, credit.site]) {
+        const shown = part.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+        assert.ok(c.out.includes(shown), `${c.name}: ${part}`);
+      }
+      assert.equal(Boolean(credit.licenceUrl), c.out.includes(`">${credit.licence}</a>`), c.name);
+    }
+  }
+});

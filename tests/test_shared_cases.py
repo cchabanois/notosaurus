@@ -13,7 +13,8 @@ from app.exams import common_deck, tag_text
 from notosaurus_core import correction
 from notosaurus_core.cards import kept_ids, same_text, text_key
 from notosaurus_core.correction import fix_photos, revise_photos
-from notosaurus_core.models import Card
+from notosaurus_core.models import Card, PictureSource
+from notosaurus_core.picture_credit import credit_html
 from notosaurus_core.pictures import drawing_calls, needs_picture
 from notosaurus_core.tts import filename, speakable, spoken, spoken_sides
 
@@ -335,3 +336,10 @@ def test_the_voice_for_a_language(case):
     from notosaurus_core.tts import pick_voice
 
     assert pick_voice(case["language"], CASES["voice_lists"][case["voices"]], case["chosen"]) == case["out"]
+
+
+@pytest.mark.parametrize("case", CASES["picture_credit"], ids=lambda c: c["name"])
+def test_the_credit_under_a_free_picture(case):
+    """A picture whose licence asks for a credit (CC BY, CC BY-SA) credited under it, its author
+    and its licence named: the phone's Pictures.credit the same in AnkiDroid's notes."""
+    assert credit_html(PictureSource(**case["source"])) == case["out"]

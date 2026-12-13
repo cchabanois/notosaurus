@@ -32,6 +32,8 @@ data class Card(
     val figure: String = "",
     val picture: String = "", // its picture's file, in the lesson's images/
     @SerialName("picture_on_back") val pictureOnBack: Boolean = false,
+    // Where its picture comes from (the page's picture_source): what its credit says (Pictures.credit)
+    @SerialName("picture_source") val pictureSource: PictureOrigin? = null,
     // Where it is read aloud: "back", "front", "both", "none"; "" as before its choice (Speech.soundSides)
     val sound: String = "",
     val id: String = "", // the lesson's id for it
@@ -39,6 +41,17 @@ data class Card(
     val explanation: String = "", // the helps on the back
     val mnemonic: String = "",
     val voice: String = "", // its sound's voice, when not the lesson's (Speech.cardVoice)
+)
+
+/** A card's picture_source, what its credit needs: a free picture's source, licence, author
+ * and pages (the rest of it, the page's own). */
+@Serializable
+data class PictureOrigin(
+    val source: String = "",
+    val licence: String = "",
+    val author: String = "",
+    @SerialName("licence_url") val licenceUrl: String = "",
+    val page: String = "",
 )
 
 @Serializable

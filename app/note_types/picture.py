@@ -3,15 +3,16 @@
 import html
 from pathlib import Path
 
-from .common import SOURCE_FIELD, field_html
+from notosaurus_core.picture_credit import SOURCE_NAMES, credit_html
 
-SOURCE_NAMES = {"commons": "Wikimedia Commons", "openverse": "Openverse", "pixabay": "Pixabay"}
+from .common import SOURCE_FIELD, field_html
 
 
 def picture_fields(card, picture: Path, card_id: str) -> dict[str, str]:
     """A card's picture, on its question ("Picture") or with its answer ("BackPicture":
-    picture_on_back), where it comes from, its id (its note's key then: key_of)."""
-    shown = f'<img src="{picture.name}">'
+    picture_on_back) with its credit when its licence asks for one (picture_credit), where it
+    comes from, its id (its note's key then: key_of)."""
+    shown = f'<img src="{picture.name}">' + credit_html(card.picture_source)
     on_back = card.picture_on_back
     return {
         "Picture": "" if on_back else shown,
@@ -37,7 +38,8 @@ def source(card) -> str:
         return "Own photo"
     if origin.source == "lesson":
         return "Drawing from the lesson's pages"
-    parts = [field_html(p) for p in (SOURCE_NAMES.get(origin.source, origin.source), origin.licence, origin.title) if p]
+    site, licence = SOURCE_NAMES.get(origin.source, origin.source), origin.licence
+    parts = [field_html(p) for p in (site, licence, origin.author and f"by {origin.author}", origin.title) if p]
     if origin.page:
         page = html.escape(origin.page, quote=True)
         parts.append(f'<a href="{page}">{page}</a>')

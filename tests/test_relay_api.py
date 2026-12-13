@@ -52,7 +52,8 @@ def parameters(function, *but: str) -> set[str]:
         (api.TranscribeRequest, llm.transcribe, ("audio",)),  # the multipart's "audio"
         (api.RephraseRequest, llm.rephrase, ()),
         (api.PlanPictureRequest, llm.plan_picture, ()),
-        (api.CardPictureRequest, pictures.card_picture, ("pixabay_key", "step")),  # the relay's own; told as it goes
+        # the relay's own; told as it goes; `credit` by the app's version (X-Notosaurus-Version), not asked
+        (api.CardPictureRequest, pictures.card_picture, ("pixabay_key", "step", "credit")),
     ],
 )
 def test_each_request_is_its_core_function(request_model, function, not_sent):

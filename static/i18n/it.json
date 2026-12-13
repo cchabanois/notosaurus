@@ -453,6 +453,7 @@
       "found": "Immagini libere ({sources}): tocca quella giusta.",
       "none": "Nessuna immagine libera trovata: prova altre parole.",
       "sourceFound": "Fonte: {source} · {licence}",
+      "sourceFoundBy": "Fonte: {source} · {licence} · di {author}",
       "sourceDrawn": "Disegnata dall'IA",
       "sourceDrawnBy": "Disegnata dall'IA ({model})",
       "sourcePhoto": "La tua foto",

@@ -453,6 +453,7 @@
       "found": "Free pictures ({sources}): tap the one that fits.",
       "none": "No free picture found: try other words.",
       "sourceFound": "Source: {source} · {licence}",
+      "sourceFoundBy": "Source: {source} · {licence} · by {author}",
       "sourceDrawn": "Drawn by the AI",
       "sourceDrawnBy": "Drawn by the AI ({model})",
       "sourcePhoto": "Your photo",

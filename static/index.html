@@ -749,7 +749,8 @@
                   <div class="found-grid" x-show="card._found.length">
                     <template x-for="(f, i) in card._found" :key="f.source + f.id">
                       <button type="button" class="found-pick" @click="chooseFound(card, f)" :disabled="Boolean(card._drawing)"
-                              :title="f.title + ' · ' + f.licence" :aria-label="f.title + ' · ' + f.licence">
+                              :title="[f.title, f.licence, f.author].filter(Boolean).join(' · ')"
+                              :aria-label="[f.title, f.licence, f.author].filter(Boolean).join(' · ')">
                         <img :src="f.preview" alt="">
                         <span class="found-best" x-show="i === 0 && !card._searching && card._found.length > 1" aria-hidden="true">⭐</span>
                       </button>
@@ -1640,6 +1641,16 @@
 <template id="card-picture-block">
   <img x-show="card.picture && !card._drawing" :src="card.picture && pictureUrl(card)" :alt="card.figure || card.picture_prompt"
        @click="openPicture(card)">
+  <!-- Its author, licence and source, when its licence asks for a credit: as on the card in Anki -->
+  <template x-if="card.picture && !card._drawing && pictureCredit(card)">
+    <p class="picture-credit">
+      <span x-text="pictureCredit(card)?.author"></span> ·
+      <template x-if="pictureCredit(card)?.licenceUrl"><a :href="pictureCredit(card)?.licenceUrl" target="_blank" rel="noopener" x-text="pictureCredit(card)?.licence"></a></template>
+      <template x-if="!pictureCredit(card)?.licenceUrl"><span x-text="pictureCredit(card)?.licence"></span></template> ·
+      <template x-if="pictureCredit(card)?.page"><a :href="pictureCredit(card)?.page" target="_blank" rel="noopener" x-text="pictureCredit(card)?.site"></a></template>
+      <template x-if="!pictureCredit(card)?.page"><span x-text="pictureCredit(card)?.site"></span></template>
+    </p>
+  </template>
   <!-- A picture checked only when asked, under it: the AI looks at a figure against its
        description, any other picture against its card.
        Said in words (a lone 🔍 reads as a zoom, and a finger never shows a tooltip) -->

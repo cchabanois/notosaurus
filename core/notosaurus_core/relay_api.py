@@ -21,7 +21,9 @@ takes but the AI configuration (the relay's own), and keeps nothing.
   type: multipart/form-data, a "request" part (TranscribeRequest) and an "audio" part
   (AUDIO_TYPES, at most MAX_AUDIO_BYTES).
 - /v1/pictures/search finds free pictures of a subject to choose from (stock.search: public
-  domain, CC0, Pixabay), their previews as data; /v1/pictures/found gives the one chosen,
+  domain, CC0, Pixabay; CC BY and CC BY-SA, their author with them, only for an app whose
+  version credits them under the picture: stock's `credit`, a released app's never), their
+  previews as data; /v1/pictures/found gives the one chosen,
   card size (JPEG), looked up again by its source and id. Both free: no AI, unless the
   search is asked `sort`ed (the AI keeps the pictures that show the subject: 1 credit);
   asked so with "Accept: application/x-ndjson", each source's pictures come as it

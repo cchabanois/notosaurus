@@ -72,6 +72,12 @@ class SharedCasesTest {
     }
 
     @Test
+    fun theCreditUnderAFreePicture() = cases("picture_credit").forEach { c ->
+        val origin = json.decodeFromJsonElement(PictureOrigin.serializer(), c["source"]!!)
+        assertEquals(c.string("name"), c.string("out"), Pictures.credit(origin))
+    }
+
+    @Test
     fun aCardWhosePictureIsToBeMade() = cases("needs_picture").forEach { c ->
         val card = buildJsonObject { listOf("front", "back", "picture_prompt", "figure", "picture").forEach { put(it, c.string(it)) } }
         assertEquals(c.string("name"), c["out"]!!.jsonPrimitive.boolean, Pictures.needsPicture(card))
