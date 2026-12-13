@@ -3503,6 +3503,33 @@
         ],
         "title": "ExtractResponse"
       },
+      "FigureNote": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "const": "left_out",
+            "title": "Code"
+          },
+          "kind": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Kind",
+            "default": ""
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Name",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "FigureNote",
+        "description": "What a figure couldn't draw as asked, told to the user under it (in their language, by\nits code: static/i18n's app.pictures.note.<code>): \"left_out\", a place the atlas doesn't\nhave, left out of a map rather than the map drawn by hand; its kind (\"city\", \"color\"…) and\nits name as the figure gave it."
+      },
       "FigureRequest": {
         "properties": {
           "description": {
@@ -4098,6 +4125,15 @@
             },
             "type": "array",
             "title": "Sources",
+            "default": []
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/FigureNote"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Notes",
             "default": []
           }
         },

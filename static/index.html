@@ -701,6 +701,8 @@
               <p class="hint" x-show="card._drawing" x-text="$t('app.pictures.drawing')"></p>
               <!-- Where the picture comes from (a free one: its page, to check it) -->
               <p class="picture-source" x-show="card.picture && figureCredits(card).length" data-include="figure-credits-block"></p>
+              <!-- What the figure couldn't draw as asked (a place the atlas doesn't have), told -->
+              <p class="hint" x-show="card.picture && figureNotes(card)" x-text="figureNotes(card)"></p>
               <p class="picture-source" x-show="card.picture && pictureSourceText(card) && !figureCredits(card).length">
                 <span x-text="pictureSourceText(card)"></span>
                 <a x-show="pictureSourcePage(card)" :href="pictureSourcePage(card)" target="_blank" rel="noopener"

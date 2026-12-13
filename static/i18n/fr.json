@@ -495,6 +495,8 @@
       "redraw": "📐 Redessiner",
       "redrawCareful": "📐 Redessiner avec soin",
       "keep": "Garder",
+      "notePlaces": "⚠️ Pas dans l'atlas, laissé de côté sur la carte : {names}.",
+      "noteColor": "⚠️ Couleur indisponible ({names}) : une autre à la place.",
       "madeWith": "📐 Dessinée par {model} avec ",
       "carefully": "avec soin",
       "sourceLesson": "📖 Dessin de la leçon"

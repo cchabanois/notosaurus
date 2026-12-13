@@ -495,6 +495,8 @@
       "redraw": "📐 Neu zeichnen",
       "redrawCareful": "📐 Sorgfältig neu zeichnen",
       "keep": "Behalten",
+      "notePlaces": "⚠️ Nicht im Atlas, auf der Karte weggelassen: {names}.",
+      "noteColor": "⚠️ Farbe nicht verfügbar ({names}): eine andere stattdessen.",
       "madeWith": "📐 Gezeichnet von {model} mit ",
       "carefully": "sorgfältig",
       "sourceLesson": "📖 Zeichnung aus der Lektion"

@@ -651,8 +651,9 @@ def figures_clean(svg: str) -> str:
 SEPARATOR = '#let decimal-separator = "."'
 
 
-def source(family: str, body: str) -> str:
-    """The Typst document of a figure of `family`: its preamble, then what the AI wrote."""
+def source(family: str, body: str, lenient: str = "") -> str:
+    """The Typst document of a figure of `family`: its preamble, then what the AI wrote (after
+    `lenient`, the Typst making its package lenient: LENIENT)."""
     # "<" and ">" written as HTML's entities (an arrow "-|&gt;"): Typst has none of them
     body = typst_source.PACKAGE_IMPORT.sub("", body).replace("&gt;", ">").replace("&lt;", "<")
     if family == "diagram":
@@ -673,7 +674,7 @@ def source(family: str, body: str) -> str:
     # checked again as it is compiled: a rewrite may turn what was no code into code (a quote
     # unescaped in a formula ends a string there, what followed it read as code)
     _refuse_forbidden(body)
-    return FONT + preamble + SHADOWED + body.strip() + "\n"
+    return FONT + preamble + SHADOWED + lenient + body.strip() + "\n"
 
 
 def _refuse_forbidden(body: str) -> None:
@@ -858,32 +859,55 @@ def _without_if_arrows(svg: str) -> str:
     return _SVG_IMAGE.sub(inner, svg)
 
 
-def compiled(document: str) -> str:
+def compiled(document: str, label: str = "", queried: list | None = None) -> str:
     """A Typst document's SVG, compiled apart (COMPILER); Unusable when Typst refuses it (its
-    message) or takes too long."""
+    message) or takes too long. With a `label`, the values of its metadata of that label added
+    to `queried`."""
     with tempfile.TemporaryDirectory(prefix="notosaurus-figure-") as folder:
         path = Path(folder) / "figure.typ"
         path.write_text(document, encoding="utf-8")
+        command = [sys.executable, "-P", str(COMPILER), str(MEMORY), str(path), folder, str(packages()), str(FONTS)]
         try:
             done = subprocess.run(
-                [sys.executable, "-P", str(COMPILER), str(MEMORY), str(path), folder, str(packages()), str(FONTS)],
+                command + ([label] if label else []),
                 capture_output=True,
                 timeout=COMPILE_S,
                 env=compile_env(),
             )
         except subprocess.TimeoutExpired as e:
             raise Unusable("It took too long to compile (a loop?): draw it more simply.") from e
+        found = Path(folder) / "queried.json"
+        if label and queried is not None and done.returncode == 0 and found.is_file():
+            queried.extend(json.loads(found.read_text(encoding="utf-8")))
     if done.returncode != 0 or not done.stdout:
         said = done.stderr.decode("utf-8", "replace").strip()
         raise Unusable(said[:800].replace(str(path), "figure.typ") or "It didn't compile.")
     return done.stdout.decode("utf-8")
 
 
-def compile_svg(family: str, body: str) -> str:
+# A family whose package can draw leniently, what it would refuse for a name or a small option
+# left out rather than the figure stopped (notosaurus-atlas's map(lenient: true)): the Typst
+# that makes it so, put before what the AI wrote, and the label of the metadata listing what
+# was left out ((kind, name, said) each)
+LENIENT = {"map": ("#let map = map.with(lenient: true)\n", "<notosaurus-atlas-left-out>")}
+# What a figure drawn leniently left out, (kind, name) each, kept here when the caller asks
+left_out: contextvars.ContextVar[list[tuple[str, str]] | None] = contextvars.ContextVar("left_out", default=None)
+
+
+def compile_svg(family: str, body: str, lenient: bool = False) -> str:
     """The figure's SVG, its colours as drawn; Unusable when Typst refuses it (its message),
     takes too long or draws nothing (an empty answer: a blank page on the card, never redrawn);
-    TooSmall when its text can't be read on a card (too_small)."""
-    svg = compiled(source(family, body))
+    TooSmall when its text can't be read on a card (too_small). `lenient`, for a family of
+    LENIENT: what its package would refuse for a name or a small option left out, kept in
+    left_out."""
+    if lenient:
+        line, label = LENIENT[family]
+        queried: list = []
+        svg = compiled(source(family, body, lenient=line), label, queried)
+        if (kept := left_out.get()) is not None:
+            kept.extend((str(x.get("kind", "")), str(x.get("name", ""))) for v in queried for x in (v or ()))
+    else:
+        svg = compiled(source(family, body))
     if _blank(svg):
         raise Unusable("It draws nothing: the page is blank.")
     if family == "scratch" and (unknown := _unknown_blocks(svg)):

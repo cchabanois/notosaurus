@@ -495,6 +495,8 @@
       "redraw": "📐 Redesenhar",
       "redrawCareful": "📐 Redesenhar com cuidado",
       "keep": "Manter",
+      "notePlaces": "⚠️ Não está no atlas, omitido do mapa: {names}.",
+      "noteColor": "⚠️ Cor indisponível ({names}): foi usada outra.",
       "madeWith": "📐 Desenhada por {model} com ",
       "carefully": "com cuidado",
       "sourceLesson": "📖 Desenho da lição"
