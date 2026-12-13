@@ -1,5 +1,5 @@
 #set page(width: auto, height: auto, margin: 6pt)
-#import "@preview/cetz:0.5.2"
+#import "@preview/cetz:0.5.3"
 #import "common.typ": *
 // Polyhedra in cavalier perspective (the receding edges at 45°, halved): each vertex
 // projected, each edge hidden when both faces along it turn their back to the viewer

@@ -1,4 +1,5 @@
 #set page(width: auto, height: auto, margin: 6pt)
+// The cetz cetz-venn draws with (0.5.2): its drawing and the canvas of one version
 #import "@preview/cetz:0.5.2"
 #import "@preview/cetz-venn:0.2.0"
 #import "common.typ": *

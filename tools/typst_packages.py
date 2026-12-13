@@ -27,7 +27,7 @@ TARGET = ROOT / "core" / "notosaurus_core" / "typst"
 # The figures' families (figures_typst.FAMILIES), each package's version fixed; what they
 # import themselves (another cetz, oxifmt, lilaq's) is found in their files and added
 PACKAGES = {
-    "cetz": "0.5.2",  # the drawing every family but lilaq's builds on (the one most of them import)
+    "cetz": "0.5.3",  # the drawing every family but lilaq's builds on (the one most of them import)
     "ctz-euclide": "0.3.0",  # geometry: constructions, marks (tkz-euclide's port)
     "lilaq": "0.6.0",  # graphs of functions
     "cetz-venn": "0.2.0",  # sets

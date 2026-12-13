@@ -1,5 +1,5 @@
 #set page(width: auto, height: auto, margin: 6pt)
-#import "@preview/cetz:0.5.2"
+#import "@preview/cetz:0.5.3"
 #import "common.typ": *
 // Light's rays, computed, never placed by eye: refraction and reflection at a surface
 // (Snell-Descartes: n1 sin i1 = n2 sin i2, the refracted ray at that angle; beyond the

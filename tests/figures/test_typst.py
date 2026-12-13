@@ -2,6 +2,7 @@
 offline and cut when too long, the families' rules and preambles, the kinds, the credits."""
 
 import re
+import tarfile
 
 import pytest
 
@@ -303,13 +304,13 @@ def test_credited_with_what_its_typst_uses():
     assert figures_typst.made_with("geometry", TRIANGLE)[1:] == ["ctz-euclide 0.3.0"]
     assert figures_typst.made_with("graph", "#lq.diagram(lq.plot((0, 1), (0, 1)))")[1:] == ["lilaq 0.6.0"]
     timeline = "#timeline(start: 1914, end: 1918, events: ((1916, [Verdun]),))"  # our function: what it uses
-    assert figures_typst.made_with("timeline", timeline)[1:] == ["cetz 0.5.2"]
+    assert figures_typst.made_with("timeline", timeline)[1:] == ["cetz 0.5.3"]
     # the icons, imported by every family: credited only to a figure that draws one
     iconic = '#timeline(start: 1914, end: 1918, events: ((1916, "Verdun", "battle"),))'
-    assert figures_typst.made_with("timeline", iconic)[1:] == ["cetz 0.5.2", "notosaurus-icons 0.3.1"]
+    assert figures_typst.made_with("timeline", iconic)[1:] == ["cetz 0.5.3", "notosaurus-icons 0.3.1"]
     assert "notosaurus-icons 0.3.1" in figures_typst.made_with("diagram", '#scheme(boxes: (a: [#icon("farm") Ferme]))')
-    assert figures_typst.made_with("clock", "#clock(10, 25)")[1:] == ["cetz 0.5.2"]
-    assert figures_typst.made_with("solid", "#cuboid(3, 3, 3)")[1:] == ["cetz 0.5.2"]
+    assert figures_typst.made_with("clock", "#clock(10, 25)")[1:] == ["cetz 0.5.3"]
+    assert figures_typst.made_with("solid", "#cuboid(3, 3, 3)")[1:] == ["cetz 0.5.3"]
     assert figures_typst.made_with("other", balls) == []
 
 
@@ -481,3 +482,21 @@ def test_the_compiler_never_given_the_servers_secrets(monkeypatch):
     (env,) = given
     assert "NOTOSAURUS_TEST_SECRET" not in env and "GEMINI_API_KEY" not in env
     assert env["MALLOC_ARENA_MAX"] == "2" and set(env) <= {*figures_typst.COMPILE_ENV_KEPT, "MALLOC_ARENA_MAX"}
+
+
+@pytest.mark.parametrize(("family", "library"), [("geometry", "ctz-euclide"), ("sets", "cetz-venn")])
+def test_a_librarys_drawing_in_a_canvas_of_its_own_cetz(family, library):
+    """A family whose library draws inside the preamble's `cetz.canvas` (ctz-euclide's
+    constructions, cetz-venn's sets) imports the cetz that library imports: one version's
+    drawing never run by another's canvas, whatever version the other families use."""
+    preamble = figures_typst.FAMILIES[family].preamble
+    version = re.search(rf'@preview/{library}:([\d.]+)"', preamble)
+    cetz = re.findall(r'@preview/cetz:([\d.]+)"', preamble)
+    assert version and cetz
+    with tarfile.open(figures_typst.ARCHIVES / f"{library}-{version[1]}.tar.gz", mode="r:gz") as tar:
+        text = "".join(
+            tar.extractfile(m).read().decode("utf-8", "replace")  # type: ignore[union-attr]
+            for m in tar.getmembers()
+            if m.isfile() and m.name.endswith(".typ")
+        )
+    assert set(cetz) == set(re.findall(r"@preview/cetz:([\d.]+)", text))

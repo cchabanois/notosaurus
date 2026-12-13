@@ -1,6 +1,6 @@
 #set page(width: auto, height: auto, margin: 6pt)
 #import "@preview/fletcher:0.5.8" as fletcher: diagram, edge
-#import "@preview/cetz:0.5.2"
+#import "@preview/cetz:0.5.3"
 #import "common.typ": *
 // A node's text wider than its column may be goes on to the next line by itself (diagram
 // sets that width): a newline typed in it is only a space, and a long text on one line makes
