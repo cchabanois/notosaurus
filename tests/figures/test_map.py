@@ -290,8 +290,8 @@ def test_a_paths_data_written_short():
 
 
 def test_a_map_written_short_draws_the_same():
-    """A map's outlines written short (most of its weight): a quarter lighter or more, drawn the
-    same to the pixel as the same numbers written long."""
+    """A map's outlines written short (most of its weight), its paths drawn alike made one: a
+    quarter lighter or more, drawn the same to the pixel as the same numbers written long."""
     import io
     import re
 
@@ -310,3 +310,23 @@ def test_a_map_written_short_draws_the_same():
     long_paths = sum(map(len, re.findall(r' d="([^"]*)"', long)))
     short_paths = sum(map(len, re.findall(r' d="([^"]*)"', short)))
     assert short_paths < 0.8 * long_paths
+    assert short.count("<path") < 0.8 * long.count("<path")  # (paths drawn alike made one)
+
+
+def test_paths_drawn_alike_made_one_when_apart():
+    """Paths one after another with the same attributes made one, each a subpath, in their
+    order; never two that overlap (made one, their overlap would be painted once, or not at all
+    by the fill rule), nor paths drawn otherwise, nor one with an id or a marker."""
+    merged = figures_typst._merged_paths
+    a = '<path fill="red" d="M0 0m1 1 2 0 0 2Z"/>'
+    b = '<path fill="red" d="M0 0m10 10 2 0 0 2Z"/>'
+    assert merged(f"<g>{a}\n{b}</g>") == '<g><path fill="red" d="M0 0m1 1 2 0 0 2ZM0 0m10 10 2 0 0 2Z"/></g>'
+    overlapping = '<path fill="red" d="M0 0m2 2 2 0 0 2Z"/>'
+    assert merged(a + overlapping) == a + overlapping
+    blue = b.replace("red", "blue")
+    assert merged(a + blue) == a + blue
+    with_id = b.replace("<path", '<path id="x"')
+    assert merged(a + with_id + b) == a + with_id + b
+    stroked = '<path fill="none" stroke="#000" stroke-width="3" d="M0 0m1 1 1 0"/>'
+    near = '<path fill="none" stroke="#000" stroke-width="3" d="M0 0m4 1 1 0"/>'  # within its stroke
+    assert merged(stroked + near) == stroked + near
