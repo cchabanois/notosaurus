@@ -276,3 +276,57 @@ def test_the_rule_teaches_the_atlas_towns():
     assert "Natural Earth's populated places" in rule
     body = '#map(countries: "France", cities: ("Paris", "Calais", "Agen"))'
     assert figures_typst.compile_svg("map", body).startswith("<svg")
+
+
+def test_a_paths_data_written_short():
+    """A path's numbers to the tenth, written as SVG reads them, shortest: a command's letter not
+    repeated (after a moveto, its pairs are linetos), no leading zero, no space before a minus
+    nor between a decimal and a "." that starts the next number."""
+    short = figures_typst._short_path
+    assert short("M 0 0m 229.5 0.3l -0.8 0.4l 0.8 1.3l -0.7 1.2Z ") == "M0 0m229.5.3-.8.4.8 1.3-.7 1.2Z"
+    assert short("M 115.1 136.5l -1.1 0.5c 0 0 -0.5 1.5 -0.5 1.5Z") == "M115.1 136.5l-1.1.5c0 0-.5 1.5-.5 1.5Z"
+    assert short("M 1 2 L 3.04 -0.04 M 5 6 L 2.0 7") == "M1 2 3 0M5 6 2 7"  # a new subpath's M kept
+    assert short("M 0 0 A 5 5 0 0 1 10.04 0") == "M 0 0 A 5 5 0 0 1 10.0 0"  # an arc: only rounded
+
+
+def test_a_map_written_short_draws_the_same():
+    """A map's outlines written short (most of its weight), its paths drawn alike made one: a
+    quarter lighter or more, drawn the same to the pixel as the same numbers written long."""
+    import io
+    import re
+
+    from PIL import Image, ImageChops
+
+    body = '#map(countries: ("France",), regions: ("Bretagne", "Normandie"))'
+    typst = figures_typst.compiled(figures_typst.source("map", body))  # as Typst writes it
+    short = figures_typst.compile_svg("map", body)
+    # (the same map's paths only rounded: the long way)
+    rounded = re.sub(
+        r'(?<= d=")[^"]*', lambda m: re.sub(r"-?\d+\.\d{2,}", lambda n: f"{float(n.group()):.1f}", m.group()), typst
+    )
+    long = figures_typst._compact_text(rounded)
+    shown = [Image.open(io.BytesIO(figures.to_png(figures.clean(svg)) or b"")).convert("RGB") for svg in (short, long)]
+    assert ImageChops.difference(*shown).getbbox() is None
+    long_paths = sum(map(len, re.findall(r' d="([^"]*)"', long)))
+    short_paths = sum(map(len, re.findall(r' d="([^"]*)"', short)))
+    assert short_paths < 0.8 * long_paths
+    assert short.count("<path") < 0.8 * long.count("<path")  # (paths drawn alike made one)
+
+
+def test_paths_drawn_alike_made_one_when_apart():
+    """Paths one after another with the same attributes made one, each a subpath, in their
+    order; never two that overlap (made one, their overlap would be painted once, or not at all
+    by the fill rule), nor paths drawn otherwise, nor one with an id or a marker."""
+    merged = figures_typst._merged_paths
+    a = '<path fill="red" d="M0 0m1 1 2 0 0 2Z"/>'
+    b = '<path fill="red" d="M0 0m10 10 2 0 0 2Z"/>'
+    assert merged(f"<g>{a}\n{b}</g>") == '<g><path fill="red" d="M0 0m1 1 2 0 0 2ZM0 0m10 10 2 0 0 2Z"/></g>'
+    overlapping = '<path fill="red" d="M0 0m2 2 2 0 0 2Z"/>'
+    assert merged(a + overlapping) == a + overlapping
+    blue = b.replace("red", "blue")
+    assert merged(a + blue) == a + blue
+    with_id = b.replace("<path", '<path id="x"')
+    assert merged(a + with_id + b) == a + with_id + b
+    stroked = '<path fill="none" stroke="#000" stroke-width="3" d="M0 0m1 1 1 0"/>'
+    near = '<path fill="none" stroke="#000" stroke-width="3" d="M0 0m4 1 1 0"/>'  # within its stroke
+    assert merged(stroked + near) == stroked + near

@@ -943,7 +943,7 @@ def _finished(family: str, svg: str, strict: bool = True) -> str:
         svg = _icons_grown(svg, min(MIN_ICON_PX / min(icons), MAX_ICON_GROWTH))
     # A map's outlines: thousands of points, each written to the billionth of a point by
     # Typst: kept to the tenth (nothing seen changes), the figure several times lighter
-    return _compact_text(_rounded_paths(svg) if family == "map" else svg)
+    return _compact_text(_merged_paths(_rounded_paths(svg)) if family == "map" else svg)
 
 
 # What draws something in Typst's SVG: its page's background is one path, the first
@@ -1003,10 +1003,186 @@ def _compact_text(svg: str) -> str:
     return _GLYPHS.sub(group, svg)
 
 
+# A path's data as SVG reads it: a command's letter or a number
+_PATH_TOKEN = re.compile(r"[MmLlHhVvCcSsQqTtAaZz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
+
+
 def _rounded_paths(svg: str) -> str:
-    """Each path's numbers (its d) to one decimal."""
+    """Each path's numbers (its d) to one decimal, written as short as SVG reads them, the same
+    drawn: a command's letter not repeated (the one before goes on), a number without its
+    leading zero (.8, -.4), no space before a minus nor between a decimal and a "." (1.5.3 is
+    1.5 then .3). A map's outlines are most of it: a segment "l -0.8 0.4" becomes "-.8.4"."""
 
     def one(m: re.Match) -> str:
-        return m.group(1) + _NUMBER.sub(lambda n: f"{float(n.group()):.1f}", m.group(2)) + m.group(3)
+        return m.group(1) + _short_path(m.group(2)) + m.group(3)
 
     return re.sub(r'( d=")([^"]*)(")', one, svg)
+
+
+# A path element as Typst writes it, alone between two others: its attributes, its data
+_PATH = re.compile(r'<path\b([^>]*?)\sd="([^"]*)"([^>]*)/>')
+# What makes a path more than its shape: never merged (a marker drawn at each end, an id referred to)
+_UNMERGED = re.compile(r"\b(marker-start|marker-mid|marker-end|id)=")
+
+
+def _merged_paths(svg: str) -> str:
+    """Paths one after another drawn alike (the same attributes but their data) made one path,
+    each a subpath of it, drawn the same: a map's thousand pieces of land or of a tint in a
+    few. Only those apart (their boxes, their strokes' width round them, never meeting): two
+    shapes that overlap would, made one, paint their overlap once (a see-through tint) or not
+    at all (the fill rule). A map's paths several times fewer, a third of its weight or more."""
+
+    def merged(run: list[re.Match]) -> list[str]:
+        out: list[str] = []
+        group: list[re.Match] = []
+        boxes: list[tuple[float, float, float, float]] = []
+        for m in run:
+            box = _path_box(m.group(2), _stroke_width(m.group(1) + m.group(3)))
+            if group and box is not None and all(not _meet(box, b) for b in boxes):
+                group.append(m)
+                boxes.append(box)
+                continue
+            if group:
+                out.append(_joined(group))
+            group, boxes = [m], [box] if box is not None else []
+            if box is None:  # (a shape not read: alone)
+                out.append(_joined(group))
+                group = []
+        if group:
+            out.append(_joined(group))
+        return out
+
+    pieces: list[str] = []
+    run: list[re.Match] = []
+    at = 0
+    for m in _PATH.finditer(svg):
+        between = svg[at : m.start()]
+        at = m.end()
+        if _UNMERGED.search(m.group(1) + m.group(3)):
+            pieces.extend(merged(run))
+            pieces.extend((between, m.group(0)))
+            run = []
+            continue
+        if run and between.strip() == "" and _attributes(run[-1]) == _attributes(m):
+            run.append(m)  # (the space between two paths alike left out)
+            continue
+        pieces.extend(merged(run))
+        pieces.append(between)
+        run = [m]
+    pieces.extend(merged(run))
+    pieces.append(svg[at:])
+    return "".join(pieces)
+
+
+def _attributes(m: re.Match) -> str:
+    return m.group(1).strip() + " " + m.group(3).strip()
+
+
+def _joined(group: list[re.Match]) -> str:
+    first = group[0]
+    return f'<path{first.group(1)} d="{"".join(m.group(2) for m in group)}"{first.group(3)}/>'
+
+
+def _stroke_width(attributes: str) -> float:
+    if not re.search(r'\bstroke="(?!none")', attributes):
+        return 0.0
+    width = re.search(r'\bstroke-width="([-\d.]+)', attributes)
+    return float(width.group(1)) if width else 1.0
+
+
+def _meet(a: tuple[float, float, float, float], b: tuple[float, float, float, float]) -> bool:
+    return a[0] <= b[2] and b[0] <= a[2] and a[1] <= b[3] and b[1] <= a[3]
+
+
+def _path_box(data: str, stroke: float) -> tuple[float, float, float, float] | None:
+    """The box a path's data draws in (its control points within: never smaller than its
+    shape), `stroke` round it; None when it can't be read (an arc, an odd command)."""
+    tokens = _PATH_TOKEN.findall(data)
+    sizes = {"m": 2, "l": 2, "t": 2, "h": 1, "v": 1, "c": 6, "s": 4, "q": 4, "z": 0}
+    x = y = sx = sy = 0.0
+    xs: list[float] = []
+    ys: list[float] = []
+    start: tuple[float, float] | None = None  # a moveto's point, in the box once something is drawn from it
+    command = ""
+    i = 0
+    while i < len(tokens):
+        if tokens[i][0].isalpha():
+            command = tokens[i]
+            i += 1
+            if command in "Zz":
+                x, y = sx, sy
+                continue
+        lower = command.lower()
+        if lower not in sizes or lower == "z":
+            return None
+        n = sizes[lower]
+        values = [float(t) for t in tokens[i : i + n]]
+        if len(values) < n:
+            return None
+        i += n
+        relative = command.islower()
+        if lower != "m" and start is not None:
+            xs.append(start[0])
+            ys.append(start[1])
+            start = None
+        if lower == "h":
+            x = x + values[0] if relative else values[0]
+        elif lower == "v":
+            y = y + values[0] if relative else values[0]
+        elif lower == "m":
+            x, y = (x + values[0], y + values[1]) if relative else (values[0], values[1])
+            sx, sy = x, y
+            start = (x, y)
+            command = "l" if relative else "L"  # (its pairs after it: lines)
+            continue
+        else:
+            for k in range(0, n, 2):  # its points, control points too
+                px = x + values[k] if relative else values[k]
+                py = y + values[k + 1] if relative else values[k + 1]
+                xs.append(px)
+                ys.append(py)
+            x, y = xs[-1], ys[-1]
+        xs.append(x)
+        ys.append(y)
+    if not xs:
+        return None
+    return (min(xs) - stroke, min(ys) - stroke, max(xs) + stroke, max(ys) + stroke)
+
+
+def _short_path(data: str) -> str:
+    """A path's data (d) rounded to the tenth and written short (_rounded_paths)."""
+    tokens = _PATH_TOKEN.findall(data)
+    if any(t in "Aa" for t in tokens):  # an arc's flags are written 0 or 1 unseparated: left as it is
+        return _NUMBER.sub(lambda n: f"{float(n.group()):.1f}", data)
+    out: list[str] = []
+    command = ""  # the command going on: a letter repeated after it is left out
+    previous = ""  # the last thing written: whether the next number needs a space before it
+    for token in tokens:
+        if token[0].isalpha():
+            # (after a moveto, its pairs are linetos: its letter, written again, starts a new subpath)
+            if token != command or token in "Mm":
+                out.append(token)
+                previous = token
+            command = "l" if token == "m" else "L" if token == "M" else token
+            continue
+        number = _short_number(float(token))
+        # (a space between two numbers but before a minus, which starts one, and a "." after a
+        # number that has its own)
+        joined = number[0] == "-" or (number[0] == "." and "." in previous)
+        if previous and not previous[0].isalpha() and not joined:
+            out.append(" ")
+        out.append(number)
+        previous = number
+    return "".join(out)
+
+
+def _short_number(value: float) -> str:
+    """A number to the tenth, written short: 0.8 as .8, -0.4 as -.4, 2.0 as 2, -0.0 as 0."""
+    text = f"{value:.1f}".rstrip("0").rstrip(".")
+    if text in ("-0", ""):
+        return "0"
+    if text.startswith("0."):
+        return text[1:]
+    if text.startswith("-0."):
+        return "-" + text[2:]
+    return text
