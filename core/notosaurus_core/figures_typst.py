@@ -1003,10 +1003,56 @@ def _compact_text(svg: str) -> str:
     return _GLYPHS.sub(group, svg)
 
 
+# A path's data as SVG reads it: a command's letter or a number
+_PATH_TOKEN = re.compile(r"[MmLlHhVvCcSsQqTtAaZz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
+
+
 def _rounded_paths(svg: str) -> str:
-    """Each path's numbers (its d) to one decimal."""
+    """Each path's numbers (its d) to one decimal, written as short as SVG reads them, the same
+    drawn: a command's letter not repeated (the one before goes on), a number without its
+    leading zero (.8, -.4), no space before a minus nor between a decimal and a "." (1.5.3 is
+    1.5 then .3). A map's outlines are most of it: a segment "l -0.8 0.4" becomes "-.8.4"."""
 
     def one(m: re.Match) -> str:
-        return m.group(1) + _NUMBER.sub(lambda n: f"{float(n.group()):.1f}", m.group(2)) + m.group(3)
+        return m.group(1) + _short_path(m.group(2)) + m.group(3)
 
     return re.sub(r'( d=")([^"]*)(")', one, svg)
+
+
+def _short_path(data: str) -> str:
+    """A path's data (d) rounded to the tenth and written short (_rounded_paths)."""
+    tokens = _PATH_TOKEN.findall(data)
+    if any(t in "Aa" for t in tokens):  # an arc's flags are written 0 or 1 unseparated: left as it is
+        return _NUMBER.sub(lambda n: f"{float(n.group()):.1f}", data)
+    out: list[str] = []
+    command = ""  # the command going on: a letter repeated after it is left out
+    previous = ""  # the last thing written: whether the next number needs a space before it
+    for token in tokens:
+        if token[0].isalpha():
+            # (after a moveto, its pairs are linetos: its letter, written again, starts a new subpath)
+            if token != command or token in "Mm":
+                out.append(token)
+                previous = token
+            command = "l" if token == "m" else "L" if token == "M" else token
+            continue
+        number = _short_number(float(token))
+        # (a space between two numbers but before a minus, which starts one, and a "." after a
+        # number that has its own)
+        joined = number[0] == "-" or (number[0] == "." and "." in previous)
+        if previous and not previous[0].isalpha() and not joined:
+            out.append(" ")
+        out.append(number)
+        previous = number
+    return "".join(out)
+
+
+def _short_number(value: float) -> str:
+    """A number to the tenth, written short: 0.8 as .8, -0.4 as -.4, 2.0 as 2, -0.0 as 0."""
+    text = f"{value:.1f}".rstrip("0").rstrip(".")
+    if text in ("-0", ""):
+        return "0"
+    if text.startswith("0."):
+        return text[1:]
+    if text.startswith("-0."):
+        return "-" + text[2:]
+    return text
