@@ -21,6 +21,8 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Changed
 
+- Large maps (the world, Europe, a continent) drawn on equal-area projections, their areas true; places too close to tell apart enlarged in an inset; regional maps on finer coasts and borders.
+- Maps drawn about four times as fast.
 - 🪶 Maps on the cards are a third to half lighter, drawn the same.
 - ⬆️ Diagrams are drawn with fletcher 0.6.0: same drawings.
 - Figures are drawn with cetz 0.5.3. Its fixes make the space around math labels more exact.
@@ -35,6 +37,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Fixed
 
+- Maps: rivers no longer split or misspelt ("Rhne"), a country lying in another drawn over it (Lesotho, West Berlin), no dot hiding an icon.
 - A map naming a place the atlas lacks is drawn by the atlas without it, no longer roughly by hand.
 - 🧩 Scratch scripts: an "if … else" block is drawn without a white gap under its last blocks (blockst 0.4.3).
 - ⚡ Circuits: an LED's, a photodiode's or a rheostat's name no longer drawn under its arrows or its slanted line.
