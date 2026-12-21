@@ -80,9 +80,11 @@ def test_an_icon_on_a_map_in_place_of_its_dot_with_its_legend():
     svg = figures_typst.compile_svg(
         "map",
         '#map(countries: ("France",), points: ((at: "Rouen", icon: "harbor", legend: "Port"),'
-        ' (at: (49.49, 0.11), icon: "harbor", legend: "Port"), (at: (48.3, 1.6), icon: "silo", legend: "Silos")))',
+        ' (at: (49.49, 0.11), icon: "harbor", legend: "Port"), (at: (48.3, 1.6), icon: "silo", legend: "Silos")),'
+        " zoom: false)",
     )
-    # three icons on the map and two in the legend (Port once)
+    # three icons on the map and two in the legend (Port once); no zoom inset (Rouen and Le Havre
+    # close enough for one, its icons drawn again)
     assert svg.count("<image") - plain.count("<image") == 5
 
 
