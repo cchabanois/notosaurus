@@ -35,6 +35,7 @@ PACKAGES = {
     "ohmage": "26.12.6",  # electric circuits (zap's fork: zap is no longer maintained)
     "alchemist": "0.2.0",  # chemistry: skeletal formulas
     "blockst": "0.4.3",  # Scratch scripts: its blocks drawn from their text
+    "typed-scores": "0.7.0",  # music: a staff, its notes engraved from their text
 }
 
 # Imported only inside a function the figures never call: not shipped (Typst reads an import

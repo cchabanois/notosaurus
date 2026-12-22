@@ -12,7 +12,7 @@ in Typst (our sequences function: letters in columns, their differences framed, 
 values in Typst (our value-table function: cells measured, totals summed, arrows beside it),
 Scratch scripts with blockst (each block drawn from its text, one Scratch doesn't have refused),
 light's rays with cetz (our refraction and lens functions: the Snell-Descartes angle, the image
-and its rays computed).
+and its rays computed), music with typed-scores (a staff, its notes engraved from their text).
 What can be computed is, never placed by eye. Each family's rule and Typst: typst_rules/.
 
 The family is the one the AI gave with the figure's description (models.Card.figure_kind),
@@ -145,6 +145,7 @@ FAMILIES: dict[str, Family] = {
         "scratch",
         "optics",
         "field",
+        "music",
     )
 }
 
@@ -172,6 +173,7 @@ PanelKind = Literal[
     "scratch",
     "optics",
     "field",
+    "music",
     "other",
 ]
 FigureKind = Literal[PanelKind, "panels"]

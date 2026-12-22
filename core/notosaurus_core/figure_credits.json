@@ -96,6 +96,12 @@
   "url": "https://typst.app/universe/package/tiptoe"
  },
  {
+  "name": "typed-scores",
+  "version": "0.7.0",
+  "licence": "MIT AND OFL-1.1",
+  "url": "https://typst.app/universe/package/typed-scores"
+ },
+ {
   "name": "zero",
   "version": "0.6.1",
   "licence": "MIT",
