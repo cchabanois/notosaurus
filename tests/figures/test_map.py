@@ -280,6 +280,32 @@ def test_the_rule_teaches_the_atlas_towns():
     assert figures_typst.compile_svg("map", body).startswith("<svg")
 
 
+def test_the_rule_teaches_the_atlas_0_30_0():
+    """notosaurus-atlas 0.30.0 tints the land by its altitude (elevation), draws meridians and
+    parallels in degrees (grid), enlarges places named in an inset (zoom), and has peaks,
+    volcanoes and landforms with no outline in its reliefs; the rule taught none of them, and the
+    AI drew a relief map with the ranges' names only, a map to read latitudes on with no lines.
+    The rule teaches each, the kinds say such maps are maps, and each compiles."""
+    rule = (figures_typst.RULES / "map.md").read_text(encoding="utf-8")
+    for taught in (
+        "`elevation: true`",
+        "`grid: true`",
+        '`zoom: ("Paris", "Versailles")`',
+        '`"Etna"`',
+        '`"Bassin parisien"`',
+    ):
+        assert taught in rule, taught
+    kinds = (figures_typst.RULES / "kinds.md").read_text(encoding="utf-8")
+    assert "tints of its altitude" in kinds and "meridians and parallels in degrees" in kinds
+    for body in (
+        '#map(countries: "France", reliefs: ("Alpes", "mont Blanc", "Bassin parisien"), elevation: true)',
+        '#map(countries: "Italie", reliefs: ("Vésuve", "Etna", "Stromboli"))',
+        '#map(countries: "France", cities: ("Paris",), grid: true)',
+        '#map(countries: "France", cities: ("Paris", "Versailles", "Roissy"), zoom: ("Paris", "Versailles", "Roissy"))',
+    ):
+        assert figures_typst.compile_svg("map", body).startswith("<svg"), body
+
+
 def test_a_paths_data_written_short():
     """A path's numbers to the tenth, written as SVG reads them, shortest: a command's letter not
     repeated (after a moveto, its pairs are linetos), no leading zero, no space before a minus

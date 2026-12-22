@@ -9,6 +9,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Added
 
+- Maps of the land's relief in tints of altitude, with its peaks and volcanoes; maps with latitudes and longitudes to place things by; a close-up inset of places close together.
 - Under a map, what it couldn't show: the places not in the atlas, a color not available.
 - 🖼️ Free pictures under CC BY and CC BY-SA too (Wikimedia Commons, Openverse), many more to choose from: their author, licence and source shown in a small line under the picture, on the card in Anki and AnkiDroid too.
 - 📝 Documentation: a Figures page, every kind of figure with drawings the AI made.
