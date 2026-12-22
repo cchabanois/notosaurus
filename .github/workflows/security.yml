@@ -29,8 +29,13 @@ jobs:
           python-version: "3.13"
       - run: pip install pip-audit==2.10.1
       # requirements.txt pins every package the app and the core run with (uv pip compile):
-      # audited as pinned, nothing installed
-      - run: pip-audit --disable-pip --no-deps --progress-spinner off -r requirements.txt
+      # audited as pinned, nothing installed.
+      # Ignored until a release fixes it (then this goes):
+      # - GHSA-rr9w-vmjp-9cg9 (Pillow 13.0.0 and before): ImageMath's integer division or modulo of
+      #   INT32_MIN by -1 crashes; ImageMath is used nowhere here
+      - run: >-
+          pip-audit --disable-pip --no-deps --progress-spinner off -r requirements.txt
+          --ignore-vuln GHSA-rr9w-vmjp-9cg9
 
   npm-audit:
     runs-on: ubuntu-latest
