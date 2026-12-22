@@ -33,7 +33,8 @@ PACKAGES = {
     "cetz-venn": "0.2.0",  # sets
     "fletcher": "0.6.0",  # diagrams: nodes and arrows
     "ohmage": "26.12.6",  # electric circuits (zap's fork: zap is no longer maintained)
-    "alchemist": "0.2.0",  # chemistry: skeletal formulas
+    "alchemist": "0.2.0",  # chemistry: Lewis structures, polarity, molecules drawn atom by atom
+    "typed-smiles": "0.14.0",  # chemistry: a molecule drawn from its SMILES, reactions
     "blockst": "0.4.3",  # Scratch scripts: its blocks drawn from their text
 }
 

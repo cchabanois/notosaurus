@@ -1,6 +1,11 @@
 #set page(width: auto, height: auto, margin: 6pt)
 #import "@preview/alchemist:0.2.0": *
 #import "@preview/alchemist:0.2.0" as _alchemist
+// A molecule drawn from its SMILES (typed-smiles: its atoms placed, its rings, its
+// stereochemistry computed), and reactions: its atoms in black as alchemist's are, unless the
+// figure asks for their colours (`color: true`)
+#import "@preview/typed-smiles:0.14.0": smiles, reaction, rxn-arrow, mol, ce
+#let smiles = smiles.with(color: false, font-size: 12pt, bond-length: 0.8)
 #import "common.typ": *
 // A Lewis structure's non-bonding pairs: their directions computed from the atom's bonds,
 // never chosen by eye (an O at the bottom, its bonds going up: its pairs set on them, 2
@@ -705,10 +710,4 @@
   }
 }
 // ---- What the AI writes, from here (the rule's example: everything above is given)
-#skeletize({
-  fragment("CH_3")
-  single()
-  fragment("CH_2")
-  single()
-  fragment("OH")
-})
+#smiles("CCO", show-h: "skeleton")

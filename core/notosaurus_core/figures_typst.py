@@ -1,7 +1,8 @@
 """Figures drawn in Typst, each family with the package made for it (FAMILIES): geometry
 with ctz-euclide (marks at their segment's middle, angles between their rays), graphs with
 lilaq (a curve computed from its function), sets with cetz-venn, diagrams with fletcher,
-circuits with ohmage, chemistry with alchemist, timelines with cetz (our timeline function),
+circuits with ohmage, chemistry with typed-smiles (a molecule from its SMILES, reactions) and
+alchemist (Lewis structures, polarity), timelines with cetz (our timeline function),
 maps with our atlas (notosaurus-atlas: Natural Earth's countries and cities, a repository of its own),
 clocks with cetz (our clock function: its hands placed by the time), solids with cetz (our
 cuboid, prism, pyramid in cavalier perspective, their hidden edges computed; cylinder, cone,
@@ -464,12 +465,15 @@ def used_packages(family: str, body: str) -> list[tuple[str, str]]:
     (timeline, switch) count with what they use."""
     preamble = FAMILIES[family].preamble if family in FAMILIES else ""
     code = body
-    # a package's own function the preamble wraps (chemistry's skeletize) stays the package's
+    # a package's own function the preamble wraps (chemistry's skeletize, its smiles given
+    # defaults) stays the package's
     wrapped: set[str] = set()
     for source, _, listed in _IMPORT.findall(preamble):
         if source.startswith("@preview/") and listed.strip() == "*":
             package, _, at = source.removeprefix("@preview/").partition(":")
             wrapped |= _exports(package, at)[0]
+        elif source.startswith("@preview/") and listed.strip():
+            wrapped |= _items(listed)
     if any(_calls(body, own) for own in _LET.findall(preamble) if own not in wrapped):
         code += "\n" + preamble.split("\n", 2)[-1]  # what our functions call too
     used: list[tuple[str, str]] = []
