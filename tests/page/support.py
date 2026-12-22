@@ -39,8 +39,8 @@ def lesson(page, id: str) -> dict:
 
 def eventually(page, check, what: str, timeout: float = 5000) -> None:
     """`check()` (Python: the server asked, a file read) true within `timeout` ms, asked again
-    every 100 ms. Not page.wait_for_function with a fetch: it takes the promise itself for
-    true at once, never what it resolves to."""
+    every 100 ms. Not page.wait_for_function: it sees only the page, never the test's own
+    state (what a handler was asked, a file)."""
     for _ in range(int(timeout / 100)):
         if check():
             return
