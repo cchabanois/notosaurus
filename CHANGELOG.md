@@ -22,6 +22,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Changed
 
+- 🧪 Molecules are drawn from their SMILES: rings, stereochemistry and developed formulas come out right, and chemical reactions are drawn with their molecules, coefficients and conditions.
 - Large maps (the world, Europe, a continent) drawn on equal-area projections, their areas true; places too close to tell apart enlarged in an inset; regional maps on finer coasts and borders.
 - Maps drawn about four times as fast.
 - 🪶 Maps on the cards are a third to half lighter, drawn the same.
