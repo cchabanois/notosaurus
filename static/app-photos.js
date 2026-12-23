@@ -510,13 +510,14 @@ const photosPart = {
         this.photos.splice(i, 1, { ...turned, url: URL.createObjectURL(turned.blob) });
         return;
       }
-      if (this.saveTimer) await this.saveNow();
+      await this.saveUnsaved();
       const page = this.photos[i].n ?? i + 1;  // its page's number: one missing leaves a gap
       const lesson = await (await api(`/api/lessons/${this.lessonId}/photos/${page}/rotate`, { method: "POST" })).json();
       await this.loadPhotos(lesson);
+      const saved = this.snapshot() === this.lastSaved;  // else edited meanwhile: still to save
       lesson.cards.forEach((card, n) => { if (this.cards[n]) this.cards[n].mask = card.mask; });
       this.frames = lesson.frames ?? [];
-      this.lastSaved = this.snapshot();  // already saved by the server
+      if (saved) this.lastSaved = this.snapshot();  // already saved by the server
     } catch (e) {
       this.error = e.message;
     }

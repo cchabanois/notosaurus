@@ -616,9 +616,9 @@ class Pictures(
         private val REMOVED = listOf("picture", "picture_prompt", "figure", "figure_kind", "picture_source")
         // What a card's picture is drawn from (its description and its family): described anew
         // while an edit drew its picture, that picture is not the card's (core's pictures.DESCRIBED)
-        private val DESCRIBED = listOf("figure", "figure_kind", "picture_prompt")
+        internal val DESCRIBED = listOf("figure", "figure_kind", "picture_prompt")
         // A card's picture fields, told with "ready" (drawMissing) the moment it has them (core's pictures.READY)
-        private val READY = PICTURE_FIELDS + "picture"
+        internal val READY = PICTURE_FIELDS + "picture"
         private val NAME = Regex("""^picture-[a-z0-9]+-[a-f0-9]{8}\.(jpg|svg)$""") // the files we write
         // A figure's source files: named after its picture ("picture-c1-ab12cd34.typ", "-2.typ" for
         // a second), read back only by such a name; its group 1 the picture's stem (core's SOURCE_NAME)

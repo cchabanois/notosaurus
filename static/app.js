@@ -246,6 +246,8 @@ document.addEventListener("alpine:init", () => {
     peek: "",             // the key of the card beside the edited one while a finger drags it, "" none
     saveState: "",       // "", "pending", "saving", "saved", "error"
     lastSaved: "",
+    notSaved: "",        // the text whose save failed: not saved again until edited or left
+    saving: null,        // the save under way (its promise)
     saveTimer: null,
     loading: false,
     exporting: false,
@@ -328,11 +330,11 @@ document.addEventListener("alpine:init", () => {
       // Any change to the open lesson is saved automatically.
       Alpine.effect(() => {
         const snapshot = this.snapshot();
-        if (this.lessonId && !this.readOnly() && snapshot !== this.lastSaved) this.scheduleSave();
+        if (this.lessonId && !this.readOnly() && snapshot !== this.lastSaved && snapshot !== this.notSaved) this.scheduleSave();
       });
       // Phone locked or tab closed: don't wait for the delay.
       document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "hidden" && this.saveTimer) this.saveNow(true);
+        if (document.visibilityState === "hidden" && this.unsaved()) this.saveNow(true);
       });
 
       // Back online: "can't reach the service" is out of date (the Android app: its WebView

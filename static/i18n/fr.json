@@ -147,6 +147,8 @@
       "saved": "✓ Enregistrée",
       "saving": "Enregistrement…",
       "notSaved": "⚠ Non enregistrée",
+      "leaveUnsaved": "Les dernières modifications de « {deck} » n'ont pas pu être enregistrées. Quitter la leçon et les perdre ?",
+      "leaveAnyway": "Quitter sans enregistrer",
       "deck": "Paquet",
       "otherProfileOpen": "⚠️ Anki est ouvert pour {open} : ouvrez le profil de {child} dans Anki pour lui envoyer ses cartes.",
       "front": "Recto",
@@ -306,6 +308,7 @@
       "batch": "Pages {from} à {to} sur {total}…"
     },
     "send": {
+      "lessonLeft": "« {deck} » n'a pas été envoyée : une autre leçon a été ouverte entre-temps.",
       "added": {
         "one": "{count} carte ajoutée",
         "other": "{count} cartes ajoutées"
@@ -809,6 +812,7 @@
       "importing": "Import…",
       "exported": "Leçons exportées dans {name}.",
       "imported": "Import terminé : {added} leçon(s) ajoutée(s), {replaced} remplacée(s) par une plus récente, {kept} déjà à jour ; {children} enfant(s), {exams} contrôle(s), {prompts} consigne(s) ajouté(s).",
+      "unreadable": "{count} leçon(s) illisible(s) laissée(s) de côté.",
       "private": "Le fichier contient les photos des leçons et les prénoms des enfants : gardez-le pour vous. Il ne contient aucune clé ni aucun mot de passe."
     },
     "lessons": {

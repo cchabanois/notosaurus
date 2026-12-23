@@ -74,7 +74,7 @@ const lessonsPart = {
     const job = newJob();
     this.generating = job;
     this.cancelling = false;
-    if (this.saveTimer) await this.saveNow();
+    await this.saveUnsaved();
     const inPlace = this.regeneratesInPlace();
     // What "Undo" brings back; not when the photos changed (the old ones are gone)
     const before = batch ? batch.before : inPlace && !this.photosEdited && !complete ? this.undoState() : null;
@@ -346,6 +346,7 @@ const lessonsPart = {
     this.voice = lesson.voice;
     this.rate = lesson.rate ?? "";
     this.lastSaved = this.snapshot();
+    this.notSaved = "";
     // Not changed since it was sent (sending saves it: both dates the same), else to send again;
     // dates, not texts: the app writes "10:15" for 10:15:00
     const sent = Date.parse(lesson.exported_at ?? "");
@@ -360,7 +361,7 @@ const lessonsPart = {
 
   async openLesson(id) {
     this.error = "";
-    if (this.saveTimer) await this.saveNow();
+    if (!(await this.savedToLeave())) return;
     try {
       const lesson = await (await api(`/api/lessons/${id}`)).json();
       await this.loadPhotos(lesson);
@@ -418,7 +419,7 @@ const lessonsPart = {
   },
 
   async newLesson() {
-    if (this.saveTimer) await this.saveNow();
+    if (!(await this.savedToLeave())) return;
     const left = this.lessonId && this.cards.length ? this.deck : "";
     this.leaveCards();  // nothing of the lesson left full screen over the new one
     this.clearPhotos();
@@ -436,6 +437,7 @@ const lessonsPart = {
     this.dictationOnly = false;
     this.toDraw = [];
     this.saveState = "";
+    this.notSaved = "";
     this.lessonPrompt = "";
     this.lessonChoice = "";
     this.lessonExported = false;
@@ -537,34 +539,70 @@ const lessonsPart = {
     this.saveTimer = setTimeout(() => this.saveNow(), SAVE_DELAY);
   },
 
+  // The open lesson has edits the server doesn't: not saved yet, or their save failed
+  unsaved() {
+    return Boolean(this.lessonId && !this.readOnly() && (this.saveTimer || this.notSaved));
+  },
+
+  // Everything edited saved (tried again when its save failed), the save under way awaited
+  async saveUnsaved() {
+    if (this.saving) await this.saving;
+    if (this.unsaved()) await this.saveNow();
+  },
+
+  // Before another lesson takes its place: its edits saved. They can't be: the user says whether
+  // to leave them. False: the lesson stays open, with them
+  async savedToLeave() {
+    await this.saveUnsaved();
+    if (!this.unsaved()) return true;
+    return this.askConfirm(t("app.review.leaveUnsaved", { deck: this.deck }), { ok: t("app.review.leaveAnyway") });
+  },
+
   async saveNow(keepalive = false) {
+    this.saving = this.putLesson(keepalive);
+    await this.saving;
+  },
+
+  async putLesson(keepalive) {
     clearTimeout(this.saveTimer);
     this.saveTimer = null;
     // Also while the server draws pictures: a drawing saves only what it changed, onto the
     // lesson as saved when it ends (lessons.edit), and a picture drawn next must be drawn from
     // the cards as shown (a description just corrected)
     if (!this.lessonId || this.readOnly()) return;
+    const id = this.lessonId;
     const body = this.snapshot();
     // Before the request: otherwise clearing saveTimer re-runs the autosave effect,
     // which would see an unsaved snapshot and schedule the same save again.
     this.lastSaved = body;
     this.saveState = "saving";
     try {
-      await api(`/api/lessons/${this.lessonId}`, {
+      await api(`/api/lessons/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body,
         keepalive,  // lets the request complete even if the page closes
       });
-      this.saveState = this.snapshot() === body ? "saved" : "pending";
       this.loadLessons();
+      if (this.lessonId !== id) return;  // another lesson opened meanwhile: its own state
+      this.notSaved = "";
+      this.saveState = this.snapshot() === body ? "saved" : "pending";
     } catch (e) {
+      if (this.lessonId !== id) return;
       if (e.detail?.code === "lesson.read_only") {
         // Another Anki profile was opened just before this save: show the saved lesson.
-        await this.openLesson(this.lessonId);
+        // (its edits can't be saved: given up, nothing left to save before it is shown)
+        this.lastSaved = this.snapshot();
+        this.notSaved = "";
+        this.saving = null;
+        await this.openLesson(id);
         return;
       }
-      this.saveState = "error";  // not retried in a loop; the next edit saves again
+      // Not retried in a loop (the autosave leaves `notSaved` alone): the next edit saves again,
+      // or leaving the lesson (savedToLeave), which still knows it isn't saved
+      this.notSaved = body;
+      this.lastSaved = "";
+      this.saveState = "error";
     }
   },
 };

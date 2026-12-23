@@ -290,21 +290,60 @@ def list_all() -> list[LessonSummary]:
 CONTENT = set(LessonIn.model_fields) - {"shared"}
 
 
-def update(id: str, changes: LessonIn, exported: bool = False, share: bool | None = None) -> Lesson | None:
+def update(id: str, changes: LessonIn, share: bool | None = None) -> Lesson | None:
     """Save the lesson's content. Sharing only changes through `share`, after the
     caller checked it's the owner's profile (content updates never touch it)."""
-    return _save(id, changes.model_dump(include=CONTENT, exclude_none=True), exported, share)
+    return _save(id, changes.model_dump(include=CONTENT, exclude_none=True), share)
+
+
+def exported(id: str, sent: Lesson) -> Lesson | None:
+    """Mark the lesson as sent to Anki (or exported) as it was in `sent`, saved before the send
+    began. Its content is left as it is now: edited while it was being sent, the edit stays, and
+    the lesson reads as changed since."""
+    with storage.lock:
+        path = folder(id)
+        if not path:
+            return None
+        lesson = _read(path)
+        same = all(getattr(lesson, f) == getattr(sent, f) for f in CONTENT)
+        now = storage.now()
+        lesson = lesson.model_copy(update={"exported_at": now})
+        lesson = lesson.model_copy(update={"updated_at": now if same else _changed_at(lesson)})
+        _write(path, lesson)
+    return lesson
+
+
+def corrected(id: str, before: list[Card], changes: LessonIn) -> Lesson | None:
+    """Save a correction the AI made of the cards `before`: merged card by card into the lesson's
+    as they are now (merged_cards), in the correction's order, the cards added meanwhile last. A
+    card described anew by the correction takes its picture's fields from it: one drawn meanwhile
+    shows what the card no longer says."""
+    with storage.lock:
+        path = folder(id)
+        if not path:
+            return None
+        was = {c.id: c for c in before}
+        made = {c.id: c for c in changes.cards}
+        cards = []
+        for card in merged_cards(before, changes.cards, _read(path).cards):
+            old, new = was.get(card.id), made.get(card.id)
+            if old and new and any(getattr(old, f) != getattr(new, f) for f in pictures.DESCRIBED):
+                card = card.model_copy(update={f: getattr(new, f) for f in pictures.READY})
+            cards.append(card)
+        order = {c.id: n for n, c in enumerate(changes.cards)}
+        cards.sort(key=lambda c: order.get(c.id, len(order)))
+        return update(id, changes.model_copy(update={"cards": cards}))
 
 
 def _save(
     id: str,
     content: dict,
-    exported: bool = False,
     share: bool | None = None,
     cards: tuple[list[Card], list[Card]] | None = None,
 ) -> Lesson | None:
     """`cards`: an edit's cards, before and after it, merged into the lesson's as they are
-    now (merged_cards), in place of a `cards` in `content`."""
+    now (merged_cards), in place of a `cards` in `content`. Nothing changed: nothing saved, its
+    date kept (a lesson saved anew reads as changed since its send)."""
     with storage.lock:
         path = folder(id)
         if not path:
@@ -312,17 +351,17 @@ def _save(
         old = _read(path)
         if cards:
             content = {**content, "cards": [c.model_dump() for c in merged_cards(*cards, old.cards)]}
-        now = storage.now() if exported else _changed_at(old)
         # Validated again (not model_copy): the cards become Card objects, not dicts
         lesson = Lesson(
             **{
                 **old.model_dump(),
                 **content,
                 **({"shared": share} if share is not None else {}),
-                "updated_at": now,
-                **({"exported_at": now} if exported else {}),
             }
         )
+        if lesson == old:
+            return old
+        lesson.updated_at = _changed_at(old)
         _write(path, lesson)
     return lesson
 

@@ -129,16 +129,16 @@ def test_a_correction_cancelled_while_it_is_saved_answers_what_is_saved(client, 
         return Revision(deck=args[3].deck, cards=kept, summary="une carte")
 
     monkeypatch.setattr(routes, "revise_cards", revise)
-    update = lessons.update
+    corrected = lessons.corrected
     for headers in (NDJSON, {}):
         saving, go = threading.Event(), threading.Event()
 
         def slow(*args, saving=saving, go=go, **kwargs):
             saving.set()
             assert go.wait(5)
-            return update(*args, **kwargs)
+            return corrected(*args, **kwargs)
 
-        monkeypatch.setattr(lessons, "update", slow)
+        monkeypatch.setattr(lessons, "corrected", slow)
         body = {"deck": lesson["deck"], "cards": lesson["cards"], "instruction": "garde la première carte"}
         answer = {}
         thread = threading.Thread(

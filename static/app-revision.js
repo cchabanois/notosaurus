@@ -77,6 +77,7 @@ const revisionPart = {
       this.dictation = res.lesson.dictation ?? false;
       this.dictationOnly = res.lesson.dictation_only ?? false;
       this.lastSaved = this.snapshot();  // the server already saved the revision
+      this.notSaved = "";
       this.saveState = "saved";
       this.revision = { text: "", busy: false, summary: res.summary, stats, undo: before, instruction, quick };
       this.loadLessons();

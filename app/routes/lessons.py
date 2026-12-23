@@ -132,6 +132,10 @@ async def revise_lesson(
 
 async def _revised(id: str, req: RevisionRequest, lang: str) -> dict:
     lesson = await access.editable(id)
+    # As the page has it, its last edits too: what is saved while the AI corrects is told from it
+    asked = await asyncio.to_thread(lessons.update, id, req)
+    if asked is None:  # deleted meanwhile
+        raise AppError("lesson.not_found", 404)
     # Every page when a call takes them all; else none, corrected from its cards (llm.revise_photos):
     # by their numbers, a page missing never replaced by another
     pages, sent = llm.revise_photos(lesson.pages)
@@ -146,7 +150,7 @@ async def _revised(id: str, req: RevisionRequest, lang: str) -> dict:
             s,
             photos,
             lesson.prompt,
-            Deck(deck=deck, cards=req.cards),
+            Deck(deck=deck, cards=asked.cards),
             req.instruction,
             i18n.language_name(lang),
             settings.standing_instructions(s, children.for_ai(child)),
@@ -159,8 +163,9 @@ async def _revised(id: str, req: RevisionRequest, lang: str) -> dict:
     # Saved once begun, whatever "Cancel" says meanwhile: the page shown the lesson as saved
     updated = await finished(
         asyncio.to_thread(
-            lessons.update,
+            lessons.corrected,
             id,
+            asked.cards,
             LessonIn(
                 deck=revision.deck,
                 cards=revision.cards,

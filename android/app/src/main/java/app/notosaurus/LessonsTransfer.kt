@@ -84,9 +84,9 @@ class LessonsTransfer(
     }
 
     /** What an import did, as the computer's (transfer.Imported). */
-    data class Imported(var added: Int = 0, var replaced: Int = 0, var kept: Int = 0, var children: Int = 0, var exams: Int = 0, var prompts: Int = 0) {
+    data class Imported(var added: Int = 0, var replaced: Int = 0, var kept: Int = 0, var unreadable: Int = 0, var children: Int = 0, var exams: Int = 0, var prompts: Int = 0) {
         fun json() = buildJsonObject {
-            put("added", added); put("replaced", replaced); put("kept", kept)
+            put("added", added); put("replaced", replaced); put("kept", kept); put("unreadable", unreadable)
             put("children", children); put("exams", exams); put("prompts", prompts)
         }
     }
@@ -105,6 +105,7 @@ class LessonsTransfer(
                 when (lesson(z, id, members, here)) {
                     "added" -> result.added++
                     "replaced" -> result.replaced++
+                    "unreadable" -> result.unreadable++
                     else -> result.kept++
                 }
             }
@@ -133,7 +134,8 @@ class LessonsTransfer(
         return found.filterValues { members -> members.any { it.second == listOf("lesson.json") } }
     }
 
-    /** One lesson taken in: "added", "replaced" or "kept". */
+    /** One lesson taken in: "added", "replaced" or "kept"; "unreadable" (its lesson.json damaged): left
+     * out, the others go on. */
     private suspend fun lesson(z: ZipFile, id: String, members: List<Pair<ZipEntry, List<String>>>, here: Boolean): String {
         root.mkdirs()
         val staging = root.resolve(".import-${UUID.randomUUID().toString().take(8)}") // not a lesson's name: never listed
@@ -143,7 +145,8 @@ class LessonsTransfer(
                 target.parentFile!!.mkdirs()
                 z.getInputStream(entry).use { input -> target.outputStream().use { input.copyTo(it); it.fd.sync() } }
             }
-            val incoming = json.parseToJsonElement(staging.resolve("lesson.json").readText()).jsonObject
+            val incoming = runCatching { json.parseToJsonElement(staging.resolve("lesson.json").readText()).jsonObject }.getOrNull()
+                ?.takeIf { it["deck"] is JsonPrimitive && it["cards"] is JsonArray } ?: return "unreadable"
             val existing = lessons.get(id)
             if (existing != null && !newer(incoming.string("updated_at"), existing.string("updated_at"))) return "kept"
             staging.resolve("lesson.json").writeTextSafely(arrived(incoming, id, here, staging).toString())

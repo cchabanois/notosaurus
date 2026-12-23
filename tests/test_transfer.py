@@ -76,7 +76,15 @@ def test_imported_on_another_computer(lesson, tmp_path, monkeypatch):
     transfer.export(path)
     another_install(monkeypatch, tmp_path)
     done = run(transfer.import_(path))
-    assert done.dict() == {"added": 1, "replaced": 0, "kept": 0, "children": 1, "exams": 1, "prompts": 1}
+    assert done.dict() == {
+        "added": 1,
+        "replaced": 0,
+        "kept": 0,
+        "unreadable": 0,
+        "children": 1,
+        "exams": 1,
+        "prompts": 1,
+    }
     there = lessons.get(lesson["id"])  # the same id: its notes' tag in Anki
     assert [c.front for c in there.cards] == [c["front"] for c in lesson["cards"]] and there.photo_count == 2
     assert there.anki_notes == {}  # another collection's notes: found again by their tag
@@ -93,6 +101,7 @@ def test_imported_on_another_computer(lesson, tmp_path, monkeypatch):
         "added": 0,
         "replaced": 0,
         "kept": 1,
+        "unreadable": 0,
         "children": 0,
         "exams": 0,
         "prompts": 0,
@@ -185,6 +194,7 @@ def test_a_lesson_from_the_phone_taken_in(client, tmp_path, monkeypatch):
         "added": 1,
         "replaced": 0,
         "kept": 0,
+        "unreadable": 0,
         "children": 0,
         "exams": 0,
         "prompts": 1,
@@ -192,6 +202,31 @@ def test_a_lesson_from_the_phone_taken_in(client, tmp_path, monkeypatch):
     there = lessons.get("2026-10-30-espagnol")
     assert (there.photo_count, there.anki_notes, there.voice) == (1, {}, "es-ES-ElviraNeural")
     assert there.cards[0].voice == PHONE
+
+
+@pytest.mark.parametrize("damaged", ["", "[]", '{"deck": "x"}', '{"format": 99}'])
+def test_an_unreadable_lesson_is_left_out_the_others_imported(client, tmp_path, monkeypatch, damaged):
+    ids = sorted(extract_lesson(client)["id"] for _ in range(3))
+    (lessons.folder(ids[0]) / "lesson.json").write_text(damaged)  # the first one read
+    path = tmp_path / "export.zip"
+    transfer.export(path)
+    another_install(monkeypatch, tmp_path)
+    done = run(transfer.import_(path))
+    assert (done.added, done.unreadable) == (2, 1)
+    assert sorted(s.id for s in lessons.list_all()) == ids[1:]
+    assert not [p for p in (storage.data_dir() / "lessons").iterdir() if p.name.startswith(".")]  # nothing left over
+
+
+def test_a_lesson_damaged_here_is_replaced_by_the_exports(lesson, tmp_path):
+    path = tmp_path / "export.zip"
+    transfer.export(path)
+    here = lessons.folder(lesson["id"]) / "lesson.json"
+    here.write_text("")
+    assert run(transfer.import_(path)).replaced == 1
+    assert lessons.get(lesson["id"]).deck == lesson["deck"]
+    here.write_text('{"format": 99}')  # a newer Notosaurus's: left alone
+    assert run(transfer.import_(path)).kept == 1
+    assert here.read_text() == '{"format": 99}'
 
 
 def zip_of(files: dict[str, bytes]) -> bytes:

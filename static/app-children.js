@@ -196,7 +196,7 @@ const childrenPart = {
     sheet.busy = true;
     sheet.error = "";
     try {
-      if (this.saveTimer) await this.saveNow();
+      await this.saveUnsaved();
       const copy = await (await api(`/api/lessons/${this.lessonId}/copy`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

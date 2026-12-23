@@ -30,7 +30,7 @@ const lessonsPart = {
       const body = new FormData();
       body.append("file", file);
       const r = await this.request("/api/admin/transfer", { method: "POST", body });
-      this.notice = t("admin.transfer.imported", r);
+      this.notice = t("admin.transfer.imported", r) + (r.unreadable ? " " + t("admin.transfer.unreadable", { count: r.unreadable }) : "");
       await this.loadLessons();
     } catch (e) {
       this.error = e.message;
