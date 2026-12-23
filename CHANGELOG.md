@@ -42,6 +42,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Fixed
 
+- A map or a diagram to complete from a photo no longer ends with "no card found" on the phone: when the quick answer finds no card, the AI looks again more carefully.
 - A graph of a curve far from the origin has its axes meeting at the frame's corner, instead of an axis drawn apart from the curve.
 - A pyramid's vertex names keep clear of its height's length: the foot's name was sometimes written on it.
 - Figures' names keep clear of the lines next to them more surely: an optical ray through F′, a space frame's point name across an axis.
