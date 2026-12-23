@@ -102,6 +102,12 @@
   "url": "https://typst.app/universe/package/tiptoe"
  },
  {
+  "name": "typed-scores",
+  "version": "0.7.0",
+  "licence": "MIT AND OFL-1.1",
+  "url": "https://typst.app/universe/package/typed-scores"
+ },
+ {
   "name": "typed-smiles",
   "version": "0.14.0",
   "licence": "MIT",

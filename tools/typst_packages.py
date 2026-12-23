@@ -36,6 +36,7 @@ PACKAGES = {
     "alchemist": "0.2.0",  # chemistry: Lewis structures, polarity, molecules drawn atom by atom
     "typed-smiles": "0.14.0",  # chemistry: a molecule drawn from its SMILES, reactions
     "blockst": "0.4.3",  # Scratch scripts: its blocks drawn from their text
+    "typed-scores": "0.7.0",  # music: a staff, its notes engraved from their text
 }
 
 # Imported only inside a function the figures never call: not shipped (Typst reads an import
