@@ -163,15 +163,48 @@ def test_where_two_curves_meet_computed_and_marked():
 def test_a_data_graphs_axis_at_its_frames_start():
     """Data far from 0 (years): the schoolbook theme draws the vertical axis at x = 0, the
     figure then grown to it, the curve a speck (the world's population, 1800 to 2020); placed
-    at the frame's start as the rule says, the figure keeps its 8 cm."""
+    at the frame's start as the rule says (or by the preamble when the AI left it at 0), the
+    figure keeps its 8 cm."""
     body = (
         "#lq.diagram(width: 8cm, height: 5cm, xlim: (1780, 2040), ylim: (0, 9),{axis}\n"
         "  lq.plot((1800, 1927, 1960, 1999, 2022), (1, 2, 3, 6, 8), mark: none))"
     )
     width = lambda body: drawn_size("graph", body)[0] / 28.35  # noqa: E731  (cm)
-    assert width(body.format(axis="")) > 30  # the axis at year 0
     assert "yaxis: (position: 1780)" in figures_typst.FAMILIES["graph"].rules
     assert width(body.format(axis=" yaxis: (position: 1780),")) < 10
+    assert width(body.format(axis="")) < 10
+
+
+def test_a_curve_far_from_the_origin_keeps_its_axes_on_its_frame():
+    """A curve far from the origin (x² − 6x + 10 on [2 ; 5], the frame from x = 1.5 and
+    y = 0.5), the axes left at 0: the theme drew each at 0, off the frame, the figure grown to
+    reach them, the x axis detached below the curve across an empty band. Each axis brought to
+    the frame's nearest edge (the axes crossing at its corner): the figure the size asked for,
+    and the same drawing as with the positions the rule writes; an axis whose 0 is within the
+    frame kept there; the values all below 0, the x axis at the frame's bottom all the same (at
+    its top, it ran through the y axis's name)."""
+    frame = (
+        "#lq.diagram(width: 6cm, height: 6cm, xlim: ({x0}, {x1}), ylim: ({y0}, {y1}),{axes}\n"
+        "  lq.plot((2, 3, 5), (2, 1, 5), mark: none, stroke: black + 1pt))"
+    )
+    far = {"x0": 1.5, "x1": 5.5, "y0": 0.5, "y1": 5.5}
+    left_alone = frame.format(axes="", **far)
+    placed = frame.format(axes=" xaxis: (position: 0.5), yaxis: (position: 1.5),", **far)
+    width, height = drawn_size("graph", left_alone)
+    assert width < 6 * 28.35 + 40 and height < 6 * 28.35 + 30  # pt: the numbers and names beside it
+    assert figures_typst.compile_svg("graph", left_alone) == figures_typst.compile_svg("graph", placed)
+    # the values all below 0: the x axis at the frame's start too
+    below = {"x0": -1, "x1": 5, "y0": -9, "y1": -4}
+    curve = "lq.plot((2, 3, 5), (2, 1, 5)"
+    low = frame.format(axes="", **below).replace(curve, "lq.plot((2, 3, 5), (-5, -8, -5)")
+    top = low.replace("ylim: (-9, -4),", "ylim: (-9, -4), xaxis: (position: -9),")
+    assert figures_typst.compile_svg("graph", low) == figures_typst.compile_svg("graph", top)
+    assert drawn_size("graph", low)[1] < 6 * 28.35 + 30
+    # 0 within the frame: the axes at 0, as before
+    near = frame.format(axes="", x0=-1, x1=5, y0=-1, y1=5)
+    assert figures_typst.compile_svg("graph", near) == figures_typst.compile_svg(
+        "graph", near.replace("ylim: (-1, 5),", "ylim: (-1, 5), xaxis: (position: 0), yaxis: (position: 0),")
+    )
 
 
 def _dashes(svg: str) -> list[tuple[float, float, float, float]]:
