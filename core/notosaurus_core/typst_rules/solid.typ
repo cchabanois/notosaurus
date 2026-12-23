@@ -920,7 +920,7 @@
       // a long name (with its coordinates): its whole width kept clear, sampled along it,
       // farther from its point when nothing near is free (a thin line then leads to it)
       let wide = body in longs
-      let half = if wide { 0.1 * _plain(body).clusters().len() } else { 0 }
+      let half = if wide { 0.1 * _name-chars(body) } else { 0 }
       let box-at(k, d) = {
         let (dx, dy) = (calc.cos(k * 45deg), calc.sin(k * 45deg))
         (c.at(0) + dx * (d + half * calc.abs(dx)), c.at(1) + dy * d)

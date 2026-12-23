@@ -53,6 +53,19 @@ def test_a_styled_parts_name_measured_by_its_text():
     assert height(styled) > bare + 10
 
 
+@pytest.mark.parametrize("name", ["$sqrt(x^2 + 1)$", "$(a + b c)/2$"])
+def test_a_parts_name_all_maths_measured_by_its_parts(name):
+    """A name that is one root or one fraction ($sqrt(x^2 + 1)$) was read as a single
+    character: judged to fit, it lay across the lens's circles. Its width guessed from its
+    parts (a root its radicand, a fraction its wider part), it goes under the diagram; a short
+    one ($x^2$) stays in the lens."""
+    venn = '#cetz.canvas({{ cetz-venn.venn2(name: "v"); part-label("v.ab", [{}]) }})'
+    height = lambda s: float(re.search(r'height="([\d.]+)', s).group(1))  # noqa: E731
+    bare = height(figures_typst.compile_svg("sets", '#cetz.canvas({ cetz-venn.venn2(name: "v") })'))
+    assert height(figures_typst.compile_svg("sets", venn.format(name))) > bare + 10
+    assert height(figures_typst.compile_svg("sets", venn.format("$x^2$"))) == bare
+
+
 def test_names_under_a_venn_diagram_never_overlap():
     """Two parts' names too wide for their parts and a region's name: all three went to the
     same height under the diagram, written over one another. Each in its own colour, the

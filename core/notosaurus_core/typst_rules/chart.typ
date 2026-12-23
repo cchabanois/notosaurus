@@ -3,6 +3,8 @@
 // Numbers written as the figure's language writes them: its decimal separator, set by
 // figures_typst.source from the AI's `#set text(lang: …)` (a point when none is said)
 #import "common.typ": *
+// A chart's texts: its names, numbers and titles, one size and font in every kind
+#let _txt(body) = text(10pt, font: "DejaVu Sans", body)
 // A statistics chart from counts: "bars" (a bar per value, as high as its count: a
 // diagramme en bâtons), "pie" (a circle, each sector count / total × 360°), "semi" (a half
 // circle, × 180°): the angles computed, never given; or "line", measures joined (a heart
@@ -79,7 +81,6 @@
   assert(written == "all" or type(written) == array, message: "written is \"all\" or a list of the boxes' names")
   assert(limits == auto or (type(limits) == array and limits.len() == 2 and limits.all(number) and limits.at(0) < limits.at(1)),
     message: "limits is the axis's (first, last) value")
-  let txt(body) = text(10pt, font: "DejaVu Sans", body)
   let num(x) = written-number(x, digits: 3)
   let all = boxes.map(b => b.at(1)).flatten()
   let (lo, hi) = if limits == auto { (calc.min(..all), calc.max(..all)) } else { limits }
@@ -91,7 +92,7 @@
   }
   let span = hi - lo
   let names = boxes.map(b => b.at(0)).filter(n => n != none)
-  let left = if names.len() == 0 { 0 } else { calc.max(..names.map(n => measure(txt(n)).width / 1cm)) + 0.3 }
+  let left = if names.len() == 0 { 0 } else { calc.max(..names.map(n => measure(_txt(n)).width / 1cm)) + 0.3 }
   let w = calc.max(6, 7.8 - left)
   // the axis's ends for a step: the description's, else the round values around the data
   let ends(s) = if limits == auto { (calc.floor(lo / s + 1e-9) * s, calc.ceil(hi / s - 1e-9) * s) } else { limits }
@@ -102,7 +103,7 @@
     let found = round-steps(span / 10, 10 * span)
       .find(c => {
         let (a0, a1) = ends(c)
-        let widest = calc.max(..ticks(c).map(t => measure(txt(num(t))).width / 1cm))
+        let widest = calc.max(..ticks(c).map(t => measure(_txt(num(t))).width / 1cm))
         c / (a1 - a0) * w >= widest + 0.15
       })
     if found == none { calc.pow(10, calc.ceil(calc.log(span, base: 10))) } else { found }
@@ -121,7 +122,7 @@
     for t in ticks(s) {
       line((px(t), 0), (px(t), top), stroke: 0.4pt + _grid)
       line((px(t), 0.1), (px(t), -0.1), stroke: 0.6pt)
-      content((px(t), -0.18), txt(num(t)), anchor: "north")
+      content((px(t), -0.18), _txt(num(t)), anchor: "north")
     }
     let lead = calc.round(s / calc.pow(10, calc.floor(calc.log(s, base: 10) + 1e-9)), digits: 3)
     let parts = (10, 5, 2).filter(k => k == 10 or (k == 5 and lead in (1, 5)) or (k == 2 and lead in (1, 2, 5)))
@@ -133,7 +134,7 @@
       }
     }
     line((0, 0), (w, 0), stroke: 0.8pt)
-    if axis != none { content((w, -0.7), txt(axis), anchor: "north-east") }
+    if axis != none { content((w, -0.7), _txt(axis), anchor: "north-east") }
     for (i, (name, (mn, q1, me, q3, mx))) in boxes.enumerate() {
       let y = (n - i) * pitch - pitch / 2 + 0.35
       line((px(mn), y), (px(q1), y), stroke: 0.9pt)
@@ -141,16 +142,16 @@
       for v in (mn, mx) { line((px(v), y - half / 2), (px(v), y + half / 2), stroke: 0.9pt) }
       rect((px(q1), y - half), (px(q3), y + half), fill: luma(225), stroke: 0.9pt)
       line((px(me), y - half), (px(me), y + half), stroke: 2pt)
-      if name != none { content((-0.3, y), txt(name), anchor: "east") }
+      if name != none { content((-0.3, y), _txt(name), anchor: "east") }
       if shown(name) {
         // each value at its x, above the box; one that would touch another goes below
         let placed = ()
         for v in (me, q1, q3, mn, mx) {
-          let width = measure(txt(num(v))).width / 1cm
+          let width = measure(_txt(num(v))).width / 1cm
           let (from, to) = (px(v) - width / 2 - 0.06, px(v) + width / 2 + 0.06)
           let above = placed.filter(p => p.at(0) and p.at(1) < to and from < p.at(2)).len() == 0
           placed.push((above, from, to))
-          let body = txt(num(v))
+          let body = _txt(num(v))
           if above { content((px(v), y + half + 0.06), body, anchor: "south") }
           else { content((px(v), y - half - 0.06), body, anchor: "north") }
         }
@@ -189,18 +190,17 @@
   assert(numbered or (written == () and step == auto),
     message: "pyramid: numbered: false shows a shape only, never a number written nor a step")
   let shown(c) = written == "all" or c in written
-  let txt(body) = text(10pt, font: "DejaVu Sans", body)
   let num(x) = written-number(x, digits: 3)
   let w = 3.4  // each side's length
   // the step: the description's, else the finest round one whose numbers fit apart, at most 6
   let ticks-end(s) = calc.ceil(top / s - 1e-9) * s
   let s = if step != auto { step } else {
-    let found = round-steps(top / 6, 10 * top).find(c => c * w / ticks-end(c) >= measure(txt(num(ticks-end(c)))).width / 1cm + 0.25)
+    let found = round-steps(top / 6, 10 * top).find(c => c * w / ticks-end(c) >= measure(_txt(num(ticks-end(c)))).width / 1cm + 0.25)
     if found == none { round-step(top, 2) } else { found }
   }
   let end = if numbered { ticks-end(s) } else { top }
   let unit = w / end
-  let gap = calc.max(..classes.map(c => measure(txt(c)).width / 1cm)) + 0.4  // the classes' column
+  let gap = calc.max(..classes.map(c => measure(_txt(c)).width / 1cm)) + 0.4  // the classes' column
   let row = 0.55
   let n = classes.len()
   let height = n * row
@@ -215,7 +215,7 @@
           let x = x0 + sign * d
           if k > 0 { line((x, 0), (x, height), stroke: 0.4pt + _grid) }
           line((x, 0), (x, -0.08), stroke: 0.6pt)
-          content((x, -0.16), txt(num(k * s)), anchor: "north")
+          content((x, -0.16), _txt(num(k * s)), anchor: "north")
         }
       }
     }
@@ -229,15 +229,15 @@
           rect((x0, y - row * 0.42), (x0 + sign * v * unit, y + row * 0.42), fill: colours.at(side), stroke: 0.5pt + luma(90))
         }
         if numbered and shown(classes.at(i)) {
-          content((x0 + sign * (v * unit + 0.08), y), txt(num(v)), anchor: if sign < 0 { "east" } else { "west" })
+          content((x0 + sign * (v * unit + 0.08), y), _txt(num(v)), anchor: if sign < 0 { "east" } else { "west" })
         }
       }
       // the series' name above its side, a patch of its colour before it
-      let label = box(width: 0.3cm, height: 0.3cm, baseline: 5%, fill: colours.at(side), stroke: 0.5pt + luma(90)) + h(0.15cm) + txt(name)
+      let label = box(width: 0.3cm, height: 0.3cm, baseline: 5%, fill: colours.at(side), stroke: 0.5pt + luma(90)) + h(0.15cm) + _txt(name)
       content((x0 + sign * w / 2, height + 0.3), label, anchor: "south")
     }
-    for (i, c) in classes.enumerate() { content((0, (i + 0.5) * row), txt(c)) }
-    if axis != none { content((0, if numbered { -0.65 } else { -0.2 }), txt(axis), anchor: "north") }
+    for (i, c) in classes.enumerate() { content((0, (i + 0.5) * row), _txt(c)) }
+    if axis != none { content((0, if numbered { -0.65 } else { -0.2 }), _txt(axis), anchor: "north") }
   })
 }
 // kind "histogram": classes side by side, each (from, to, count), sorted by their bounds; a
@@ -261,7 +261,6 @@
   let heights = if equal { classes.map(v => v.at(2)) } else { classes.map(v => v.at(2) / (v.at(1) - v.at(0))) }
   let top = calc.max(..heights)
   assert(top > 0, message: "the counts add up to more than 0")
-  let txt(body) = text(10pt, font: "DejaVu Sans", body)
   let s = if step != auto and equal { step } else { round-step(top, 6) }
   let ymax = calc.ceil(top / s - 1e-9) * s
   let (x0, x1) = (classes.first().at(0), classes.last().at(1))
@@ -279,25 +278,25 @@
         let y = py(k * s)
         line((0, y), (w, y), stroke: 0.4pt + _grid)
         line((-0.08, y), (0, y), stroke: 0.6pt)
-        content((-0.16, y), txt(written-number(k * s)), anchor: "east")
+        content((-0.16, y), _txt(written-number(k * s)), anchor: "east")
       }
-      content((-0.16, 0), txt("0"), anchor: "east")
+      content((-0.16, 0), _txt("0"), anchor: "east")
     }
     for (i, (a, b, c)) in classes.enumerate() {
       if c > 0 { rect((px(a), 0), (px(b), py(heights.at(i))), fill: if colours == () { luma(185) } else { colours.at(calc.rem(i, colours.len())) }, stroke: 0.6pt + luma(40)) }
       if written == "all" or a in written or a in hidden {
-        content(((px(a) + px(b)) / 2, py(heights.at(i)) + 0.08), txt(value(a, c)), anchor: "south")
+        content(((px(a) + px(b)) / 2, py(heights.at(i)) + 0.08), _txt(value(a, c)), anchor: "south")
       }
     }
     // each bound once under the axis (a class's end, the next one's start)
     for x in (classes.map(v => v.at(0)) + classes.map(v => v.at(1))).sorted().dedup() {
       line((px(x), 0), (px(x), -0.08), stroke: 0.6pt)
-      content((px(x), -0.16), txt(written-number(x)), anchor: "north")
+      content((px(x), -0.16), _txt(written-number(x)), anchor: "north")
     }
     line((0, 0), (w + 0.35, 0), stroke: 0.8pt, mark: (end: ">", fill: black))
     line((0, 0), (0, h + 0.45), stroke: 0.8pt, mark: (end: ">", fill: black))
-    if axis != none { content((0.12, h + 0.45), txt(axis), anchor: "west") }
-    if axes.at(0) != none { content((w + 0.35, -0.6), txt(axes.at(0)), anchor: "north-east") }
+    if axis != none { content((0.12, h + 0.45), _txt(axis), anchor: "west") }
+    if axes.at(0) != none { content((w + 0.35, -0.6), _txt(axes.at(0)), anchor: "north-east") }
   })
 }
 // A climate chart (diagramme ombrothermique): each month's precipitation as a bar, its mean
@@ -313,7 +312,6 @@
     message: "a climate chart's values are its months, (month, precipitation, temperature) each: (\"J\", 45, 5), the precipitation 0 or more",
   )
   assert(type(axes) == array and axes.len() == 2, message: "axes is (the precipitation's title, the temperature's)")
-  let txt(body) = text(10pt, font: "DejaVu Sans", body)
   let (rain, temp) = (values.map(v => v.at(1)), values.map(v => v.at(2)))
   // the temperature's range, the precipitation's halved standing in it (P = 2T)
   let lo = calc.min(0, ..temp)
@@ -337,17 +335,17 @@
       // the precipitation's numbers at the left (never under 0), the temperature's at the right
       if t >= 0 {
         line((0, y), (-0.08, y), stroke: 0.6pt)
-        content((-0.16, y), text(fill: blue, txt(written-number(2 * t))), anchor: "east")
+        content((-0.16, y), text(fill: blue, _txt(written-number(2 * t))), anchor: "east")
       }
       line((w, y), (w + 0.08, y), stroke: 0.6pt)
-      content((w + 0.16, y), text(fill: red, txt(written-number(t))), anchor: "west")
+      content((w + 0.16, y), text(fill: red, _txt(written-number(t))), anchor: "west")
     }
     // the bars from the precipitation's 0, the temperature's 0 too
     for (i, p) in rain.enumerate() {
       if p > 0 { rect((px(i) - 0.36 * slot, py(0)), (px(i) + 0.36 * slot, py(p / 2)), fill: blue.lighten(45%), stroke: 0.5pt + blue) }
     }
     for (i, v) in values.enumerate() {
-      content((px(i), -0.16), txt(v.at(0)), anchor: "north")
+      content((px(i), -0.16), _txt(v.at(0)), anchor: "north")
     }
     line((0, py(0)), (w, py(0)), stroke: 0.8pt)
     if t0 < 0 { line((0, 0), (w, 0), stroke: 0.6pt) }
@@ -357,8 +355,8 @@
     line(..curve, stroke: (paint: red, thickness: 1.4pt, join: "round"))
     for (i, t) in temp.enumerate() { circle((px(i), py(t)), radius: 0.06, fill: red, stroke: none) }
     let (pt, tt) = axes
-    if pt != none { content((-0.12, h + 0.45), text(fill: blue, txt(pt)), anchor: "south-west") }
-    if tt != none { content((w + 0.12, h + 0.45), text(fill: red, txt(tt)), anchor: "south-east") }
+    if pt != none { content((-0.12, h + 0.45), text(fill: blue, _txt(pt)), anchor: "south-west") }
+    if tt != none { content((w + 0.12, h + 0.45), text(fill: red, _txt(tt)), anchor: "south-east") }
   })
 }
 #let chart(kind: "bars", values: (), written: auto, hidden: (), unit: none, degrees: false, axis: none, axes: (none, none), step: auto,
@@ -462,7 +460,6 @@
   let shown(label) = written == "all" or label in written or label in hidden
   let palette = if colours == () { _palette } else { colours }
   let bar(i) = if colours == () { luma(55) } else { colours.at(calc.rem(i, colours.len())) }
-  let txt(body) = text(10pt, font: "DejaVu Sans", body)
   // a number as the figure's language writes it: whole, or with its decimal separator; to
   // the thousandth (a probability, 0,078), an angle to the tenth
   let num(x, digits: 3) = written-number(x, digits: digits)
@@ -520,7 +517,7 @@
         let x = px(x0 + k * sx)
         if x > 1e-9 { line((x, 0), (x, h), stroke: 0.4pt + _grid) }
         line((x, 0), (x, -0.08), stroke: 0.6pt)
-        content((x, -0.16), txt(num(x0 + k * sx)), anchor: "north")
+        content((x, -0.16), _txt(num(x0 + k * sx)), anchor: "north")
       }
       let (red, blue) = (rgb("#b03a2e"), rgb("#1f5fa8"))
       // each line's look: a colour, a dash and a point of its own (told apart in grey too)
@@ -550,7 +547,7 @@
         if k > 0 { line((0, y), (w, y), stroke: 0.4pt + _grid) }
         if numbered {
           line((0, y), (-0.08, y), stroke: 0.6pt)
-          content((-0.16, y), txt(num(y0 + k * sy)), anchor: "east")
+          content((-0.16, y), _txt(num(y0 + k * sy)), anchor: "east")
         }
       }
       // a right axis: the x axis ends on it, its own numbers taking the room beyond
@@ -559,13 +556,13 @@
       line((0, 0), (0, h + 0.45), stroke: 0.8pt, mark: (end: ">", fill: black))
       let (xt, yt) = axes
       // two measures: each axis's title in its line's colour
-      let titled(body, paint) = text(fill: if second == none { black } else { paint }, txt(body))
+      let titled(body, paint) = text(fill: if second == none { black } else { paint }, _txt(body))
       if yt != none { content((0.12, h + 0.45), titled(yt, red), anchor: "west") }
       // the x title under the axis's end; with events under the axis, at its arrow's tip
       // instead (their labels' arrows would cross it)
       if xt != none and (marks != () or spans != ()) and second == none {
-        content((w + 0.45, 0), txt(xt), anchor: "west")
-      } else if xt != none { content((w + 0.35, -0.55), txt(xt), anchor: "north-east") }
+        content((w + 0.45, 0), _txt(xt), anchor: "west")
+      } else if xt != none { content((w + 0.35, -0.55), _txt(xt), anchor: "north-east") }
       if second != none {
         let zs = second.values.map(v => v.at(1))
         let (z0, z1, sz) = graduation(zs, auto, false)
@@ -573,12 +570,12 @@
         for k in range(int(calc.round((z1 - z0) / sz)) + 1) {
           let y = pz(z0 + k * sz)
           line((w, y), (w + 0.08, y), stroke: 0.6pt)
-          content((w + 0.16, y), text(fill: blue, txt(num(z0 + k * sz))), anchor: "west")
+          content((w + 0.16, y), text(fill: blue, _txt(num(z0 + k * sz))), anchor: "west")
         }
         line((w, 0), (w, h + 0.45), stroke: 0.8pt, mark: (end: ">", fill: black))
         // its title at the right, a row higher when both titles don't fit side by side
         if second.at("axis", default: none) != none {
-          let wide(body) = measure(txt(body)).width / 1cm
+          let wide(body) = measure(_txt(body)).width / 1cm
           let both = (if yt == none { 0 } else { wide(yt) }) + wide(second.axis) + 0.5
           let y = if both > w { h + 0.95 } else { h + 0.45 }
           content((w + 0.12, y), titled(second.axis, blue), anchor: "east")
@@ -596,7 +593,7 @@
         for (i, (x, y)) in vs.enumerate() {
           point(points.at(i), look)
           if written == "all" or x in written or x in hidden {
-            content((points.at(i).at(0), points.at(i).at(1) + 0.12), text(fill: if named { look.paint } else { black }, txt(value(x, y))), anchor: "south")
+            content((points.at(i).at(0), points.at(i).at(1) + 0.12), text(fill: if named { look.paint } else { black }, _txt(value(x, y))), anchor: "south")
           }
         }
       }
@@ -611,7 +608,7 @@
         let name = "y = " + coefficient(a) + "x" + if b == 0 { "" } else { sign + coefficient(calc.abs(b)) }
         // named at its right end
         let end = if px(xb) >= px(xa) { xb } else { xa }
-        content((px(end) + 0.1, py(a * end + b)), text(fill: rgb("#1f5fa8"), txt(name)), anchor: "west")
+        content((px(end) + 0.1, py(a * end + b)), text(fill: rgb("#1f5fa8"), _txt(name)), anchor: "west")
       }
       // the lines' names: a legend at the right, each with its line's look
       if named {
@@ -620,7 +617,7 @@
           let y = h - k * 0.5
           line((w + 0.55, y), (w + 1.25, y), stroke: (paint: look.paint, thickness: 1.3pt, dash: look.dash))
           point((w + 0.9, y), look)
-          content((w + 1.4, y), txt(name), anchor: "west")
+          content((w + 1.4, y), _txt(name), anchor: "west")
         }
       }
       // The events' and the stretches' labels under the axis, under its title's row, each
@@ -629,13 +626,13 @@
       events += spans.map(((a, b, label)) => (x: (px(a) + px(b)) / 2, label: label, mark: false))
       let rows = ()  // each row's right edge so far
       for e in events.sorted(key: e => e.x) {
-        let half = measure(txt(e.label)).width / 1cm / 2
+        let half = measure(_txt(e.label)).width / 1cm / 2
         let row = rows.position(r => r + 0.15 < e.x - half)
         if row == none { rows.push(e.x + half); row = rows.len() - 1 } else { rows.at(row) = e.x + half }
         let y = -0.75 - row * 0.45
         if e.mark { line((e.x, h), (e.x, 0), stroke: (paint: luma(90), thickness: 0.8pt, dash: "dashed")) }
         line((e.x, y + 0.05), (e.x, -0.48), stroke: 0.6pt + luma(90), mark: (end: ">", fill: luma(90), scale: 0.6))
-        content((e.x, y), txt(e.label), anchor: "north")
+        content((e.x, y), _txt(e.label), anchor: "north")
       }
     } else if kind == "bars" {
       let top = calc.max(..values.map(v => v.at(1)))
@@ -657,7 +654,7 @@
       let step = if horizontal and not given-step {
         let fits = rounds.filter(s => s >= step).find(s => {
           let end = calc.ceil(top / s - 1e-9) * s
-          s * w / end >= measure(txt(num(end))).width / 1cm + 0.2
+          s * w / end >= measure(_txt(num(end))).width / 1cm + 0.2
         })
         if fits == none { step } else { fits }
       } else { step }
@@ -668,24 +665,24 @@
         let unit = w / ymax
         // a name longer than 3.2 cm on two lines or more, at the right of its column; each row
         // as high as the highest name, so that a name on two lines never meets the next
-        let name(label) = if measure(txt(label)).width / 1cm > 3.2 { box(width: 3.2cm, align(right, txt(label))) } else { txt(label) }
+        let name(label) = if measure(_txt(label)).width / 1cm > 3.2 { box(width: 3.2cm, align(right, _txt(label))) } else { _txt(label) }
         let row = calc.max(0.75, ..values.map(v => measure(name(v.at(0))).height / 1cm + 0.3))
         let h = row * values.len()
         for k in range(1, marks-n + 1) {
           let x = k * step * unit
           line((x, 0), (x, h), stroke: 0.4pt + _grid)
           line((x, 0), (x, -0.08), stroke: 0.6pt)
-          content((x, -0.16), txt(num(k * step)), anchor: "north")
+          content((x, -0.16), _txt(num(k * step)), anchor: "north")
         }
-        content((0, -0.16), txt("0"), anchor: "north")
+        content((0, -0.16), _txt("0"), anchor: "north")
         line((0, 0), (0, h + 0.2), stroke: 0.8pt)
         line((0, 0), (w + 0.45, 0), stroke: 0.8pt, mark: (end: ">", fill: black))
-        if axis != none { content((w + 0.45, -0.62), txt(axis), anchor: "north-east") }
+        if axis != none { content((w + 0.45, -0.62), _txt(axis), anchor: "north-east") }
         for (i, (label, count)) in values.enumerate() {
           let y = h - row * (i + 0.5)
           if count > 0 { rect((0, y - 0.13), (count * unit, y + 0.13), fill: bar(i), stroke: none) }
           content((-0.16, y), name(label), anchor: "east")
-          if shown(label) { content((count * unit + 0.1, y), txt(value(label, count)), anchor: "west") }
+          if shown(label) { content((count * unit + 0.1, y), _txt(value(label, count)), anchor: "west") }
         }
       } else {
       let h = 4.0
@@ -693,14 +690,14 @@
       // each bar's room: its label's width at least, so that long names never overlap; a
       // name longer than 2.4 cm on two lines or more, never widening the whole chart
       let wide = 2.4
-      let name(label) = if measure(txt(label)).width / 1cm > wide { box(width: wide * 1cm, align(center, txt(label))) } else { txt(label) }
+      let name(label) = if measure(_txt(label)).width / 1cm > wide { box(width: wide * 1cm, align(center, _txt(label))) } else { _txt(label) }
       // many bars (a probability law of 21 values): each narrower, the chart about 10 cm wide
       // (1.5 cm each, it was 31 cm, drawn tiny on a card)
       let least = if values.len() <= 7 { 1.5 } else { calc.max(0.45, 10.5 / values.len()) }
       let slot = calc.max(least, ..values.map(v => measure(name(v.at(0))).width / 1cm + 0.3))
       // every count written by default, unless they don't fit over their bars (21 bars of a
       // probability law: their values on one another, on the interval's name): none then
-      let crowded = written == "all" and given-written == auto and values.any(v => measure(txt(value(v.at(0), v.at(1)))).width / 1cm > slot - 0.1)
+      let crowded = written == "all" and given-written == auto and values.any(v => measure(_txt(value(v.at(0), v.at(1)))).width / 1cm > slot - 0.1)
       let shown-any = shown
       let shown(label) = if crowded { label in hidden } else { shown-any(label) }
       let w = slot * values.len()
@@ -709,12 +706,12 @@
         let y = k * step * unit
         line((0, y), (w, y), stroke: 0.4pt + _grid)
         line((-0.08, y), (0, y), stroke: 0.6pt)
-        content((-0.16, y), txt(num(k * step)), anchor: "east")
+        content((-0.16, y), _txt(num(k * step)), anchor: "east")
       }
-      content((-0.16, 0), txt("0"), anchor: "east")
+      content((-0.16, 0), _txt("0"), anchor: "east")
       line((0, 0), (w + 0.3, 0), stroke: 0.8pt)
       line((0, 0), (0, h + 0.45), stroke: 0.8pt, mark: (end: ">", fill: black))
-      if axis != none { content((0.12, h + 0.45), txt(axis), anchor: "west") }
+      if axis != none { content((0.12, h + 0.45), _txt(axis), anchor: "west") }
       // spans behind the bars: from the first bar's left edge to the last's right, shaded, their
       // label at their top; marks: a dashed line through the bar, its label over the chart
       let key(v) = if type(v) == str { v.trim() } else { str(v) }
@@ -723,17 +720,17 @@
       for (i, (a, b, label)) in spans.enumerate() {
         let (xa, xb) = (calc.min(at(a), at(b)) - slot / 2, calc.max(at(a), at(b)) + slot / 2)
         rect((xa, 0), (xb, h + 0.15), fill: rgb(250, 215, 150, 110), stroke: none)
-        content(((xa + xb) / 2, h + 0.2), txt(label), anchor: "south")
+        content(((xa + xb) / 2, h + 0.2), _txt(label), anchor: "south")
       }
       for (i, (label, count)) in values.enumerate() {
         let x = slot * (i + 0.5)
         if count > 0 { rect((x - calc.min(0.11, slot * 0.25), 0), (x + calc.min(0.11, slot * 0.25), count * unit), fill: bar(i), stroke: none) }
         content((x, -0.14), name(label), anchor: "north")
-        if shown(label) { content((x, count * unit + 0.08), txt(value(label, count)), anchor: "south") }
+        if shown(label) { content((x, count * unit + 0.08), _txt(value(label, count)), anchor: "south") }
       }
       for (v, label) in marks {
         line((at(v), 0), (at(v), h + 0.15), stroke: (paint: rgb("#b3261e"), thickness: 0.8pt, dash: "dashed"))
-        content((at(v), if spans == () { h + 0.2 } else { h + 0.75 }), text(fill: rgb("#b3261e"), txt(label)), anchor: "south")
+        content((at(v), if spans == () { h + 0.2 } else { h + 0.75 }), text(fill: rgb("#b3261e"), _txt(label)), anchor: "south")
       }
       }
     } else {
@@ -758,7 +755,7 @@
       for t in sectors {
         let mid = t.start - t.angle / 2
         let (c, s) = (calc.cos(mid), calc.sin(mid))
-        let body = align(center, txt({
+        let body = align(center, _txt({
           t.label
           if shown(t.label) {
             linebreak()

@@ -306,6 +306,11 @@
       bonds.push((from: s, to: e, line: (ls, le), ends: ends))
     }
   }
+  // The atoms and bonds read by alchemist's own names for them in cetz (an atom's corners, a
+  // bond's ends), not its documented API: a version naming them otherwise finds none, and
+  // the marks would be laid out on nothing or the AI told to name atoms it has named
+  assert(frags.len() == 0 or atoms.len() > 0, message: "chemistry: alchemist's atoms not found in its drawing (its anchors' names changed)")
+  assert(atoms.len() < 2 or bonds.len() > 0, message: "chemistry: alchemist's bonds not found in its drawing (its anchors' names changed)")
   // the bonds leaving an atom: their directions
   let leaving(n) = bonds
     .map(b => if b.ends.at(0) == n { _unit(_sub(b.to, b.from)) } else if b.ends.at(1) == n {

@@ -287,7 +287,7 @@
   if own { p = (p.at(0), p.at(1) - 0.4) }
   // outside every set ("v.not-ab"): beside the universe's name written at that anchor
   if part.split(".").last().starts-with("not") { p = (p.at(0) + 0.6, p.at(1)) }
-  if 0.24 * _plain(label).clusters().len() <= room {
+  if 0.24 * _name-chars(label) <= room {
     content(p, label)
   } else {
     let bottom = cetz.coordinate.resolve(ctx, part.split(".").first() + ".south").at(1).at(1)

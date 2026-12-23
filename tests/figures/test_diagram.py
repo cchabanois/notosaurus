@@ -473,3 +473,12 @@ def test_a_slanting_arrows_label_goes_along_it():
     )
     turned = re.findall(r'transform="matrix\(([-\d.]+) ([-\d.]+) ', svg)
     assert any(abs(float(b)) > 0.1 for _, b in turned)
+
+
+def test_a_schemes_card_is_the_card_figures_are_fitted_to():
+    """scheme() wraps its texts for a card of its own size, written in the preamble (Typst can't
+    read Python's): changed on one side only, its texts were wrapped for a card no figure is
+    shown on."""
+    typ = (figures_typst.RULES / "diagram.typ").read_text(encoding="utf-8")
+    card = re.search(r"#let _sch-card = \((\d+), (\d+)\)", typ)
+    assert card and (int(card[1]), int(card[2])) == figures_typst.CARD_PX
