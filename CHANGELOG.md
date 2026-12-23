@@ -39,6 +39,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Fixed
 
+- A Venn diagram's part named by a formula (a root, a fraction) has its name written under the diagram when it doesn't fit in the part, instead of across its circles.
 - Maps: rivers no longer split or misspelt ("Rhne"), a country lying in another drawn over it (Lesotho, West Berlin), no dot hiding an icon.
 - A map naming a place the atlas lacks is drawn by the atlas without it, no longer roughly by hand.
 - 🧩 Scratch scripts: an "if … else" block is drawn without a white gap under its last blocks (blockst 0.4.3).
