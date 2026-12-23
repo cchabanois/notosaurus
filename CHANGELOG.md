@@ -42,6 +42,10 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Fixed
 
+- An edit made while cards are being added to Anki or exported is no longer lost, and another lesson opened meanwhile is no longer taken as sent.
+- Edits whose save failed are saved again before another lesson is opened, or you are asked before losing them.
+- A picture or a card saved while the AI corrects a lesson is no longer lost.
+- One damaged lesson no longer stops the import of all the others: it is left out, and the page says so.
 - « Schéma ou carte à compléter » on a map: the names written on its countries, cities and seas are hidden as labels, no longer "no card found".
 - In a diagram of boxes and arrows, the words on an arrow are no longer cut or hidden under other words when the diagram can make room for them.
 - A map or a diagram to complete from a photo no longer ends with "no card found" on the phone: when the quick answer finds no card, the AI looks again more carefully.
