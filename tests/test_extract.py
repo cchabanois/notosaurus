@@ -9,7 +9,7 @@ from helpers import run
 from app import settings
 from app.models import Generated, LessonIn
 from notosaurus_core import ai, correction, llm, prompts
-from notosaurus_core.models import Mask
+from notosaurus_core.models import Card, Mask
 from notosaurus_core.prompts import ExtractOptions
 
 
@@ -748,3 +748,77 @@ def test_a_quick_extraction_with_no_card_is_asked_again_with_thinking(monkeypatc
     monkeypatch.setattr(ai, "_ask_provider", answering(cards_when_quick=True))
     run(llm.extract_cards(s, [], "Carte à compléter", ExtractOptions(quick=True)))
     assert asked == [True]
+
+
+def _answers(monkeypatch, *answers):
+    """The AI giving each of `answers` in turn (its cards' backs, or an error); what it was
+    asked, the cards told on the way."""
+    asked, told, left = [], [], list(answers)
+
+    async def answer(s, images, text, schema, *args, quick=False, on_card=None, **options):
+        asked.append(quick)
+        backs = left.pop(0)
+        if isinstance(backs, Exception):
+            raise backs
+        cards = [{"front": f"Ville {back} ?", "back": back} for back in backs]
+        for card in cards if on_card else []:
+            await on_card(card)
+        return schema.model_validate({"deck": "Villes", "cards": cards})
+
+    async def on_card(card):
+        told.append(card and card["back"])
+
+    monkeypatch.setattr(ai, "_ask_provider", answer)
+    return asked, told, on_card
+
+
+def _made(on_card=None, photos=1, provider="gemini", **options):
+    from notosaurus_core.config import AIConfig
+    from notosaurus_core.prompts import ExtractOptions
+
+    images = [llm.Image(b"not a photo", "image/jpeg")] * photos
+    found = run(llm.extract_cards(AIConfig(llm=provider), images, "Automatique", ExtractOptions(**options), on_card))
+    return [c.back for c in found.deck.cards]
+
+
+def test_a_page_giving_hardly_any_card_is_asked_once_more(monkeypatch):
+    """Gemini, losing its thread on the first card, closed a valid answer there: a map's 25
+    cities made one card, nothing said. Asked once more, the fuller answer kept, the cards
+    told before dropped."""
+    asked, told, on_card = _answers(monkeypatch, ["Lyon"], ["Lyon", "Lille", "Nice"])
+    assert _made(on_card, quick=True) == ["Lyon", "Lille", "Nice"]
+    assert asked == [True, True]
+    assert told == ["Lyon", None, "Lyon", "Lille", "Nice"]
+
+
+def test_a_page_with_little_to_learn_keeps_its_cards(monkeypatch):
+    """Asked once more, never twice; no fuller, or failing: the first answer stands."""
+    from notosaurus_core.calls import ExtractionError
+
+    asked, *_ = _answers(monkeypatch, ["Lyon", "Lille"], ["Nice"])
+    assert _made() == ["Lyon", "Lille"] and len(asked) == 2
+    asked, *_ = _answers(monkeypatch, ["Lyon"], ExtractionError("llm.overloaded"))
+    assert _made() == ["Lyon"] and len(asked) == 2
+
+
+def test_few_cards_are_not_asked_again_when_they_are_expected(monkeypatch):
+    """Enough cards, no photo (the prompt says what to make), or a lesson's next pages (the
+    cards it has aren't made again), another AI (never seen to do it): one call, as before."""
+    for backs, options in (
+        (["Lyon", "Lille", "Nice"], {}),
+        (["Lyon"], {"photos": 0}),
+        (["Lyon"], {"existing": ("Ville Lille ?",)}),
+        (["Lyon"], {"provider": "anthropic"}),
+    ):
+        asked, *_ = _answers(monkeypatch, backs)
+        assert _made(**options) == backs and len(asked) == 1
+
+
+def test_the_ai_s_notes_never_name_a_part_of_the_deck():
+    """Gemini wrote its notes, once 25,000 characters, in a card's "subdeck": Anki would have
+    shown them as a deck's name. A real part's name stays, even a long one."""
+    from notosaurus_core.cards import without_repeats
+
+    name = "Méthode générale d'étude des variations d'une fonction : résumé de cours et méthodes"
+    cards = [Card(front="a", back="b", subdeck=name), Card(front="c", back="d", subdeck="La masse volumique. " * 20)]
+    assert [c.subdeck for c in without_repeats(cards)] == [name, ""]
