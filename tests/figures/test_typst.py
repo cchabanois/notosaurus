@@ -299,6 +299,8 @@ def test_credited_with_what_its_typst_uses():
     formula = '#skeletize({ fragment("CH_3"); single(); fragment("OH") })'
     assert figures_typst.made_with("chemistry", balls)[1:] == ["cetz 0.5.2"]
     assert figures_typst.made_with("chemistry", formula)[1:] == ["alchemist 0.2.0"]
+    # a molecule from its SMILES: typed-smiles', though the preamble gives its smiles defaults
+    assert figures_typst.made_with("chemistry", '#smiles("CCO")')[1:] == ["typed-smiles 0.14.0"]
     polar = formula.replace("})", '; charge("fragment-0", "δ+") })')  # our charges, drawn with cetz
     assert sorted(figures_typst.made_with("chemistry", polar)[1:]) == ["alchemist 0.2.0", "cetz 0.5.2"]
     assert figures_typst.made_with("geometry", TRIANGLE)[1:] == ["ctz-euclide 0.3.0"]

@@ -67,6 +67,24 @@
 
 // A text's characters, to measure or compare it: a name's letters, a space for what has none
 #let _plain(c) = if type(c) == str { c } else if c.has("text") { c.text } else if c.has("children") { c.children.map(_plain).join() } else if c.has("body") { _plain(c.body) } else if c.has("child") { _plain(c.child) } else { " " }
+// A name's width in letters, guessed where nothing can be measured (inside a canvas): a
+// fraction its wider part, a root its radicand and its sign, an exponent or an index smaller,
+// a prime less; a space none. Never _plain's length: a name all maths ($x^2$, $sqrt(2)$,
+// $3/4$) was one letter wide there.
+#let _name-chars(c) = {
+  if type(c) == str { return c.clusters().len() }
+  let f = c.func()
+  if f == [ ].func() { 0 } else if f == math.accent { _name-chars(c.base) } else if f == math.frac {
+    calc.max(_name-chars(c.num), _name-chars(c.denom))
+  } else if f == math.root { _name-chars(c.radicand) + 1 } else if f == math.primes { 0.3 * c.count } else if (
+    f == math.attach
+  ) {
+    let scripts = ("t", "b", "tr", "br", "tl", "bl").filter(k => c.has(k))
+    _name-chars(c.base) + 0.6 * scripts.map(k => _name-chars(c.at(k))).sum(default: 0)
+  } else if c.has("text") { c.text.clusters().len() } else if c.has("children") {
+    c.children.map(_name-chars).sum(default: 0)
+  } else if c.has("body") { _name-chars(c.body) } else if c.has("child") { _name-chars(c.child) } else { 1 }
+}
 
 // Colours that mean the same in every family: a cell, a base or a word the description
 // marks; a graduation's grid

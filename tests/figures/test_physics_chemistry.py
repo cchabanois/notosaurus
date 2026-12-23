@@ -1,5 +1,5 @@
-"""The circuit (ohmage), mechanics (our mechanics function) and chemistry (alchemist)
-families."""
+"""The circuit (ohmage), mechanics (our mechanics function) and chemistry (typed-smiles,
+alchemist) families."""
 
 import io
 import json
@@ -726,6 +726,25 @@ def _meet(r, s):
     return r[0] < s[2] and s[0] < r[2] and r[1] < s[3] and s[1] < r[3]
 
 
+@pytest.mark.parametrize(
+    ("renamed", "said"),
+    [
+        ("if f.name in ctx.nodes {", "atoms not found"),
+        ('k + "-end-anchor" in ctx.nodes', "bonds not found"),
+    ],
+)
+def test_alchemists_drawing_not_read_said_so(monkeypatch, renamed, said):
+    """The marks read the molecule by alchemist's own names in cetz, not its documented API.
+    Under a version naming them otherwise, the bonds were silently none (the marks laid out
+    as on lone atoms) and the atoms none (the AI told to name atoms it had named): said so."""
+    family = figures_typst.FAMILIES["chemistry"]
+    assert renamed in family.preamble
+    gone = family.preamble.replace(renamed, renamed.replace("ctx.nodes", "()"))
+    monkeypatch.setitem(figures_typst.FAMILIES, "chemistry", figures_typst.Family(gone, family.rules))
+    with pytest.raises(figures_typst.Unusable, match=said):
+        figures_typst.compile_svg("chemistry", f'#skeletize({{\n  {HCL}\n  charge("H", "δ+")\n}})')
+
+
 def test_a_charge_set_on_its_atoms_free_side():
     """Each charge beside its atom, opposite its bonds, clear of every atom and other charge."""
     got = layout(WATER, 'charge("O", "δ-") + charge(("H1", "H2"), "δ+")')
@@ -1119,3 +1138,23 @@ def test_the_periodic_tables_elements_are_its_own(tmp_path):
         figures_typst.compile_svg("chemistry", '#periodic-table(hidden: ("Xx",))')
     # the whole table on a card: readable fitted to a phone
     assert figures_typst.compile_svg("chemistry", "#periodic-table(periods: 7, families: ((1, [Alcalins]),))")
+
+
+def test_the_chemistry_rules_molecules_and_reactions_compile_readable():
+    """Every molecule, formula and reaction the rule shows compiles and reads on a card: a
+    reaction of three molecules at typed-smiles' own sizes was refused as too small."""
+    rule = figures_typst.FAMILIES["chemistry"].rules
+    calls = [c for c in re.findall(r"`#?((?:smiles|ce|reaction|grid)\([^`]*\))`", rule) if "..." not in c]
+    assert any(c.startswith("reaction(") for c in calls) and any("show-h" in c for c in rule.split("`"))
+    for call in calls:
+        assert figures_typst.compile_svg("chemistry", "#" + call).startswith("<svg"), call
+
+
+def test_a_molecule_from_its_smiles_drawn_black_unless_coloured():
+    """A molecule from its SMILES in black, as alchemist draws them (typed-smiles' own CPK
+    colours put sulphur in pale yellow, chlorine in bright green); its colours when asked."""
+    plain = figures_typst.compile_svg("chemistry", '#smiles("OCCCl")')
+    coloured = figures_typst.compile_svg("chemistry", '#smiles("OCCCl", color: true)')
+    colours = lambda svg: set(re.findall(r'(?:fill|stroke)="(#[0-9a-f]{6})"', svg)) - {"#000000", "#ffffff"}  # noqa: E731
+    assert not colours(plain), colours(plain)
+    assert colours(coloured)

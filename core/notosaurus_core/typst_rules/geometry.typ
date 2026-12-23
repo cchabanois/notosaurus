@@ -2,6 +2,9 @@
 #import "@preview/ctz-euclide:0.3.0": *
 // The cetz ctz-euclide draws with (0.5.2): its drawing and the canvas of one version
 #import "@preview/cetz:0.5.2"
+// Numbers written as the figure's language writes them: its decimal separator, set by
+// figures_typst.source from the AI's `#set text(lang: …)` (a point when none is said)
+#import "common.typ": *
 // A fraction shown on a shape: a disc, a bar or a rectangle (`rows` rows) cut into `parts`
 // equal parts, exactly `coloured` of them filled whole (a disc's from the top, clockwise; a
 // bar's or a rectangle's from the left, row by row), every bar or rectangle the same outside:
@@ -137,9 +140,6 @@
     }
   })
 }
-// Numbers written as the figure's language writes them: its decimal separator, set by
-// figures_typst.source from the AI's `#set text(lang: …)` (a point when none is said)
-#import "common.typ": *
 // A number line, everything on it placed from its values: its line from half a step before
 // its first tick to half a step after its last, a tick each `step`, each value v at
 // (v − first) × scale. numbers: true its whole numbers written under their ticks, false
@@ -156,9 +156,6 @@
 // numbers) or given as values (1e-8, never the exponent −8); a tick at each power of ten, 10ⁿ
 // written every `step` decades (by default as few as keep them apart), or the numbers given
 // instead, each on a tick of its own; `scale` a decade's length (by default the line about 12).
-// A name's width in letters, guessed (no context inside a canvas): a fraction its wider part,
-// an exponent smaller
-#let _name-chars(c) = if type(c) == str { c.clusters().len() } else if c.func() == [ ].func() { 0 } else if c.func() == math.accent { _name-chars(c.base) } else if c.func() == math.frac { calc.max(_name-chars(c.num), _name-chars(c.denom)) } else if c.func() == math.attach { _name-chars(c.base) + 0.6 * ("t", "b").filter(k => c.has(k)).map(k => _name-chars(c.at(k))).sum(default: 0) } else if c.has("text") { c.text.clusters().len() } else if c.has("children") { c.children.map(_name-chars).sum(default: 0) } else if c.has("body") { _name-chars(c.body) } else { 1 }
 // Each name's row above its line (0 the first), from the names' places and widths, left to
 // right: the lowest row where it clears the names already in it, its line down to its point
 // clear of the names below it and its own name clear of the lines going up past it (when a
@@ -613,7 +610,7 @@
   }
   // a label's depth across its line (its box seen along the normal), in the canvas's cm:
   // a dimension line goes past the labels of the segments it holds (as deep as its own)
-  let depth = calc.abs(nx) * 0.25 * _plain(label).clusters().len() + calc.abs(ny) * 0.45
+  let depth = calc.abs(nx) * 0.25 * _name-chars(label) + calc.abs(ny) * 0.45
   let off = if level > 1 { 0.15 + (level - 1) * (depth + 0.3) } else { 0.15 }
   let shift(p, d) = (p.at(0) + nx * d, p.at(1) + ny * d)
   if level > 1 {

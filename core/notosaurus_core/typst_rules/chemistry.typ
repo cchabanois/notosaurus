@@ -1,6 +1,11 @@
 #set page(width: auto, height: auto, margin: 6pt)
 #import "@preview/alchemist:0.2.0": *
 #import "@preview/alchemist:0.2.0" as _alchemist
+// A molecule drawn from its SMILES (typed-smiles: its atoms placed, its rings, its
+// stereochemistry computed), and reactions: its atoms in black as alchemist's are, unless the
+// figure asks for their colours (`color: true`)
+#import "@preview/typed-smiles:0.14.0": smiles, reaction, rxn-arrow, mol, ce
+#let smiles = smiles.with(color: false, font-size: 12pt, bond-length: 0.8)
 #import "common.typ": *
 // A Lewis structure's non-bonding pairs: their directions computed from the atom's bonds,
 // never chosen by eye (an O at the bottom, its bonds going up: its pairs set on them, 2
@@ -301,6 +306,11 @@
       bonds.push((from: s, to: e, line: (ls, le), ends: ends))
     }
   }
+  // The atoms and bonds read by alchemist's own names for them in cetz (an atom's corners, a
+  // bond's ends), not its documented API: a version naming them otherwise finds none, and
+  // the marks would be laid out on nothing or the AI told to name atoms it has named
+  assert(frags.len() == 0 or atoms.len() > 0, message: "chemistry: alchemist's atoms not found in its drawing (its anchors' names changed)")
+  assert(atoms.len() < 2 or bonds.len() > 0, message: "chemistry: alchemist's bonds not found in its drawing (its anchors' names changed)")
   // the bonds leaving an atom: their directions
   let leaving(n) = bonds
     .map(b => if b.ends.at(0) == n { _unit(_sub(b.to, b.from)) } else if b.ends.at(1) == n {
@@ -705,10 +715,4 @@
   }
 }
 // ---- What the AI writes, from here (the rule's example: everything above is given)
-#skeletize({
-  fragment("CH_3")
-  single()
-  fragment("CH_2")
-  single()
-  fragment("OH")
-})
+#smiles("CCO", show-h: "skeleton")
