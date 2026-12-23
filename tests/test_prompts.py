@@ -341,3 +341,24 @@ def test_every_builtin_prompts_deck_names_its_own_lesson():
         for key, prompt in json.loads(i18n_file.read_text(encoding="utf-8"))["builtinPrompts"].items():
             lesson = "::".join(prompt["deck"].split("::")[1:])  # after the subject or the language
             assert re.search(r"\{[^}]+\}", lesson), (i18n_file.stem, key, prompt["deck"])
+
+
+def test_the_diagram_prompt_counts_names_written_on_what_they_name():
+    """« Schéma ou carte à compléter » said a label is a name joined to the drawing by an arrow or
+    a line; a map names its countries, cities and seas on them, and the quick model found no
+    label on a map's photo half the time (« Aucune carte trouvée »). In every language, a name
+    written on what it names is a label too."""
+    from pathlib import Path
+
+    written_on = {
+        "fr": "écrits sur ce qu'ils nomment",
+        "en": "written on what they name",
+        "de": "auf dem stehen, was sie benennen",
+        "es": "escritos sobre lo que nombran",
+        "it": "scritti su ciò che nominano",
+        "pt": "escritos sobre o que nomeiam",
+    }
+    static = Path(__file__).resolve().parent.parent / "static" / "prompts"
+    assert {p.name for p in static.iterdir()} == set(written_on)
+    for lang, words in written_on.items():
+        assert words in (static / lang / "diagram.md").read_text(encoding="utf-8"), lang
