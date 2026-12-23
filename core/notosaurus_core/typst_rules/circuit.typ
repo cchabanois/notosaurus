@@ -156,8 +156,8 @@
 #let relay(name, a, b, c, d, closed: false, label: none) = {
   let p(q) = (float(q.at(0)), float(q.at(1)))
   let ((ax, ay), (bx, by), (cx, cy), (dx, dy)) = (p(a), p(b), p(c), p(d))
-  assert(calc.sqrt(calc.pow(bx - ax, 2) + calc.pow(by - ay, 2)) >= 0.8 and calc.sqrt(calc.pow(dx - cx, 2)
-    + calc.pow(dy - cy, 2)) >= 0.8, message: "relay: its coil's two terminals 0.8 apart at least, its contact's too")
+  assert(_len(_sub((bx, by), (ax, ay))) >= 0.8 and _len(_sub((dx, dy), (cx, cy))) >= 0.8,
+    message: "relay: its coil's two terminals 0.8 apart at least, its contact's too")
   cetz.draw.group(name: name, {
     // drawn the way that puts its name (on its left) away from the contact
     let (mx, my) = ((ax + bx) / 2, (ay + by) / 2)
@@ -208,7 +208,7 @@
   let (cx, cy) = (float(com.at(0)), float(com.at(1)))
   let target = if to == "a" { a } else { b }
   let (tx, ty) = (float(target.at(0)), float(target.at(1)))
-  let d = calc.sqrt(calc.pow(tx - cx, 2) + calc.pow(ty - cy, 2))
+  let d = _len(_sub((tx, ty), (cx, cy)))
   assert(d > 0, message: "two-way: its common terminal and its contacts are three different points")
   let reach = if open { calc.max(d - 0.3, d * 0.6) } else { d }
   let blade = (cx + (tx - cx) * reach / d, cy + (ty - cy) * reach / d)
@@ -388,7 +388,7 @@
     + "component with its points is drawn outside the branch")
   let (ax, ay) = (float(from.at(0)), float(from.at(1)))
   let (bx, by) = (float(to.at(0)), float(to.at(1)))
-  let length = calc.sqrt(calc.pow(bx - ax, 2) + calc.pow(by - ay, 2))
+  let length = _len(_sub((bx, by), (ax, ay)))
   assert(length > 0, message: "branch: its two ends are two different points, from where the current comes in to where it leaves")
   let at(s) = (ax + (bx - ax) * s / length, ay + (by - ay) * s / length)
   let layout = branch-layout(length, parts, current: current != none)

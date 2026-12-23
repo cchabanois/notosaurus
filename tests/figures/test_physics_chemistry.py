@@ -726,6 +726,25 @@ def _meet(r, s):
     return r[0] < s[2] and s[0] < r[2] and r[1] < s[3] and s[1] < r[3]
 
 
+@pytest.mark.parametrize(
+    ("renamed", "said"),
+    [
+        ("if f.name in ctx.nodes {", "atoms not found"),
+        ('k + "-end-anchor" in ctx.nodes', "bonds not found"),
+    ],
+)
+def test_alchemists_drawing_not_read_said_so(monkeypatch, renamed, said):
+    """The marks read the molecule by alchemist's own names in cetz, not its documented API.
+    Under a version naming them otherwise, the bonds were silently none (the marks laid out
+    as on lone atoms) and the atoms none (the AI told to name atoms it had named): said so."""
+    family = figures_typst.FAMILIES["chemistry"]
+    assert renamed in family.preamble
+    gone = family.preamble.replace(renamed, renamed.replace("ctx.nodes", "()"))
+    monkeypatch.setitem(figures_typst.FAMILIES, "chemistry", figures_typst.Family(gone, family.rules))
+    with pytest.raises(figures_typst.Unusable, match=said):
+        figures_typst.compile_svg("chemistry", f'#skeletize({{\n  {HCL}\n  charge("H", "δ+")\n}})')
+
+
 def test_a_charge_set_on_its_atoms_free_side():
     """Each charge beside its atom, opposite its bonds, clear of every atom and other charge."""
     got = layout(WATER, 'charge("O", "δ-") + charge(("H1", "H2"), "δ+")')
