@@ -363,17 +363,15 @@
       })
     }
   }
-  // how far a box is from what is drawn: (from its own, from the rest)
-  let apart((x, y), m, own) = {
-    let (near, far) = (1e6pt, 1e6pt)
-    for ((qx, qy), owner) in points {
-      let dx = calc.max(x - qx, qx - x - m.width, 0pt)
-      let dy = calc.max(y - qy, qy - y - m.height, 0pt)
-      let d = calc.max(dx, dy)
-      if owner in own { near = calc.min(near, d) } else { far = calc.min(far, d) }
-    }
-    (near, far)
-  }
+  // what is drawn as common.typ's obstacles, in pt: the points of a name's own (its curve, its
+  // line) kept `near` from it (none: not kept off), the rest `far`
+  let obstacles(own, near, far) = points.filter(((q, owner)) => near != none or owner not in own).map(((q, owner)) => (
+    point: q.map(v => v / 1pt), margin: (if owner in own { near } else { far }) / 1pt,
+  ))
+  // a spot (its top left corner, the name's size) as common.typ's box, in pt
+  let as-box((x, y), m) = (.._label-box(((x + m.width / 2) / 1pt, (y + m.height / 2) / 1pt), m.width / 2pt, m.height / 2pt), at: (x, y))
+  // the first spot clear by those margins, else the roomiest (common.typ's _place-label)
+  let choose(spots, m, own, near: none, far: 0pt) = _place-label(spots.map(p => as-box(p, m)), obstacles(own, near, far), margin: 0)
   let fits((x, y), m) = x >= 0pt and y >= 0pt and x + m.width <= w and y + m.height <= h
   let free = 0.6em.to-absolute()
   let placed = ()
@@ -403,9 +401,7 @@
     if candidates.len() == 0 { continue }
     // its own line apart, and the axis it lies on (the line itself)
     let own = ("a" + str(i),) + if l.on-axis { (if l.horizontal { "axis-x" } else { "axis-y" },) } else { () }
-    let scored = candidates.map(c => (c, apart(c, m, own).at(1)))
-    let good = scored.filter(((c, d)) => d >= free)
-    let (x, y) = if good.len() > 0 { good.first().at(0) } else { scored.sorted(key: ((c, d)) => d).last().at(0) }
+    let (x, y) = choose(candidates, m, own, far: free).at
     place(dx: x, dy: y, name)
     points += _box-points((x, y, m.width, m.height)).map(p => (p, "text"))
   }
@@ -450,7 +446,8 @@
   // period's name has no room but under its arrow, an amplitude's has more), then the curves
   let clear-spots(i) = {
     let m = measure(seen.curves.at(i).name)
-    dimension-spots(i, m).filter(p => apart(p, m, (i,)).at(1) >= 0.4em.to-absolute()).len()
+    let around = obstacles((i,), none, 0.4em.to-absolute())
+    dimension-spots(i, m).filter(p => _box-room(as-box(p, m), around, margin: 0) > 0).len()
   }
   let named-dims = range(seen.curves.len()).filter(i => seen.curves.at(i).name != none and seen.curves.at(i).at("dimension", default: false))
   let order = named-dims.sorted(key: clear-spots) + range(seen.curves.len()).filter(i => i not in named-dims)
@@ -464,10 +461,8 @@
     // a dimension: its first spot clear of all the rest, else the clearest
     if c.at("dimension", default: false) {
       let spots = dimension-spots(i, m)
-      let scored = spots.map(p => (p, apart(p, m, (i,)).at(1)))
-      if scored.len() > 0 {
-        let good = scored.filter(((p, far)) => far >= 0.4em.to-absolute())
-        let (x, y) = if good.len() > 0 { good.first().at(0) } else { scored.sorted(key: ((p, far)) => far).last().at(0) }
+      if spots.len() > 0 {
+        let (x, y) = choose(spots, m, (i,), far: 0.4em.to-absolute()).at
         place(dx: x, dy: y, c.name)
         points += _box-points((x, y, m.width, m.height)).map(p => (p, "text"))
         continue
@@ -489,17 +484,11 @@
     }
     candidates = candidates.filter(p => fits(p, m))
     if candidates.len() == 0 { continue }
-    let scored = candidates.map(p => (p, apart(p, m, (i,))))
-    // the first one well clear of the rest (read as its own curve's, not a neighbour's), else
-    // the first one clear, else the clearest
-    let chosen = none
-    for clear in (1.2em, 0.5em).map(c => c.to-absolute()) {
-      let good = scored.filter(((p, (near, far))) => near >= 0.2em.to-absolute() and far >= clear)
-      if good.len() > 0 { chosen = good.first().at(0); break }
-    }
-    let (x, y) = if chosen != none { chosen } else {
-      scored.sorted(key: ((p, (near, far))) => calc.min(far, near * 2)).last().at(0)
-    }
+    // the first one well clear of the rest (read as its own curve's, not a neighbour's), off
+    // its own curve, else the first one clear, else the clearest
+    let near = 0.2em.to-absolute()
+    let well = choose(candidates, m, (i,), near: near, far: 1.2em.to-absolute())
+    let (x, y) = if well.room > 0 { well.at } else { choose(candidates, m, (i,), near: near, far: 0.5em.to-absolute()).at }
     place(dx: x, dy: y, c.name)
     points += _box-points((x, y, m.width, m.height)).map(p => (p, "text"))
   }
