@@ -9,6 +9,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Added
 
+- Charts of measures draw their error bars when the description gives their uncertainties (± on the values, on one axis or both).
 - 🎼 Music figures: a melody and its words, a scale and its notes' names, note values and rests, key and time signatures, chords, engraved on a staff.
 - Maps of the land's relief in tints of altitude, with its peaks and volcanoes; maps with latitudes and longitudes to place things by; a close-up inset of places close together.
 - Under a map, what it couldn't show: the places not in the atlas, a color not available.
