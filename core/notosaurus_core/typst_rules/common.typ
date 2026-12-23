@@ -65,6 +65,82 @@
   calc.sqrt(_dot(d, d))
 }
 
+// Names placed clear of what is drawn, the same way in every family. A name is a box: its
+// centre c and half sizes hw, hh (`_label-box`), in the canvas's units. What it must stay
+// clear of, each an obstacle: (point: q), (segment: (a, b)), (circle: (o, r): its stroke
+// only), (box: a box: a name already placed); each with its own `margin` when it needs more
+// room than the others (a point's name kept off another point). `_place-label` takes the
+// spots a family tries, in the order it prefers them, and keeps the first as far as its
+// margin from every obstacle; none is: the one farthest from them. Never a name placed by eye.
+#let _label-box(c, hw, hh) = (c: c, hw: hw, hh: hh)
+// the box set beside p on the side at angle a, its nearest edge d from p
+#let _box-beside(p, a, d, hw, hh) = {
+  let (cs, sn) = (calc.cos(a), calc.sin(a))
+  let k = calc.min(if calc.abs(cs) > 1e-6 { hw / calc.abs(cs) } else { 1e9 }, if calc.abs(sn) > 1e-6 {
+    hh / calc.abs(sn)
+  } else { 1e9 })
+  _label-box(_off(p, a, d + k), hw, hh)
+}
+// Gaps measured as a text needs them: a box grown by the same margin on every side (its
+// corners kept square), never rounded off at them (a slanted line grazing a name's corner)
+// how far a point is from a box; inside it, how deep (below 0)
+#let _point-box-gap(q, b) = calc.max(calc.abs(q.at(0) - b.c.at(0)) - b.hw, calc.abs(q.at(1) - b.c.at(1)) - b.hh)
+// how far a segment is from a box (below 0 when it goes through it): the least, along the
+// segment, of the point's gap, a convex piecewise-linear function of where it is on it, so
+// least at an end, where one of its coordinates meets the box's centre or where its two
+// coordinates' gaps are equal
+#let _segment-box-gap(p, q, b) = {
+  let (ax, ay) = (p.at(0) - b.c.at(0), p.at(1) - b.c.at(1))
+  let (dx, dy) = (q.at(0) - p.at(0), q.at(1) - p.at(1))
+  let ts = (0, 1)
+  if calc.abs(dx) > 1e-12 { ts.push(-ax / dx) }
+  if calc.abs(dy) > 1e-12 { ts.push(-ay / dy) }
+  for (sx, sy) in ((1, 1), (1, -1), (-1, 1), (-1, -1)) {
+    // sx (ax + t dx) − hw = sy (ay + t dy) − hh
+    let k = sx * dx - sy * dy
+    if calc.abs(k) > 1e-12 { ts.push((sy * ay - sx * ax + b.hw - b.hh) / k) }
+  }
+  calc.min(..ts.filter(t => t >= 0 and t <= 1).map(t => calc.max(calc.abs(ax + t * dx) - b.hw, calc.abs(ay + t * dy) - b.hh)))
+}
+// how far an obstacle is from a box (below 0 when it goes into it: how deep)
+#let _box-gap(b, o) = {
+  if "point" in o { _point-box-gap(o.point, b) } else if "segment" in o { _segment-box-gap(..o.segment, b) } else if (
+    "circle" in o
+  ) {
+    // a circle's stroke: from the box's nearest point to its farthest corner
+    let (centre, r) = o.circle
+    let corners = ((-1, -1), (1, -1), (1, 1), (-1, 1)).map(((i, j)) => (b.c.at(0) + i * b.hw, b.c.at(1) + j * b.hh))
+    let (gx, gy) = (calc.max(calc.abs(centre.at(0) - b.c.at(0)) - b.hw, 0), calc.max(calc.abs(centre.at(1) - b.c.at(1)) - b.hh, 0))
+    let near = calc.sqrt(gx * gx + gy * gy)
+    let far = calc.max(..corners.map(k => _len(_sub(k, centre))))
+    if r < near { near - r } else if r > far { r - far } else { 0 }
+  } else if "box" in o { _point-box-gap(o.box.c, _label-box(b.c, o.box.hw + b.hw, o.box.hh + b.hh)) } else {
+    panic("an obstacle is a point, a segment, a circle or a box")
+  }
+}
+// how much room a box has: its smallest gap to an obstacle, less that obstacle's margin
+// (0 or below: too near)
+#let _box-room(b, obstacles, margin: 0.1) = calc.min(1e9, ..obstacles.map(o => _box-gap(b, o) - o.at("margin", default: margin)))
+// the spots beside p: each direction (angles) at each distance, nearest first
+#let _spots-around(p, hw, hh, dists: (0.15,), dirs: range(8).map(k => k * 45deg)) = {
+  dists.map(d => dirs.map(a => _box-beside(p, a, d, hw, hh))).flatten()
+}
+// the spot a name goes to: the first clear (room above 0) in the order given, else the roomiest
+// (the first of those as roomy); `roomiest: true`, the roomiest of all (a name among many
+// lines meeting, as a solid's vertex: the most room, never merely enough). Each spot a box,
+// with what else the family keeps on it (its anchor, its line to the point); its room added
+// (`room`)
+#let _place-label(spots, obstacles, margin: 0.1, roomiest: false) = {
+  assert(spots.len() > 0, message: "a name needs at least one spot to try")
+  let best = none
+  for s in spots {
+    let s = (..s, room: _box-room(s, obstacles, margin: margin))
+    if s.room > 0 and not roomiest { return s }
+    if best == none or s.room > best.room { best = s }
+  }
+  best
+}
+
 // A text's characters, to measure or compare it: a name's letters, a space for what has none
 #let _plain(c) = if type(c) == str { c } else if c.has("text") { c.text } else if c.has("children") { c.children.map(_plain).join() } else if c.has("body") { _plain(c.body) } else if c.has("child") { _plain(c.child) } else { " " }
 // A name's width in letters, guessed where nothing can be measured (inside a canvas): a

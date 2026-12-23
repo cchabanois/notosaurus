@@ -118,3 +118,35 @@ def test_a_vectors_name_with_its_arrow():
         "graph", "#lq.diagram(width: 4cm, height: 4cm, lq.plot((0, 1), (0, 1)), lq.place(0.5, 0.5, $vec(1, 2)$))"
     )
     assert column != arrow
+
+
+@pytest.mark.parametrize(
+    ("obstacle", "gap"),
+    [
+        ("(point: (3, 0))", 2),  # beside the box's right edge (x = 1)
+        ("(point: (0.5, 0))", -0.5),  # inside: how deep
+        ("(segment: ((-3, 0), (3, 0)))", -1),  # across it, both ends outside: through its middle
+        ("(segment: ((2, -3), (2, 3)))", 1),  # parallel to its right edge
+        ("(segment: ((3, 3), (4, 4)))", 2),  # from its corner (1, 1), the box grown squarely
+        ("(segment: ((0, 3), (3, 0)))", 0.5),  # slanted past its corner: never rounded off
+        ("(circle: ((0, 0), 5))", 5 - 2**0.5),  # round it: from its farthest corner
+        ("(circle: ((0, 0), 1))", 0),  # through it
+        ("(box: _label-box((4, 0), 1, 1))", 2),
+        ("(box: _label-box((1.5, 0), 1, 1))", -0.5),  # on it: how deep
+    ],
+)
+def test_a_names_gap_to_what_is_drawn(tmp_path, obstacle, gap):
+    """A name's box (centre 0, 0; half sizes 1, 1) and each kind of obstacle a family draws."""
+    assert _value(tmp_path, f"_box-gap(_label-box((0, 0), 1, 1), {obstacle})") == pytest.approx(gap)
+
+
+def test_a_name_placed_first_clear_else_roomiest(tmp_path):
+    """The first spot clear by its margin, in the order the family prefers; none clear: the one
+    farthest from what is drawn, never merely the first."""
+    spots = "(_label-box((0, 0), 0.5, 0.2), _label-box((2, 0), 0.5, 0.2), _label-box((4, 0), 0.5, 0.2))"
+    first = f"_place-label({spots}, ((point: (0, 0)),), margin: 0.1).c"
+    assert _value(tmp_path, first) == [2, 0]  # the first one is on the point
+    roomiest = f"_place-label({spots}, ((point: (0, 0)), (point: (2.2, 0)), (point: (4, 0.25))), margin: 1).c"
+    assert _value(tmp_path, roomiest) == [4, 0]  # none clear by 1: the two first on a point, this 0.05 off
+    margins = f"_place-label({spots}, ((point: (0, 0)), (point: (2, 0.6), margin: 0.5)), margin: 0.1).c"
+    assert _value(tmp_path, margins) == [4, 0]  # a point's own margin kept

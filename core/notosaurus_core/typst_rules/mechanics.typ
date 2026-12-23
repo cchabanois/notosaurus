@@ -276,12 +276,10 @@
           txt(if label != none { label } else { written-number(calc.abs(d), digits: 1) + "°" }))
       }
     }
-    // the arrows, then their names: each beyond its tip, else beside its tip, else beside its
-    // middle, the first spot clear of every arrow, of the scene's lines and of the names
-    // already placed
+    // the arrows, then their names (common.typ's _place-label): each beyond its tip, else
+    // beside its tip, else beside its middle, the first spot clear of every arrow, of the
+    // scene's lines and of the names already placed; none is: the roomiest
     let segments = drawn.map(((v, a, s, t)) => (s, t))
-    // how far a point is from a segment
-    let gap(q, (a, b)) = _gap(q, a, b)
     let placed = ()
     for (i, (v, a, s, t)) in drawn.enumerate() {
       let a = a * 1deg
@@ -294,19 +292,22 @@
         content((m.at(0), m.at(1) + 0.3), text(fill: paint, named(v.at(0))), anchor: if calc.cos(a) >= 0 { "south-west" } else { "south-east" })
         continue
       }
+      let size = measure(named(v.at(0)))
+      let (hw, hh) = (size.width / 1cm / 2, size.height / 1cm / 2)
       let spots = (_off(t, a, 0.34), _off(t, a + 90deg, 0.4), _off(t, a - 90deg, 0.4), _off(m, a + 90deg, 0.4),
-        _off(m, a - 90deg, 0.4))
-      let clear(q) = (
-        segments.enumerate().all(((j, sg)) => j == i or gap(q, sg) > 0.36)
-          and lines.all(sg => gap(q, sg) > 0.36)
-          and placed.all(o => calc.abs(o.at(0) - q.at(0)) > 0.5 or calc.abs(o.at(1) - q.at(1)) > 0.4)
-          and (support != "circle" or centre == none or point-name(centre)
-            or calc.sqrt(q.at(0) * q.at(0) + q.at(1) * q.at(1)) > 0.95)
+        _off(m, a - 90deg, 0.4)).map(q => _label-box(q, hw, hh))
+      // a body on a circle (an orbit): its name off the circle's centre, unless that is a
+      // point named itself
+      let off-centre = support == "circle" and centre != none and not point-name(centre)
+      let obstacles = (
+        segments.enumerate().filter(((j, _)) => j != i).map(((_, sg)) => (segment: sg))
+          + lines.map(sg => (segment: sg))
+          + placed.map(b => (box: b, margin: 0.05))
+          + if off-centre { ((point: (0, 0), margin: 0.95 - calc.min(hw, hh)),) } else { () }
       )
-      let spot = spots.find(clear)
-      if spot == none { spot = spots.first() }
+      let spot = _place-label(spots, obstacles, margin: calc.max(0.05, 0.36 - hh))
       placed.push(spot)
-      content(spot, text(fill: paint, named(v.at(0))))
+      content(spot.c, text(fill: paint, named(v.at(0))))
     }
     // a body's name in the widest gap between its vectors (and the support), clear of them:
     // a point's name close to it, a body's beyond its shape
@@ -627,14 +628,13 @@
     out
   }
   // the first spot clear of the track, the body, the arrows and the texts already placed
+  // (common.typ's _place-label); none is: the roomiest
+  let as-box(b) = _label-box(((b.at(0).at(0) + b.at(1).at(0)) / 2, (b.at(0).at(1) + b.at(1).at(1)) / 2), (b.at(1).at(0) - b.at(0).at(0)) / 2, (b.at(1).at(1) - b.at(0).at(1)) / 2)
+  let drawn-points = (fine + ground + marks).map(p => (point: p))
   let place(c, spots, placed) = {
-    for (q, anchor) in spots {
-      let b = box-at(q, c, anchor)
-      if (not fine.any(p => inside(p, b)) and not ground.any(p => inside(p, b)) and not marks.any(p => inside(p, b))
-        and (at == none or not meets(b, body-box)) and not placed.any(o => meets(o, b))) { return (q, anchor, b) }
-    }
-    let (q, anchor) = spots.first()
-    (q, anchor, box-at(q, c, anchor))
+    let obstacles = drawn-points + placed.map(o => (box: as-box(o))) + if at != none { ((box: as-box(body-box)),) } else { () }
+    let found = _place-label(spots.map(((q, anchor)) => (..as-box(box-at(q, c, anchor)), q: q, anchor: anchor)), obstacles, margin: 0)
+    (found.q, found.anchor, box-at(found.q, c, found.anchor))
   }
   let placed = ()
   let texts = ()

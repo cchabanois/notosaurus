@@ -245,7 +245,6 @@
 #let _inside(p, r, m) = (
   p.at(0) > r.at(0) - m and p.at(0) < r.at(2) + m and p.at(1) > r.at(1) - m and p.at(1) < r.at(3) + m
 )
-#let _meet(r, s, m) = r.at(0) < s.at(2) + m and s.at(0) < r.at(2) + m and r.at(1) < s.at(3) + m and s.at(1) < r.at(3) + m
 // where the ray from a rectangle's centre along u leaves it
 #let _exit(r, u) = {
   let (hw, hh) = ((r.at(2) - r.at(0)) / 2, (r.at(3) - r.at(1)) / 2)
@@ -263,10 +262,14 @@
   let n = calc.max(2, calc.ceil(_len(_sub(b, a)) / step))
   range(n + 1).map(i => _add(a, _mul(_sub(b, a), i / n)))
 }
+// a rectangle (x0, y0, x1, y1) as common.typ's box, and back
+#let _as-box(r) = _label-box(((r.at(0) + r.at(2)) / 2, (r.at(1) + r.at(3)) / 2), (r.at(2) - r.at(0)) / 2, (r.at(3) - r.at(1)) / 2)
+#let _as-rect(b) = (b.c.at(0) - b.hw, b.c.at(1) - b.hh, b.c.at(0) + b.hw, b.c.at(1) + b.hh)
+#let _obstacles(rects, points) = rects.map(r => (box: _as-box(r))) + points.map(p => (point: p))
 // nothing in the way: no rectangle met, no point (a bond's, an arc's) inside, `m` apart
-#let _clear(r, rects, points, m) = (
-  rects.all(s => not _meet(r, s, m)) and points.all(p => not _inside(p, r, m))
-)
+#let _clear(r, rects, points, m) = _box-room(_as-box(r), _obstacles(rects, points), margin: m) > 0
+// the first of the rectangles tried clear of them (common.typ's _place-label), else the roomiest
+#let _first-clear(tries, rects, points, m) = _as-rect(_place-label(tries.map(_as-box), _obstacles(rects, points), margin: m))
 // an angle brought within (-180°, 180°]
 #let _wrap(a) = {
   let d = calc.rem(a.deg() + 540, 360) - 180
@@ -355,15 +358,8 @@
     let u = _dir(start + delta / 2)
     let shown = text(size: 0.8em, m.label)
     let s = size(shown)
-    let spot = none
-    for d in range(0, 20).map(i => radius + (0.15 + 0.15 * i) * em) {
-      let r = _beside(_add(c, _mul(u, d)), u, s)
-      if _clear(r, rects, points + arc, 0.12 * em) {
-        spot = r
-        break
-      }
-    }
-    if spot == none { spot = _beside(_add(c, _mul(u, radius + 0.15 * em)), u, s) }
+    let tries = range(0, 20).map(i => _beside(_add(c, _mul(u, radius + (0.15 + 0.15 * i) * em)), u, s))
+    let spot = _first-clear(tries, rects, points + arc, 0.12 * em)
     rects.push(spot)
     points += arc
     angles.push((centre: c, start: start, delta: delta, radius: radius, label: shown, rect: spot))
@@ -396,16 +392,10 @@
           tries.push((cost: j * 2.5 + k, angle: free + turn * 1deg, gap: gap))
         }
       }
-      let spot = none
-      for t in tries.sorted(key: t => t.cost) {
+      let spot = _first-clear(tries.sorted(key: t => t.cost).map(t => {
         let u = _dir(t.angle)
-        let r = _beside(_add(_exit(box, u), _mul(u, t.gap * em)), u, s)
-        if _clear(r, rects, points, 0.06 * em) {
-          spot = r
-          break
-        }
-      }
-      if spot == none { spot = _beside(_add(_exit(box, _dir(free)), _mul(_dir(free), 0.2 * em)), _dir(free), s) }
+        _beside(_add(_exit(box, u), _mul(u, t.gap * em)), u, s)
+      }), rects, points, 0.06 * em)
       rects.push(spot)
       charges.push((atom: n, value: q, at: _centre(box), label: label, rect: spot, free: free))
     }

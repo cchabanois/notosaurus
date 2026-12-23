@@ -93,7 +93,7 @@
 // fills: ((a, b, c, …, colour), …) a polygon of named points (a face, a triangle inside) tinted
 // in it, the edges seen through it. section-fill: the section's colour (none: grey)
 #let _tint(paint) = paint.transparentize(65%)
-#let _polyhedron(points, faces, names: (), edge-labels: (), extra: none, largest: none, section: none, section-names: (), sides: (:), lines: (), marks: (), hidden: true, segments: (), fills: (), section-fill: none) = {
+#let _polyhedron(points, faces, names: (), edge-labels: (), extra: none, taken: at => (), largest: none, section: none, section-names: (), sides: (:), lines: (), marks: (), hidden: true, segments: (), fills: (), section-fill: none) = {
   let cut = if section == none { none } else { _section(points, faces, names, sides, section) }
   // every named point, in the solid's lengths: its vertices, its marks, its section's points
   let where = (:)
@@ -186,8 +186,9 @@
       let (paint, more) = if d.paint == none { (black, 0pt) } else { (d.paint, 0.5pt) }
       line(at(d.a), at(d.b), stroke: if seen(d.a, d.b) { (paint: paint, thickness: 1pt + more) } else { (paint: paint, thickness: 0.7pt + more, dash: "dashed") })
     }
-    // each name in the one of 8 directions around its point farthest from every edge and
-    // from the names already placed (a mark inside the solid, a height's foot, first)
+    // each name beside its point (common.typ's _place-label): of the 8 directions around it,
+    // the one farthest from every edge and from the names already placed (a mark inside the
+    // solid, a height's foot, first), outwards from the solid's middle when two are as far
     let named = marks.map(((q, name)) => (at(q), name)) + names.enumerate().map(((i, name)) => (_proj(points.at(i)), name))
     if cut != none {
       for (k, name) in section-names.enumerate() {
@@ -196,13 +197,16 @@
       }
     }
     // a mark's right angle (a height's foot) up and right of it: kept clear too
-    let placed = marks.map(((q, _)) => at(q).map(x => x + 0.11))
+    let placed = marks.map(((q, _)) => (point: at(q).map(x => x + 0.11), margin: 0.15)) + taken(at)
+    let middle = _mean(points.map(_proj))
     for (p, name) in named {
-      let around = range(8).map(k => (p.at(0) + 0.3 * calc.cos(k * 45deg), p.at(1) + 0.3 * calc.sin(k * 45deg)))
-      let room(q) = calc.min(..segments.map(((a, b)) => _gap(q, a, b)), ..placed.map(c => _gap(q, c, c) - 0.3))
-      let best = around.sorted(key: q => -room(q)).first()
-      placed.push(best)
-      content(best, text(11pt, name))
+      // its size guessed (a cuboid is drawn outside any context): 11pt letters
+      let (hw, hh) = (0.1 * _name-chars(name) + 0.03, 0.15)
+      let out = _sub(p, middle)
+      let dirs = range(8).map(k => k * 45deg).sorted(key: a => -(out.at(0) * calc.cos(a) + out.at(1) * calc.sin(a)))
+      let found = _place-label(dirs.map(a => _label-box(_off(p, a, 0.3), hw, hh)), segments.map(sg => (segment: sg)) + placed, roomiest: true)
+      placed.push((box: found))
+      content(found.c, text(11pt, name))
     }
     // each length beside its edge, outwards: held by its side facing the solid, so that a
     // long one ("10 mm") reaches away from the edge, never across it
@@ -268,6 +272,26 @@
   let points = base.map(((x, y)) => (x, y, 0)) + ((cx, cy, height),)
   let faces = (range(n),) + range(n).map(i => (i, calc.rem(i + 1, n), n))
   let labels = if side-label == none { () } else { ((0, 1, side-label),) }
+  // the height's length beside [SO] (common.typ's _place-label), on the side and as high as it
+  // crosses no edge and touches no vertex (a slim or a low pyramid's edges close to it): its
+  // box, or none (then beside the pyramid, a double arrow as high as it). The vertices' names
+  // keep clear of it (taken)
+  let height-spot(at) = if height-label == none { none } else {
+    let (o, s) = (at((cx, cy, 0)), at((cx, cy, height)))
+    let corners = points.map(at)
+    let edges = ()
+    for f in faces { for j in range(f.len()) { edges.push((corners.at(f.at(j)), corners.at(f.at(calc.rem(j + 1, f.len()))))) } }
+    let (w, t) = (measure(text(11pt, height-label)).width / 1cm, measure(text(11pt, height-label)).height / 1cm)
+    let (hw, hh) = (w / 2 + 0.02, t / 2 + 0.02)
+    let spots = ()
+    for k in range(3, 14) {
+      let y = o.at(1) + (s.at(1) - o.at(1)) * k / 20
+      spots.push(_label-box((o.at(0) - 0.12 - hw, y), hw, hh))
+      spots.push(_label-box((o.at(0) + 0.12 + hw, y), hw, hh))
+    }
+    let found = _place-label(spots, edges.map(e => (segment: e)) + corners.map(c => (point: c, margin: 0.4)), margin: 0.05)
+    if found.room > 0 { found }
+  }
   let extra = if foot == none and height-label == none { none } else {
     at => {
       import cetz.draw: *
@@ -275,42 +299,22 @@
       line(o, s, stroke: (thickness: 0.7pt, dash: "dashed"))
       let r = 0.22
       line((o.at(0) + r, o.at(1)), (o.at(0) + r, o.at(1) + r), (o.at(0), o.at(1) + r), stroke: 0.6pt)
-      // what the height's length must keep clear of: the edges, the vertices (their names)
-      let corners = points.map(at)
-      let edges = ()
-      for f in faces { for j in range(f.len()) { edges.push((corners.at(f.at(j)), corners.at(f.at(calc.rem(j + 1, f.len()))))) } }
-      // the height's length beside [SO], on the side and as high as it crosses no edge and
-      // touches no vertex (a slim or a low pyramid's edges close to it): else beside the
-      // pyramid, a double arrow as high as it
       if height-label != none {
-        let (w, t) = (measure(text(11pt, height-label)).width / 1cm, measure(text(11pt, height-label)).height / 1cm)
-        let clear(x0, y0) = {
-          let (x1, y1) = (x0 + w + 0.1, y0 + t + 0.1)
-          let inside(q) = q.at(0) > x0 - 0.05 and q.at(0) < x1 + 0.05 and q.at(1) > y0 - 0.05 and q.at(1) < y1 + 0.05
-          (
-            not edges.any(((a, b)) => range(21).any(i => inside(a.zip(b).map(((u, v)) => u + (v - u) * i / 20))))
-              and not corners.any(c => c.at(0) > x0 - 0.4 and c.at(0) < x1 + 0.4 and c.at(1) > y0 - 0.4 and c.at(1) < y1 + 0.4)
-          )
-        }
-        let spots = ()
-        for k in range(3, 14) {
-          let y = o.at(1) + (s.at(1) - o.at(1)) * k / 20 - t / 2 - 0.05
-          spots.push((o.at(0) - 0.12 - w - 0.1, y, "left"))
-          spots.push((o.at(0) + 0.12, y, "right"))
-        }
-        let found = spots.find(((x, y, _)) => clear(x, y))
+        let found = height-spot(at)
         if found != none {
-          content((found.at(0), found.at(1)), text(11pt, height-label), anchor: "south-west")
+          content(found.c, text(11pt, height-label))
         } else {
-          let x = calc.min(..corners.map(c => c.at(0))) - 0.4
+          let w = measure(text(11pt, height-label)).width / 1cm
+          let x = calc.min(..points.map(at).map(c => c.at(0))) - 0.4
           _dimension((x, o.at(1)), (x, s.at(1)), height-label, (-0.15 - w / 2, 0))
         }
       }
     }
   }
+  let taken = at => { let b = height-spot(at); if b == none { () } else { ((box: b),) } }
   let height-line = if foot == none and height-label == none { () } else { (((cx, cy, 0), (cx, cy, height)),) }
   let marks = if foot == none { () } else { (((cx, cy, 0), foot),) }
-  context _polyhedron(points, faces, names: names, edge-labels: labels, extra: extra, largest: largest, section: section, section-names: section-names, sides: (base: 0), lines: height-line, marks: marks, segments: segments, fills: fills, section-fill: section-fill)
+  context _polyhedron(points, faces, names: names, edge-labels: labels, extra: extra, taken: taken, largest: largest, section: section, section-names: section-names, sides: (base: 0), lines: height-line, marks: marks, segments: segments, fills: fills, section-fill: section-fill)
 }
 // Round solids as textbooks draw them: their circles as horizontal ellipses (half as deep:
 // _flat), the hidden half dashed; their sizes in proportion, scaled as polyhedra
@@ -903,8 +907,9 @@
         drawn.push((to(a), to(b)))
       }
     }
-    // each name in the one of 8 directions around its place farthest from every line drawn
-    // and every name already set
+    // each name beside its place (common.typ's _place-label): of the 8 directions around it,
+    // the one farthest from every line drawn and every name already set, outwards from the
+    // figure's middle when two are as far; a long name the first clear
     // a point whose coordinates are asked: they written after its name, as the language
     // separates them (a semicolon where the decimal separator is a comma)
     let sep = if decimal-separator == "," { " ; " } else { ", " }
@@ -915,35 +920,25 @@
     let placed = ()
     for (c, body, dot) in named {
       if dot { circle(c, radius: 0.045, fill: black, stroke: none) }
-      let around = range(8).map(k => (c.at(0) + 0.3 * calc.cos(k * 45deg), c.at(1) + 0.3 * calc.sin(k * 45deg)))
-      let room(q) = calc.min(..drawn.map(((a, b)) => _gap(q, a, b)), ..placed.map(o => calc.sqrt(_dot(_sub(q, o), _sub(q, o))) / 2))
-      // a long name (with its coordinates): its whole width kept clear, sampled along it,
-      // farther from its point when nothing near is free (a thin line then leads to it)
+      // a long name (with its coordinates): farther from its point when nothing near is free,
+      // outwards only (never inside the figure, far from its point), a thin line then leads to it
       let wide = body in longs
-      let half = if wide { 0.1 * _name-chars(body) } else { 0 }
-      let box-at(k, d) = {
-        let (dx, dy) = (calc.cos(k * 45deg), calc.sin(k * 45deg))
-        (c.at(0) + dx * (d + half * calc.abs(dx)), c.at(1) + dy * d)
+      let (hw, hh) = (0.1 * _name-chars(body) + 0.03, 0.15)
+      let out = _sub(c, middle)
+      let outward(a) = out.at(0) * calc.cos(a) + out.at(1) * calc.sin(a)
+      let dirs = range(8).map(k => k * 45deg).sorted(key: a => -outward(a))
+      let spots = dirs.map(a => (.._label-box(_off(c, a, 0.3), hw, hh), a: a, d: 0.3))
+      if wide {
+        // its side towards its point on the circle 0.3 round it, farther and farther
+        spots = (0.3, 0.7, 1.1, 1.6, 2.2, 2.8).map(d => dirs.filter(a => d <= 0.3 or outward(a) > 0).map(a => {
+          let (dx, dy) = (calc.cos(a), calc.sin(a))
+          (.._label-box((c.at(0) + dx * (d + hw * calc.abs(dx)), c.at(1) + dy * d), hw, hh), a: a, d: d)
+        })).flatten()
       }
-      // its box sampled every 0.1 cm, on its middle line and its top and bottom
-      let free(k, d) = {
-        let m = box-at(k, d)
-        let n = int(calc.ceil(2 * half / 0.1))
-        calc.min(..range(n + 1).map(i => (-0.18, 0, 0.18).map(v => room((m.at(0) - half + 2 * half * i / n, m.at(1) + v)))).flatten())
-      }
-      let tries = if wide { (0.3, 0.7, 1.1, 1.6, 2.2, 2.8).map(d => range(8).map(k => (k: k, d: d))).flatten() } else { range(8).map(k => (k: k, d: 0.3)) }
-      let scored = tries.map(t => (..t, room: if wide { free(t.k, t.d) } else { room(around.at(t.k)) }))
-      // the nearest place clear by a margin, outwards from the figure's middle (never inside
-      // the solid, far from its point)
-      let outward(t) = (c.at(0) - middle.at(0)) * calc.cos(t.k * 45deg) + (c.at(1) - middle.at(1)) * calc.sin(t.k * 45deg) > 0
-      let enough = scored.filter(t => t.room >= 0.12 and (t.d <= 0.3 or outward(t)))
-      let pick = if wide and enough.len() > 0 { enough.first() } else { scored.sorted(key: t => -t.room).first() }
-      let best = if wide { box-at(pick.k, pick.d) } else { around.at(pick.k) }
-      placed.push(best)
-      if not wide { content(best, text(11pt, body)) } else {
-        if pick.d > 0.3 { line(c, (c.at(0) + calc.cos(pick.k * 45deg) * (pick.d - 0.15), c.at(1) + calc.sin(pick.k * 45deg) * (pick.d - 0.15)), stroke: 0.4pt) }
-        content(best, text(11pt, body))
-      }
+      let pick = _place-label(spots, drawn.map(sg => (segment: sg)) + placed, margin: 0.12, roomiest: not wide)
+      placed.push((box: pick))
+      if pick.d > 0.3 { line(c, _off(c, pick.a, pick.d - 0.15), stroke: 0.4pt) }
+      content(pick.c, text(11pt, body))
     }
   })
 }

@@ -10,40 +10,22 @@
 // hidden (a card asks it).
 
 #let _txt(body) = text(11pt, body)
-// whether a text's box (centre c, its half sizes) is clear of the segments and of the boxes
-// already placed (each (centre, half width, half height))
-#let _clear(c, hw, hh, segments, placed, pad: 0.08) = {
-  let inside(q) = calc.abs(q.at(0) - c.at(0)) < hw + pad and calc.abs(q.at(1) - c.at(1)) < hh + pad
-  (
-    not segments.any(((a, b)) => range(41).any(k => inside((a.at(0) + (b.at(0) - a.at(0)) * k / 40,
-      a.at(1) + (b.at(1) - a.at(1)) * k / 40))))
-      and placed.all(((o, ow, oh)) => calc.abs(o.at(0) - c.at(0)) > ow + hw + pad
-        or calc.abs(o.at(1) - c.at(1)) > oh + hh + pad)
-  )
-}
-// where a text goes beside a point: the first of the directions (degrees) where its box is
-// clear, at `d` from the point (from the box's edge); else the first one: its box (centre,
-// half width, half height), drawn by the caller (content(box.at(0), _txt(body)))
+// what a name must stay clear of: the rays and lines drawn (segments) and the names already
+// placed (each (centre, half width, half height)), as common.typ's obstacles
+#let _obstacles(segments, placed) = segments.map(s => (segment: s)) + placed.map(((o, ow, oh)) => (box: _label-box(o, ow, oh)))
+// whether a text's box (centre c, its half sizes) is clear of them
+#let _clear(c, hw, hh, segments, placed, pad: 0.08) = _box-room(_label-box(c, hw, hh), _obstacles(segments, placed), margin: pad) >= 0
+// where a text goes beside a point (common.typ's _place-label): the directions (degrees) at
+// `d` from the point (from the box's edge), then a little farther, the first clear; else the
+// roomiest, or none (`fallback: false`): its box (centre, half width, half height), drawn by
+// the caller (content(box.at(0), _txt(body)))
 #let _spot(p, body, dirs, segments, placed, d: 0.18, fallback: true) = {
   let m = measure(_txt(body))
   let (hw, hh) = (m.width / 1cm / 2, m.height / 1cm / 2)
-  let spot(a, d) = {
-    let a = a * 1deg
-    // the box's centre so that its nearest edge is d from the point, along a
-    let (cs, sn) = (calc.cos(a), calc.sin(a))
-    let k = calc.min(if calc.abs(cs) > 1e-6 { hw / calc.abs(cs) } else { 1e9 }, if calc.abs(sn) > 1e-6 {
-      hh / calc.abs(sn)
-    } else { 1e9 })
-    _off(p, a, d + k)
-  }
-  // nearest first: each direction at d, then a little farther
-  let found = none
-  for dd in (d, d + 0.2, d + 0.45) {
-    if found == none { found = dirs.map(a => spot(a, dd)).find(c => _clear(c, hw, hh, segments, placed)) }
-  }
-  if found == none and not fallback { return none }
-  let c = if found == none { spot(dirs.first(), d) } else { found }
-  (c, hw, hh)
+  let spots = _spots-around(p, hw, hh, dists: (d, d + 0.2, d + 0.45), dirs: dirs.map(a => a * 1deg))
+  let found = _place-label(spots, _obstacles(segments, placed), margin: 0.08)
+  if found.room <= 0 and not fallback { return none }
+  (found.c, hw, hh)
 }
 // a ray from p to q, its arrow in its middle (the light's way), dashed when virtual; `paint`
 // its colour (the description's)
