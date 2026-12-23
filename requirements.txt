@@ -127,7 +127,7 @@ python-dotenv==1.2.4
     # via
     #   -r requirements.in
     #   uvicorn
-python-multipart==0.0.34
+python-multipart==0.0.37
     # via -r requirements.in
 pyyaml==6.0.3
     # via
