@@ -42,6 +42,8 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Fixed
 
+- A lesson that came out with only one or two cards, the AI having stopped too early, is made once more and the fuller result kept (Gemini).
+- The AI's notes no longer end up as the name of a sub-deck.
 - With a Claude key: an answer cut short, refused or incomplete is told as such instead of an internal error, its cost is counted, and a lesson already made is no longer lost when only its figures' descriptions fail.
 - Figures in French and the other languages with a decimal comma: a vector's coordinates, a matrix, a fraction or a binomial written without a space after the comma (`vec(3,2)`) are drawn as such, no longer as a decimal number.
 - Android app: a lesson, a correction or pictures being made are no longer lost when you open the settings or the page reloads meanwhile; each picture is kept as soon as it is drawn.
