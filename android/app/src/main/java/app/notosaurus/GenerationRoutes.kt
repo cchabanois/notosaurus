@@ -50,7 +50,8 @@ internal fun Route.generationRoutes(server: LocalServer) {
         // Asked as Relay.STREAM_TYPE: what the AI is at ({"step"}), then the answer; "Cancel"
         // (?job=) stops it, the lesson as it was ({"cancelled": true}, 409 asked at once)
         stepping("/api/lessons/{id}/revise") { req, step ->
-            val lesson = lesson()
+            // As the page has it, its last edits too: what is saved while the AI corrects is told from it
+            val lesson = lessons.update(lesson().string("id"), req) ?: notFound()
             val every = children.list()
             // The deck without the children's levels: no child's name to the AI (put back after)
             val (private, deck) = Children.splitDeck(req.string("deck"), every)
@@ -59,7 +60,7 @@ internal fun Route.generationRoutes(server: LocalServer) {
             val (pages, sent) = Generation.revisePhotos(lessons.pages(lesson.string("id")))
             val request = buildJsonObject {
                 put("prompt", lesson.string("prompt"))
-                put("deck", buildJsonObject { put("deck", deck); put("cards", req["cards"]!!) })
+                put("deck", buildJsonObject { put("deck", deck); put("cards", lesson["cards"]!!) })
                 put("instruction", req["instruction"]!!)
                 put("language", languageName())
                 put("instructions", generation.instructions(children.get(lesson.string("child"))))
@@ -88,7 +89,7 @@ internal fun Route.generationRoutes(server: LocalServer) {
             )
             val changes = JsonObject(req + options + mapOf("deck" to JsonPrimitive(revisedDeck), "cards" to revised["cards"]!!))
             buildJsonObject {
-                put("lesson", lessons.update(lesson.string("id"), changes)!!.also(::soundsSoon))
+                put("lesson", (lessons.corrected(lesson.string("id"), lesson.cards(), changes) ?: notFound()).also(::soundsSoon))
                 put("summary", revised["summary"]!!)
             }
         }

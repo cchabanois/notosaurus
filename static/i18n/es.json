@@ -147,6 +147,8 @@
       "saved": "✓ Guardada",
       "saving": "Guardando…",
       "notSaved": "⚠ Sin guardar",
+      "leaveUnsaved": "No se han podido guardar los últimos cambios de «{deck}». ¿Salir de la lección y perderlos?",
+      "leaveAnyway": "Salir sin guardar",
       "deck": "Mazo",
       "otherProfileOpen": "⚠️ Anki está abierto para {open}: abre el perfil de {child} en Anki para enviarle sus tarjetas.",
       "front": "Anverso",
@@ -306,6 +308,7 @@
       "batch": "Páginas {from} a {to} de {total}…"
     },
     "send": {
+      "lessonLeft": "«{deck}» no se ha enviado: mientras tanto se abrió otra lección.",
       "added": {
         "one": "{count} tarjeta añadida",
         "other": "{count} tarjetas añadidas"
@@ -809,6 +812,7 @@
       "importing": "Importando…",
       "exported": "Lecciones exportadas en {name}.",
       "imported": "Importación terminada: {added} lección(es) añadida(s), {replaced} sustituida(s) por una más reciente, {kept} ya al día; {children} niño(s), {exams} examen(es), {prompts} instrucción(es) añadido(s).",
+      "unreadable": "{count} lección(es) ilegible(s) omitida(s).",
       "private": "El archivo contiene las fotos de las lecciones y los nombres de los niños: guárdelo para usted. No contiene ninguna clave ni contraseña."
     },
     "lessons": {

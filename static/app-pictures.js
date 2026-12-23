@@ -77,7 +77,7 @@ const picturesPart = {
   },
 
   async pictureAction(card, request) {
-    if (this.saveTimer) await this.saveNow();  // the server must know the card
+    await this.saveUnsaved();  // the server must know the card
     card._drawing = true;
     card._check = null;  // about the picture it had
     card._triedQuick = false;  // (redrawFigure sets it again after a quick redraw)
@@ -393,7 +393,7 @@ const picturesPart = {
     this.drawingLessons.push(lessonId);
     this.toDraw = [];
     try {
-      if (this.saveTimer) await this.saveNow();
+      await this.saveUnsaved();
       // What each card is drawn from: one corrected meanwhile left to be drawn again as it says
       // now (drawLater: its correction asked for it), not given the drawing of what it said before
       const drawnFrom = new Map(this.cards.map((c) => [c.id, describedAs(c)]));

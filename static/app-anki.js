@@ -202,7 +202,7 @@ const ankiPart = {
     this.profileToApply = null;
     this.loadLessons();  // the new profile's lessons
     if (this.lessonId && this.lessonOwner && !this.lessonShared && this.lessonOwner !== profile) {
-      if (this.saveTimer) await this.saveNow();
+      await this.saveUnsaved();
       await this.newLesson();
     }
     const child = this.profileChild(profile);  // a profile per child: said with the child's name
@@ -210,15 +210,37 @@ const ankiPart = {
   },
 
   // Pictures being drawn or changed: the cards sent must have them. The wait said on the
-  // button meanwhile, with how many are there ("2 / 5 ready"): a figure can take a minute
+  // button meanwhile, with how many are there ("2 / 5 ready"): a figure can take a minute.
+  // False: another lesson opened (or a new one begun) meanwhile, this one no longer there to send
   async picturesDone() {
+    const lesson = this.lessonId;
     const waited = () => this.cards.filter((c) => c._drawing || needsPicture(c));
     const total = waited().length;
-    while (this.drawingHere() || this.pictureJobs) {
+    while (this.lessonId === lesson && (this.drawingHere() || this.pictureJobs)) {
       if (total) this.sendStep = t("app.actions.waitingPictures", { done: total - waited().length, total });
       await new Promise((resolve) => setTimeout(resolve, 300));
     }
     this.sendStep = "";
+    return this.lessonId === lesson;
+  },
+
+  // The open lesson ready to be sent or exported: its pictures there, its edits saved. What
+  // goes, for markSent; null when another lesson was opened meanwhile (said: nothing is sent)
+  async readyToSend() {
+    const deck = this.deck;
+    const lesson = this.lessonId;
+    if (await this.picturesDone()) await this.saveUnsaved();
+    if (this.lessonId === lesson) return { lesson, payload: this.payload(), key: this.ankiKey() };
+    this.error = t("app.send.lessonLeft", { deck });
+    return null;
+  },
+
+  // What was sent (readyToSend's) is in Anki, not what the cards are now: edited since, they are
+  // to send again, their save on its way as any edit's. Another lesson opened since: not marked
+  markSent({ lesson, key }) {
+    if (this.lessonId !== lesson) return;
+    this.lessonExported = true;
+    this.sentKey = key;
   },
 
   async sendToAnki() {
@@ -228,19 +250,15 @@ const ankiPart = {
     this.doneEditing();
     this.sending = true;
     try {
-      await this.picturesDone();
+      const sent = await this.readyToSend();
+      if (!sent) return;
       const r = await this.sendSteps(await api("/api/anki/send", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" },
-        body: JSON.stringify({ ...this.payload(), lesson_id: this.lessonId }),
+        body: JSON.stringify({ ...sent.payload, lesson_id: sent.lesson }),
       }));
       if (!r) return;  // cancelled: nothing sent, nothing to say
-      this.lastSaved = this.snapshot();  // sending also saves the lesson
-      this.lessonExported = true;
-      this.sentKey = this.ankiKey();
-      clearTimeout(this.saveTimer);
-      this.saveTimer = null;
-      this.saveState = "saved";
+      this.markSent(sent);
       this.loadLessons();
       const parts = [];
       if (r.added) parts.push(t("app.send.added", { count: r.added }));
@@ -260,7 +278,7 @@ const ankiPart = {
       if (r.restructured?.length) warnings.push(t("app.send.restructured", { names: r.restructured.join(", ") }));
       if (warnings.length) this.error = t("app.send.butWarning", { warnings: warnings.join(" ; ") });
       // The lesson's notes no card has any more (deleted, or remade): delete them? (asked)
-      if (r.leftovers?.length) this.leftovers = { open: true, notes: r.leftovers, lesson: this.lessonId, busy: false };
+      if (r.leftovers?.length) this.leftovers = { open: true, notes: r.leftovers, lesson: sent.lesson, busy: false };
     } catch (e) {
       this.error = e.message;
       // The app without AnkiDroid: install it from the message (Google Play only when asked)
@@ -395,24 +413,20 @@ const ankiPart = {
     this.error = "";
     this.exporting = true;
     try {
-      await this.picturesDone();
+      const sent = await this.readyToSend();
+      if (!sent) return;
       const res = await api("/api/export", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...this.payload(), lesson_id: this.lessonId }),
+        body: JSON.stringify({ ...sent.payload, lesson_id: sent.lesson }),
       });
-      this.lastSaved = this.snapshot();  // exporting also saves the lesson
-      this.lessonExported = true;
-      this.sentKey = this.ankiKey();
-      clearTimeout(this.saveTimer);
-      this.saveTimer = null;
-      this.saveState = "saved";
+      this.markSent(sent);
       this.loadLessons();
       // AnkiDroid opens the downloaded file by its type
       const url = URL.createObjectURL(new Blob([await res.blob()], { type: "application/apkg" }));
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${this.deck.replace(/[\\/:*?"<>|]+/g, " - ")}.apkg`;
+      a.download = `${sent.payload.deck.replace(/[\\/:*?"<>|]+/g, " - ")}.apkg`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
       const failures = Number(res.headers.get("X-Notosaurus-Audio-Failures") || 0);

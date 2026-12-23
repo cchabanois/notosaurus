@@ -61,6 +61,40 @@ import java.util.concurrent.TimeUnit
 /** The local server: LessonRoutes.kt's routes. */
 class LessonRoutesTest : LocalServerTestBase() {
     @Test
+    fun aCorrectionKeepsWhatWasSavedMeanwhile() = app { client ->
+        val id = client.extract().string("id")
+        val cards = local.lessons.get(id)!!.cards()
+        val (first, second) = cards.map { it.string("id") }
+        // While the AI corrects: a picture saved on each card, a card added
+        fun drawn(card: JsonObject) = JsonObject(card + ("picture" to JsonPrimitive("picture-abc-01234567.svg")))
+        val added = JsonObject(cards[0] + mapOf("id" to JsonPrimitive("added0000001"), "front" to JsonPrimitive("NEW")))
+        // The correction: the cards the other way round, one's answer changed, the other's figure
+        val corrected = JsonArray(
+            listOf(
+                JsonObject(cards[1] + mapOf("figure" to JsonPrimitive("a square"), "picture" to JsonPrimitive(""))),
+                JsonObject(cards[0] + mapOf("back" to JsonPrimitive("corrected"), "picture" to JsonPrimitive(""))),
+            ),
+        )
+        relay.dispatcher = object : mockwebserver3.Dispatcher() {
+            override fun dispatch(request: mockwebserver3.RecordedRequest): MockResponse {
+                if (request.url.encodedPath != "/v1/revise") return MockResponse.Builder().code(404).build()
+                local.lessons.update(id, JsonObject(mapOf("cards" to JsonArray(cards.map(::drawn) + added))))
+                return MockResponse.Builder().addHeader("Content-Type", "application/json")
+                    .body("""{"deck": "Espagnol", "cards": $corrected, "summary": "ok", "reverse": "", "typing": "", "dictation": ""}""").build()
+            }
+        }
+        val res = client.post("/api/lessons/$id/revise") {
+            page(); contentType(ContentType.Application.Json)
+            setBody("""{"deck": "Espagnol", "cards": ${JsonArray(cards)}, "voice": "", "instruction": "x"}""")
+        }
+        assertEquals(res.bodyAsText(), HttpStatusCode.OK, res.status)
+        val now = local.lessons.get(id)!!.cards()
+        assertEquals(listOf(second, first, "added0000001"), now.map { it.string("id") })
+        assertEquals("corrected" to "picture-abc-01234567.svg", now[1].string("back") to now[1].string("picture"))
+        assertEquals("a square" to "", now[0].string("figure") to now[0].string("picture")) // to draw again
+    }
+
+    @Test
     fun aLessonMadeQuickThenAgainCarefullyInItsPlace() = app { client ->
         val lesson = client.extract(quick = true)
         assertEquals("true", relay.takeRequest().multipartRequest()["quick"]!!.jsonPrimitive.content)

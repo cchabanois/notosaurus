@@ -147,6 +147,8 @@
       "saved": "✓ Salva",
       "saving": "Salvando…",
       "notSaved": "⚠ Não salva",
+      "leaveUnsaved": "Não foi possível salvar as últimas alterações de “{deck}”. Sair da lição e perdê-las?",
+      "leaveAnyway": "Sair sem salvar",
       "deck": "Baralho",
       "otherProfileOpen": "⚠️ O Anki está aberto para {open}: abra o perfil de {child} no Anki para lhe enviar os cartões.",
       "front": "Frente",
@@ -306,6 +308,7 @@
       "batch": "Páginas {from} a {to} de {total}…"
     },
     "send": {
+      "lessonLeft": "“{deck}” não foi enviada: outra lição foi aberta entretanto.",
       "added": {
         "one": "{count} cartão adicionado",
         "other": "{count} cartões adicionados"
@@ -809,6 +812,7 @@
       "importing": "Importando…",
       "exported": "Lições exportadas para {name}.",
       "imported": "Importação concluída: {added} lição(ões) adicionada(s), {replaced} substituída(s) por uma mais recente, {kept} já atualizada(s); {children} criança(s), {exams} prova(s), {prompts} instrução(ões) adicionado(s).",
+      "unreadable": "{count} lição(ões) ilegível(is) deixada(s) de fora.",
       "private": "O arquivo contém as fotos das lições e os nomes das crianças: guarde-o só para você. Não contém nenhuma chave nem senha."
     },
     "lessons": {

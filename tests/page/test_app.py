@@ -15,9 +15,13 @@ from page.support import (  # noqa: E402
     android_settings,
     eventually,
     generate_free,
+    lesson,
+    lessons,
     new_password,
     off_contrast,
 )
+
+APP = "Alpine.$data(document.querySelector('[x-data]'))"
 
 
 def test_the_free_trial_started_said_after_the_first_lesson(page):
@@ -309,3 +313,35 @@ def test_x_show_follows_its_last_value(page):
         }"""
     )
     assert shown == [[False, False], [True, True]], shown
+
+
+def test_an_edit_whose_save_failed_is_not_left_behind(page):
+    """A save that fails: not tried again in a loop, said; the lesson left ("＋"): saved again
+    first, the user asked when it still fails, the edit kept."""
+    generate_free(page, "Vocabulaire")
+    page.wait_for_function(f"() => {APP}.saveState === 'saved' && !{APP}.saveTimer && !{APP}.drawingLessons.length")
+    (summary,) = lessons(page)
+    refused = []
+
+    def refuse(route):
+        if route.request.method != "PUT":
+            return route.fallback()
+        refused.append(route.request.url)
+        route.fulfill(status=500, json={"detail": "x"})
+
+    url = f"**/api/lessons/{summary['id']}"
+    page.route(url, refuse)
+    page.evaluate(f"() => {{ {APP}.cards[0].back = 'edited'; }}")
+    page.wait_for_function(f"() => {APP}.saveState === 'error'")
+    page.wait_for_timeout(2000)  # over twice the autosave's delay
+    assert len(refused) == 1
+
+    page.evaluate(f"() => {{ {APP}.newLesson(); }}")
+    page.wait_for_function(f"() => {APP}.asking.open")
+    page.evaluate(f"() => {APP}.answerConfirm(false)")
+    assert page.evaluate(f"() => [{APP}.lessonId, {APP}.cards[0].back]") == [summary["id"], "edited"]
+
+    page.unroute(url)
+    page.evaluate(f"() => {APP}.newLesson()")
+    assert page.evaluate(f"() => {APP}.lessonId") is None
+    assert lesson(page, summary["id"])["cards"][0]["back"] == "edited"

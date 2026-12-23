@@ -1679,3 +1679,135 @@ test("pictures pruned only once no card is edited: the first card (key 0) edited
   await c.prunePictures();
   assert.deepEqual(sent, [["/api/lessons/L1/pictures/prune", "POST"]]);
 });
+
+// --- Edits never lost: during a send, on another lesson opened, after a failed save ----------
+
+const savedLesson = (id) => ({
+  id, deck: `Deck ${id}`, cards: [{ id: `${id}1`, front: "front", back: "back" }], voice: "", photo_count: 0, prompt: "",
+  updated_at: "2026-01-01T10:00:00",
+});
+
+// The page on lesson A (B there too). `send`: what /api/anki/send waits for; `saves()`: does a
+// save go through
+async function onLessonA({ send = null, saves = () => true } = {}) {
+  const sent = [];
+  const puts = [];
+  const page = await loadScripts("app.js", {
+    routes: async (url, options) => {
+      if (url === "/api/anki/send" || url === "/api/export") {
+        sent.push(JSON.parse(options.body));
+        await send;
+        return new Response({ added: 1 });
+      }
+      if (options?.method === "PUT") {
+        puts.push([url, JSON.parse(options.body).cards[0].front]);
+        return saves() ? new Response({}) : new Response({ detail: "x" }, { status: 500 });
+      }
+      const lesson = url.match(/^\/api\/lessons\/([AB])$/);
+      return new Response(lesson ? savedLesson(lesson[1]) : []);
+    },
+  });
+  const c = page.component();
+  c.profiles = false;
+  c.show(savedLesson("A"));
+  return { c, sent, puts };
+}
+
+const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
+
+for (const [name, action] of [["Add to Anki", "sendToAnki"], ["the package", "exportApkg"]]) {
+  test(`${name}: an edit made meanwhile is still to save and to send`, async () => {
+    let release;
+    const { c } = await onLessonA({ send: new Promise((resolve) => { release = resolve; }) });
+    const sending = c[action]();
+    await tick();
+    c.cards[0].front = "edited";
+    c.scheduleSave();
+    release();
+    await sending;
+    assert.equal(c.lessonExported, true);
+    assert.equal(c.ankiUpToDate(), false);
+    assert.ok(c.saveTimer);  // its save still on its way
+    assert.notEqual(c.lastSaved, c.snapshot());
+    clearTimeout(c.saveTimer);
+  });
+
+  test(`${name}: another lesson opened meanwhile isn't taken as sent`, async () => {
+    let release;
+    const { c } = await onLessonA({ send: new Promise((resolve) => { release = resolve; }) });
+    const sending = c[action]();
+    await tick();
+    await c.openLesson("B");
+    release();
+    await sending;
+    assert.equal(c.lessonId, "B");
+    assert.equal(c.lessonExported, false);
+  });
+
+  test(`${name}: another lesson opened while the pictures are awaited: nothing sent, said`, async () => {
+    const { c, sent } = await onLessonA();
+    c.drawingLessons.push("A");
+    const sending = c[action]();
+    await tick();
+    await c.openLesson("B");
+    await sending;
+    assert.deepEqual(sent, []);
+    assert.match(c.error, /Deck A/);
+  });
+}
+
+test("Add to Anki: nothing edited, up to date; an edit not saved yet saved first", async () => {
+  const { c, sent, puts } = await onLessonA();
+  c.cards[0].front = "edited";
+  c.scheduleSave();
+  await c.sendToAnki();
+  assert.deepEqual(puts, [["/api/lessons/A", "edited"]]);
+  assert.equal(sent[0].cards[0].front, "edited");
+  assert.equal(c.ankiUpToDate(), true);
+  assert.equal(c.saveTimer, null);
+});
+
+test("a test's lessons sent: an edit of the open one made meanwhile is still to send", async () => {
+  let release;
+  const { c } = await onLessonA({ send: new Promise((resolve) => { release = resolve; }) });
+  c.examSheet = { exam: null };
+  const sending = c.sendExamLessons({ id: "e" }, [{ lesson: "A" }]);
+  await tick();
+  c.cards[0].front = "edited";
+  release();
+  await sending;
+  assert.equal(c.ankiUpToDate(), false);
+  assert.notEqual(c.lastSaved, c.snapshot());
+});
+
+for (const [name, leave] of [["another lesson opened", (c) => c.openLesson("B")], ["a new lesson", (c) => c.newLesson()]]) {
+  test(`a save failed, then ${name}: saved again first`, async () => {
+    let works = false;
+    const { c, puts } = await onLessonA({ saves: () => works });
+    c.cards[0].front = "edited";
+    await c.saveNow();
+    assert.equal(c.saveState, "error");
+    works = true;
+    await leave(c);
+    assert.deepEqual(puts, [["/api/lessons/A", "edited"], ["/api/lessons/A", "edited"]]);
+    assert.notEqual(c.lessonId, "A");
+  });
+
+  test(`a save that keeps failing, then ${name}: asked before the edits are lost`, async () => {
+    const { c } = await onLessonA({ saves: () => false });
+    c.cards[0].front = "edited";
+    const saving = c.saveNow();  // still under way as the lesson is left
+    let answer = false;
+    const asked = [];
+    c.askConfirm = async (message) => { asked.push(message); return answer; };
+    await leave(c);
+    await saving;
+    assert.equal(asked.length, 1);
+    assert.equal(c.lessonId, "A");
+    assert.equal(c.cards[0].front, "edited");
+    answer = true;
+    await leave(c);
+    assert.notEqual(c.lessonId, "A");
+    assert.equal(c.unsaved(), false);
+  });
+}

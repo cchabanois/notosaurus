@@ -176,7 +176,7 @@ const examsPart = {
       this.examPick = null;
       return;
     }
-    if (this.saveTimer) await this.saveNow(); // every card has its id once saved
+    await this.saveUnsaved(); // every card has its id once saved
     const chosen = this.cards.map((c) => c.id).filter((id) => pick.selected.has(id));
     const others = exam.lessons.filter((p) => p.lesson !== this.lessonId);
     const whole = chosen.length === this.cards.length;
@@ -229,20 +229,18 @@ const examsPart = {
     sheet.sendingLeft = parts.length;
     try {
       for (const p of parts) {
-        const open = p.lesson === this.lessonId;
-        if (open) await this.picturesDone();
-        const lesson = open ? this.payload() : await (await api(`/api/lessons/${p.lesson}`)).json();
+        // Another lesson opened while its pictures were awaited: sent as saved, as the others
+        const open = p.lesson === this.lessonId && (await this.picturesDone());
+        if (open) await this.saveUnsaved();
+        const sent = open && p.lesson === this.lessonId ? { lesson: p.lesson, payload: this.payload(), key: this.ankiKey() } : null;
+        const lesson = sent ? sent.payload : await (await api(`/api/lessons/${p.lesson}`)).json();
         const body = {
           deck: lesson.deck, cards: lesson.cards, voice: lesson.voice, rate: lesson.rate, reverse: lesson.reverse,
           typing: lesson.typing, dictation: lesson.dictation, dictation_only: lesson.dictation && lesson.dictation_only,
           frames: lesson.frames, lesson_id: p.lesson,
         };
         await api("/api/anki/send", { method: "POST", headers: JSON_BODY, body: JSON.stringify(body) });
-        if (open) {
-          this.lessonExported = true;
-          this.sentKey = this.ankiKey();
-          this.lastSaved = this.snapshot();  // sending also saves the lesson
-        }
+        if (sent) this.markSent(sent);
         sheet.sendingLeft--;
       }
     } catch (e) {

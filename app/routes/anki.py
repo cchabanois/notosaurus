@@ -47,6 +47,8 @@ async def anki_send(req: ExportRequest, background: BackgroundTasks, accept: str
 async def _send(req: ExportRequest, background: BackgroundTasks, step: Step | None = None) -> dict:
     lesson = await access.lesson(req.lesson_id)  # another profile's private lesson doesn't exist for this one
     saved = lesson if lesson and await access.is_owner(lesson) else None  # someone else's: sent, not changed
+    if saved:  # as sent, before the send: what the page saves meanwhile is newer, never written over
+        saved = await asyncio.to_thread(lessons.update, saved.id, req)
 
     def sound(done: int, total: int) -> None:
         if step:
@@ -69,7 +71,7 @@ async def _send(req: ExportRequest, background: BackgroundTasks, step: Step | No
     answer = {**result.__dict__, "audio_failures": failures, "skipped": len(req.cards) - len(sent)}
     answer.pop("note_ids")  # the lesson keeps them, the page needn't
     if saved:
-        await asyncio.to_thread(lessons.update, saved.id, req, exported=True)
+        await asyncio.to_thread(lessons.exported, saved.id, saved)
         await asyncio.to_thread(lessons.set_anki_notes, saved.id, profile, result.note_ids)
         # Its notes no card updated (cards deleted, or remade): the page offers to delete them
         answer["leftovers"] = await ankiconnect.leftovers(saved.id, set(result.note_ids.values()))

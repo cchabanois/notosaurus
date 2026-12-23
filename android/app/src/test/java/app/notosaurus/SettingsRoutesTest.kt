@@ -61,6 +61,23 @@ import java.util.concurrent.TimeUnit
 /** The local server: SettingsRoutes.kt's routes. */
 class SettingsRoutesTest : LocalServerTestBase() {
     @Test
+    fun anUnreadableLessonIsLeftOutTheOthersImported() = app { client ->
+        fun lesson(deck: String) = """{"format": 1, "deck": "$deck", "prompt": "", "voice": "", "cards": [], "updated_at": "2026-10-30T10:00:00"}""".toByteArray()
+        val done = client.importFile(
+            zipOf(
+                mapOf(
+                    "manifest.json" to """{"format": 1, "app": "notosaurus", "device": "computer", "install": "the-computer"}""".toByteArray(),
+                    "lessons/a-empty/lesson.json" to ByteArray(0),
+                    "lessons/b-list/lesson.json" to "[]".toByteArray(),
+                    "lessons/c-fine/lesson.json" to lesson("Fine"),
+                ),
+            ),
+        )
+        assertEquals(listOf(1, 2), listOf("added", "unreadable").map { done[it]!!.jsonPrimitive.int })
+        assertEquals(listOf("c-fine"), local.lessons.list().map { it.string("id") })
+    }
+
+    @Test
     fun onlyTheAppsWebView() = app { client ->
         val res = client.get("/api/config")
         assertEquals(HttpStatusCode.Unauthorized, res.status)

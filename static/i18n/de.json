@@ -147,6 +147,8 @@
       "saved": "✓ Gespeichert",
       "saving": "Wird gespeichert …",
       "notSaved": "⚠ Nicht gespeichert",
+      "leaveUnsaved": "Die letzten Änderungen an „{deck}“ konnten nicht gespeichert werden. Lektion verlassen und sie verlieren?",
+      "leaveAnyway": "Ohne Speichern verlassen",
       "deck": "Stapel",
       "otherProfileOpen": "⚠️ Anki ist für {open} geöffnet: Öffne in Anki das Benutzerprofil von {child}, um die Karten dorthin zu senden.",
       "front": "Vorderseite",
@@ -306,6 +308,7 @@
       "batch": "Seiten {from} bis {to} von {total}…"
     },
     "send": {
+      "lessonLeft": "„{deck}“ wurde nicht gesendet: Inzwischen wurde eine andere Lektion geöffnet.",
       "added": {
         "one": "{count} Karte hinzugefügt",
         "other": "{count} Karten hinzugefügt"
@@ -809,6 +812,7 @@
       "importing": "Import…",
       "exported": "Lektionen exportiert nach {name}.",
       "imported": "Import fertig: {added} Lektion(en) hinzugefügt, {replaced} durch eine neuere ersetzt, {kept} schon aktuell; {children} Kind(er), {exams} Test(s), {prompts} Anweisung(en) hinzugefügt.",
+      "unreadable": "{count} unlesbare Lektion(en) ausgelassen.",
       "private": "Die Datei enthält die Fotos der Lektionen und die Namen der Kinder: behalten Sie sie für sich. Sie enthält keinen Schlüssel und kein Passwort."
     },
     "lessons": {

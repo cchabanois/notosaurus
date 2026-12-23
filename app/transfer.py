@@ -18,6 +18,7 @@ while it says the same) and the lesson gets this computer's voice for that langu
 """
 
 import json
+import logging
 import shutil
 import tempfile
 import uuid
@@ -32,9 +33,13 @@ from . import children, exams, lessons, prompts, settings, storage
 from .errors import AppError
 from .version import VERSION
 
+log = logging.getLogger("notosaurus")
+
 FORMAT = 1
 MANIFEST = "manifest.json"
 MAX_BYTES = 4 * 1024**3  # an export, unpacked: a few hundred lessons' photos
+# What reading a damaged lesson.json raises: not JSON, not a lesson, empty, a newer format
+UNREADABLE = (ValueError, TypeError, AttributeError, FileNotFoundError, storage.DataTooNew)
 LEFT_OUT = (".part", ".tmp", ".joined")  # a file being written
 
 
@@ -83,6 +88,7 @@ class Imported:
     added: int = 0  # lessons this computer didn't have
     replaced: int = 0  # the export's newer
     kept: int = 0  # this computer's as recent, kept
+    unreadable: int = 0  # left out: their lesson.json damaged, or a newer Notosaurus's
     children: int = 0
     exams: int = 0
     prompts: int = 0
@@ -151,7 +157,7 @@ def _lessons(z: zipfile.ZipFile) -> dict[str, list[tuple[zipfile.ZipInfo, PurePo
 
 
 async def _lesson(z: zipfile.ZipFile, id: str, members: list, here: bool) -> str:
-    """One lesson taken in: "added", "replaced" or "kept"."""
+    """One lesson taken in: "added", "replaced" or "kept"; "unreadable": left out, the others go on."""
     root = storage.data_dir() / "lessons"
     root.mkdir(parents=True, exist_ok=True)
     staging = Path(tempfile.mkdtemp(prefix=".import-", dir=root))  # not a lesson's name: never listed
@@ -161,13 +167,17 @@ async def _lesson(z: zipfile.ZipFile, id: str, members: list, here: bool) -> str
             target.parent.mkdir(parents=True, exist_ok=True)
             with z.open(info) as source, target.open("wb") as out:
                 shutil.copyfileobj(source, out)
-        if not here:  # another collection's notes (the phone's, by card: not the computer's shape) forgotten first
-            raw = storage.read_json(staging / "lesson.json", {}) or {}
-            storage.write_json(staging / "lesson.json", {**raw, "anki_notes": {}})
-        incoming = lessons._read(staging)
+        try:
+            if not here:  # another collection's notes (the phone's, by card: not the computer's shape) forgotten first
+                raw = storage.read_json(staging / "lesson.json", {}) or {}
+                storage.write_json(staging / "lesson.json", {**raw, "anki_notes": {}})
+            incoming = lessons._read(staging)
+        except UNREADABLE as e:
+            log.warning("Lesson %s not imported, its lesson.json unreadable: %s", id, e)
+            return "unreadable"
         with storage.lock:
             existing = lessons.folder(id)
-            if existing and not _newer(incoming.updated_at, lessons._read(existing).updated_at):
+            if existing and not _replaces(incoming, existing):
                 return "kept"
         await _arrived(staging, incoming)
         with storage.lock:
@@ -182,6 +192,17 @@ async def _lesson(z: zipfile.ZipFile, id: str, members: list, here: bool) -> str
             return "added"
     finally:
         shutil.rmtree(staging, ignore_errors=True)  # gone already once in place
+
+
+def _replaces(incoming: lessons.Lesson, existing: Path) -> bool:
+    """The export's lesson in place of the one here: newer, or the one here damaged. One a newer
+    Notosaurus saved is left alone."""
+    try:
+        return _newer(incoming.updated_at, lessons._read(existing).updated_at)
+    except storage.DataTooNew:
+        return False
+    except UNREADABLE:
+        return True
 
 
 def _newer(incoming: str, existing: str) -> bool:

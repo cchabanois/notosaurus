@@ -218,10 +218,12 @@ class Lessons(private val root: File) {
         write(JsonObject(lesson + ("anki_notes" to JsonObject(notes.mapValues { JsonPrimitive(it.value) }))))
     }
 
-    /** The page's changes (LessonIn): null fields leave the lesson's as they are. */
+    /** The page's changes (LessonIn): null fields leave the lesson's as they are. Nothing
+     * changed: not written, its date kept (a lesson saved anew reads as changed since its send). */
     fun update(id: String, changes: JsonObject, exported: Boolean = false): JsonObject? = locked {
         val lesson = get(id) ?: return@locked null
         val kept = changes.filterKeys { it in EDITABLE }.filterValues { it !is JsonNull }
+        if (!exported && kept.all { (field, value) -> lesson[field] == value }) return@locked lesson
         val updated = JsonObject(
             lesson + kept + buildMap {
                 if ("cards" in kept) put("cards", withIds(kept["cards"]))
@@ -232,6 +234,28 @@ class Lessons(private val root: File) {
         )
         write(updated)
         updated
+    }
+
+    /** A correction the AI made of the cards `before` (`changes`: the lesson corrected), merged card
+     * by card into the lesson's as they are now (Pictures.mergedCards), in the correction's order,
+     * the cards added meanwhile last. A picture saved meanwhile stays, unless the correction changed
+     * the card's description or its picture. As app/lessons.py's corrected. */
+    fun corrected(id: String, before: List<JsonObject>, changes: JsonObject): JsonObject? = locked {
+        val lesson = get(id) ?: return@locked null
+        val after = withIds(changes["cards"]).map { it.jsonObject }
+        val now = lesson.cards()
+        val was = before.associateBy { it.string("id") }
+        val made = after.associateBy { it.string("id") }
+        val saved = now.associateBy { it.string("id") }
+        val order = after.withIndex().associate { (n, card) -> card.string("id") to n }
+        val cards = Pictures.mergedCards(before, after, now).map { card ->
+            val cardId = card.string("id")
+            val old = was[cardId] ?: return@map card
+            val new = made[cardId] ?: return@map card
+            val from = if ((Pictures.DESCRIBED + "picture").any { old.string(it) != new.string(it) }) new else saved[cardId] ?: new
+            JsonObject(card - Pictures.READY.toSet() + from.filterKeys { it in Pictures.READY })
+        }.sortedBy { order[it.string("id")] ?: order.size }
+        update(id, JsonObject(changes + ("cards" to JsonArray(cards))))
     }
 
     fun delete(id: String): Boolean = locked { folder(id)?.deleteRecursively() ?: false }

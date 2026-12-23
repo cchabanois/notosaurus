@@ -147,6 +147,8 @@
       "saved": "✓ Saved",
       "saving": "Saving…",
       "notSaved": "⚠ Not saved",
+      "leaveUnsaved": "The last changes to “{deck}” couldn't be saved. Leave the lesson and lose them?",
+      "leaveAnyway": "Leave without saving",
       "deck": "Deck",
       "otherProfileOpen": "⚠️ Anki is open for {open}: open {child}'s profile in Anki to send them their cards.",
       "front": "Front",
@@ -306,6 +308,7 @@
       "batch": "Pages {from} to {to} of {total}…"
     },
     "send": {
+      "lessonLeft": "“{deck}” wasn't sent: another lesson was opened meanwhile.",
       "added": {
         "one": "{count} card added",
         "other": "{count} cards added"
@@ -809,6 +812,7 @@
       "importing": "Importing…",
       "exported": "Lessons exported to {name}.",
       "imported": "Import done: {added} lesson(s) added, {replaced} replaced by a newer one, {kept} already up to date; {children} child(ren), {exams} test(s), {prompts} prompt(s) added.",
+      "unreadable": "{count} unreadable lesson(s) left out.",
       "private": "The file holds the lessons' photos and the children's names: keep it to yourself. It holds no key and no password."
     },
     "lessons": {

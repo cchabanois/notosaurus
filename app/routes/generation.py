@@ -332,6 +332,9 @@ def _filename(deck: str) -> str:
 @router.post("/api/export")
 async def export(req: ExportRequest, background: BackgroundTasks) -> FileResponse:
     lesson = await access.lesson(req.lesson_id)
+    saved = lesson if lesson and await access.is_owner(lesson) else None  # someone else's: exported, not changed
+    if saved:  # as exported, before: what the page saves meanwhile is newer, never written over
+        saved = await asyncio.to_thread(lessons.update, saved.id, req)
     audio, failures = await media.card_audio(req, background)
     tags = await asyncio.to_thread(exams.card_tags, lesson.id, [c.id for c in req.cards]) if lesson else {}
 
@@ -341,8 +344,8 @@ async def export(req: ExportRequest, background: BackgroundTasks) -> FileRespons
 
     path = await asyncio.to_thread(build)
     background.add_task(os.remove, path)
-    if lesson and await access.is_owner(lesson):  # someone else's lesson: exported, not changed
-        await asyncio.to_thread(lessons.update, lesson.id, req, exported=True)
+    if saved:
+        await asyncio.to_thread(lessons.exported, saved.id, saved)
     return FileResponse(
         path,
         media_type=APKG_TYPE,
