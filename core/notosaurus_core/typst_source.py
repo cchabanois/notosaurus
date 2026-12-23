@@ -213,28 +213,61 @@ def decimal_separator(body: str) -> str:
     return "," if said and said.group(1).lower() in DECIMAL_COMMA else "."
 
 
+# Math functions of several values: a comma between digits may separate two of them
+# (`$vec(3,2)$`), where any other's is a decimal (`$sqrt(2,5)$`)
+LISTS = frozenset(["vec", "mat", "cases"])
+PAIRS = frozenset(["frac", "binom", "root"])
+QUOTED = re.compile(r'\\?"[^"]*\\?"')
+
+
+def _separators(math: str) -> set[int]:
+    """Where a comma between two digits separates two values of a function rather than being a
+    decimal one. A list's (LISTS): all of them, unless it writes its separators with a space
+    (`vec(2,5, 3)`: 2.5 and 3). A pair's (PAIRS): the one it needs, unless another comma is
+    there for it (`frac(x,2,5)`: x over 2.5)."""
+    found: set[int] = set()
+    calls: list[tuple[str, list[int], list[int]]] = []  # those open: name, commas between digits, others
+    hidden = QUOTED.sub(lambda q: "_" * len(q.group(0)), math)  # quoted text: no code, no comma of ours
+    for i, c in enumerate(hidden):
+        if c == "(":
+            name = re.search(r"[A-Za-z]*$", hidden[:i])
+            calls.append((name.group(0) if name else "", [], []))
+        elif c == ")" and calls:
+            name, digits, others = calls.pop()
+            if (name in LISTS and not any(hidden[at + 1].isspace() for at in others)) or (name in PAIRS and not others):
+                found.update(digits)
+        elif c == "," and calls and hidden[i - 1] != "{":  # LaTeX's `{,}`: always a decimal's
+            _, digits, others = calls[-1]
+            (digits if hidden[i - 1].isdigit() and hidden[i + 1].isdigit() else others).append(i)
+    return found
+
+
 def decimal_commas(body: str, comma: bool) -> str:
     """A decimal comma in maths as the language writes it: Typst's maths spaces a comma out
     ("0, 3"), a quoted one stays tight ("0,3"). LaTeX's own (`0{,}3`, the AI writing LaTeX)
     meant one whatever the language; a comma between digits only in a language writing one
-    (a list "1,2" in English stays as it was)."""
-
-    def tight_outside_strings(math: str, quote: str) -> str:
-        def tight_comma(digit: re.Match) -> str:
-            return f"{digit.group(1)}{quote},{quote}"
-
-        m = re.sub(r"(\d)\s*\{,\}\s*(?=\d)", tight_comma, math)
-        return re.sub(r"(\d),(?=\d)", tight_comma, m) if comma else m
+    (a list "1,2" in English stays as it was), and never one separating a function's values
+    (`$vec(3,2)$`: _separators), which Typst then read as a single value."""
 
     def tight(math: re.Match) -> str:
         # maths written in a string (a table's cell, `"$x = 2,5$"`, set as maths by its
         # function): its quotes escaped, the string never cut in two (Typst refused it)
         line = body[body.rfind("\n", 0, math.start()) + 1 : math.start()]
         quote = '\\"' if len(re.findall(r'(?<!\\)"', line)) % 2 else '"'
+        written = math.group(0)
+        separators = _separators(written) if comma else set()
         # a number quoted in the formula (`$times "1,5"$`) is text, written as it is: its
         # comma left alone, never cut in two strings ("1", "5": "1, 5")
-        pieces = re.split(r'(\\?"[^"]*\\?")', math.group(0))
-        return "".join(p if i % 2 else tight_outside_strings(p, quote) for i, p in enumerate(pieces))
+        quoted = [q.span() for q in QUOTED.finditer(written)]
+
+        def tight_comma(found: re.Match) -> str:
+            at = found.start()
+            latex = "{" in found.group(0)
+            if any(start <= at < end for start, end in quoted) or not (latex or (comma and at not in separators)):
+                return found.group(0)
+            return f"{quote},{quote}"
+
+        return re.sub(r"(?<=\d)(?:\s*\{,\}\s*|,)(?=\d)", tight_comma, written)
 
     return MATH.sub(tight, body)
 

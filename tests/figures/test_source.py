@@ -102,6 +102,40 @@ def test_a_decimal_comma_in_maths_drawn_tight():
     assert '$times "1,5"$' in quoted
 
 
+@pytest.mark.parametrize(
+    ("maths", "written"),
+    [
+        ("vec(3,2)", "vec(3,2)"),
+        ("vec(-1,2,-3)", "vec(-1,2,-3)"),
+        ("mat(1,2;3,4)", "mat(1,2;3,4)"),
+        ("frac(1,2)", "frac(1,2)"),
+        ("binom(5,2) + 0,5", 'binom(5,2) + 0","5'),
+        ("frac(vec(1,2), 2,5)", 'frac(vec(1,2), 2","5)'),
+        # decimals all the same: the separators written apart, or the other value's there
+        ("vec(2,5, 3)", 'vec(2","5, 3)'),
+        ("mat(1,5, 2; 3, 4)", 'mat(1","5, 2; 3, 4)'),
+        ("frac(x,2,5)", 'frac(x,2","5)'),
+        ("sqrt(2,5)", 'sqrt(2","5)'),
+        ("vec(0{,}5, 3)", 'vec(0","5, 3)'),
+        ('vec("1,5", 2)', 'vec("1,5", 2)'),
+    ],
+)
+def test_a_comma_between_a_functions_values_is_no_decimal(maths, written):
+    """In a French figure `$vec(3,2)$` was drawn as a vector's name, « 3,2 » under an arrow,
+    `$mat(1,2;3,4)$` lost its columns and `$frac(1,2)$` was refused (« missing argument »):
+    the comma between two values taken for a decimal one."""
+    body = f'#set text(lang: "fr")\n#diagram(node((0, 0), [${maths}$]))'
+    assert f"${written}$" in figures_typst.source("diagram", body)
+
+
+@pytest.mark.parametrize("maths", ["vec(3,2)", "mat(1,2;3,4)", "frac(1,2)", "binom(5,2)"])
+def test_a_functions_values_drawn_as_with_spaces(maths):
+    """Drawn as the same formula with its values written apart."""
+    body = '#set text(lang: "fr")\n#diagram(node((0, 0), [$%s$]))'
+    apart = figures_typst.compile_svg("diagram", body % maths.replace(",", ", "))
+    assert figures_typst.compile_svg("diagram", body % maths) == apart
+
+
 def test_an_arrow_written_with_html_entities_drawn():
     """The AI writes an arrow's ">" as HTML does ("-|&gt;"): Typst refused it twice, the
     figure drawn as SVG instead; read as ">" (Typst has no such entity)."""
