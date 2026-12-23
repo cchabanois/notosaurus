@@ -1,5 +1,5 @@
 #set page(width: auto, height: auto, margin: 6pt)
-#import "@preview/lilaq:0.6.0" as lq
+#import "@preview/lilaq:0.7.0" as lq
 #import "@preview/tiptoe:0.4.0"
 #show: lq.theme.schoolbook
 // An axis never written with a factor of its own: a "× 10³" lilaq puts at the axis's end lay
@@ -11,7 +11,7 @@
 // Numbers on the axes written as the figure's language writes them: its decimal separator,
 // set by figures_typst.source from the AI's `#set text(lang: …)` (a point when none is said)
 #import "common.typ": *
-#import "@preview/zero:0.6.1"
+#import "@preview/zero:0.7.1"
 #zero.set-num(decimal-separator: decimal-separator)
 // Ticks named by the AI (`xaxis: (ticks: ((1, $a$), (calc.pow(2, 1/3), $alpha$)))`) whose
 // names would touch, their values close ("a" against "α", "u₂" against "u₃"): each name that

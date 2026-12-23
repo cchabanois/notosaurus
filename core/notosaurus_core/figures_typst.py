@@ -396,7 +396,7 @@ def forbidden(body: str) -> str:
     return ""
 
 
-# A package's import ("#import "@preview/lilaq:0.6.0" as lq", "…: diagram, node, edge"), and
+# A package's import ("#import "@preview/lilaq:0.7.0" as lq", "…: diagram, node, edge"), and
 # what a figure's Typst calls: credited for what it uses only (made_with)
 _IMPORT = re.compile(r'^#?import\s+"([^"]+)"\s*(?:as\s+([\w-]+))?\s*(?::\s*([^\n]*))?$', re.M)
 _LET = re.compile(r"^#let\s+([A-Za-z][\w-]*)", re.M)
