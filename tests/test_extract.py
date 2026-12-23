@@ -715,3 +715,36 @@ def test_the_ai_asked_for_tags_only_when_the_instructions_want_some(monkeypatch)
     run(llm.extract_cards(AIConfig(llm="gemini"), [], "Une carte par ville, ajoute un tag par région"))
     run(llm.extract_cards(AIConfig(llm="gemini"), [], "Une carte par ville, une étiquette par région"))
     assert asked == [False, True, True]
+
+
+def test_a_quick_extraction_with_no_card_is_asked_again_with_thinking(monkeypatch):
+    """With the quick thinking the phone asks for, Gemini answered a map's photo to hide its
+    labels with no card at all, in 3 s, nearly every time ("Aucune carte trouvée" in the app);
+    with its thinking, 23 to 30 cards. A quick answer with no card is asked again with
+    thinking, once; a careful one, or a quick one with cards, is not."""
+    from notosaurus_core.config import AIConfig
+    from notosaurus_core.prompts import ExtractOptions
+
+    asked = []
+
+    def answering(cards_when_quick):
+        async def answer(s, images, text, schema, *args, quick=False, **options):
+            asked.append(quick)
+            cards = [{"front": "Quel pays ?", "back": "Islande"}] if cards_when_quick or not quick else []
+            return schema.model_validate({"deck": "Histoire", "cards": cards})
+
+        return answer
+
+    s = AIConfig(llm="gemini")
+    monkeypatch.setattr(ai, "_ask_provider", answering(cards_when_quick=False))
+    found = run(llm.extract_cards(s, [], "Carte à compléter", ExtractOptions(quick=True)))
+    assert asked == [True, False] and [c.back for c in found.deck.cards] == ["Islande"]
+
+    asked.clear()
+    run(llm.extract_cards(s, [], "Carte à compléter", ExtractOptions(quick=False)))
+    assert asked == [False]
+
+    asked.clear()
+    monkeypatch.setattr(ai, "_ask_provider", answering(cards_when_quick=True))
+    run(llm.extract_cards(s, [], "Carte à compléter", ExtractOptions(quick=True)))
+    assert asked == [True]

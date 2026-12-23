@@ -119,16 +119,25 @@ async def extract_cards(
     fun_facts, helps = options.fun_facts, options.helps
     tags = bool(ai.TAGS_ASKED.search(prompt + " " + options.instructions))
     schema = ai.ai_schema(Extraction, fun_facts, helps, ai.for_claude(s), tags=tags)
-    answer = await ai._ask_provider(
-        s,
-        images,
-        text,
-        schema,
-        quick=options.quick,
-        on_card=on_card,
-        demo=lambda: demo_ai.extraction(images, prompt, fun_facts, helps),
-    )
-    result = Extraction.model_validate(ai._accepted(answer).model_dump())
+
+    async def asked(quick: bool) -> Extraction:
+        answer = await ai._ask_provider(
+            s,
+            images,
+            text,
+            schema,
+            quick=quick,
+            on_card=on_card,
+            demo=lambda: demo_ai.extraction(images, prompt, fun_facts, helps),
+        )
+        return Extraction.model_validate(ai._accepted(answer).model_dump())
+
+    result = await asked(options.quick)
+    # A quick answer with no card at all (seen: a map's labels to hide, given up on at once
+    # with little thinking) asked again with the model's thinking; no card was told meanwhile
+    if options.quick and not result.cards:
+        log.info("A quick extraction found no card: asked again with thinking")
+        result = await asked(False)
     plain_cards(result.cards)  # a tag the AI wrote all the same would show as it is
     result.cards = without_repeats(result.cards)  # an AI caught in a loop
     # Numbered among this call's photos (lessons.completed: the lesson's); none for a client
