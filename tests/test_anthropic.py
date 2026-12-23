@@ -2,10 +2,12 @@
 service's errors told to the page as codes."""
 
 import base64
+import json
 import types
 
 import anthropic as anthropic_sdk
 import httpx
+import httpx2
 import pytest
 from helpers import plain_image, run
 
@@ -22,21 +24,23 @@ REQUEST = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
 
 
 class FakeClaude:
-    """A Claude answering `answer` (validated against the schema asked for), or raising
-    `error`; it keeps the arguments of each call."""
+    """A Claude answering `answer` (written as JSON), or raising `error`; it keeps the
+    arguments of each call."""
 
     def __init__(self, answer=None, error=None, stop_reason="end_turn", usage=(1000, 100), model=MODEL):
         self.answer, self.error, self.stop_reason, self.usage, self.model = answer, error, stop_reason, usage, model
         self.calls = []
-        self.messages = types.SimpleNamespace(parse=self.parse)
+        self.messages = types.SimpleNamespace(create=self.create)
 
-    async def parse(self, **kwargs):
+    async def create(self, **kwargs):
         self.calls.append(kwargs)
         if self.error:
             raise self.error
-        parsed = kwargs["output_format"].model_validate(self.answer) if self.answer is not None else None
+        content = [types.SimpleNamespace(type="thinking", thinking="")]
+        if self.answer is not None:
+            content.append(types.SimpleNamespace(type="text", text=json.dumps(self.answer)))
         usage = types.SimpleNamespace(input_tokens=self.usage[0], output_tokens=self.usage[1]) if self.usage else None
-        return types.SimpleNamespace(model=self.model, usage=usage, stop_reason=self.stop_reason, parsed_output=parsed)
+        return types.SimpleNamespace(model=self.model, usage=usage, stop_reason=self.stop_reason, content=content)
 
 
 def ask(monkeypatch, fake, images=(), text="a triangle", schema=Drawing, system="rules"):
@@ -78,7 +82,9 @@ def test_the_request_sent(monkeypatch):
     assert sent["model"] == MODEL
     assert sent["system"] == "rules"
     assert sent["max_tokens"] == 16000
-    assert sent["output_format"] is Drawing
+    asked = sent["output_config"]["format"]
+    assert asked["type"] == "json_schema"
+    assert asked["schema"]["additionalProperties"] is False and "svg" in asked["schema"]["properties"]
     (message,) = sent["messages"]
     assert message["role"] == "user"
     first, second, text = message["content"]
@@ -165,6 +171,37 @@ def test_answers_that_make_no_cards(client, monkeypatch, stop_reason, answer, co
     error, calls = ask_recorded(monkeypatch, fake)
     assert isinstance(error, ExtractionError) and error.code == code
     assert len(calls) == 1
+
+
+@pytest.mark.parametrize(
+    ("stop_reason", "text", "code"),
+    [
+        ("max_tokens", '{"svg": "<svg', "llm.truncated"),
+        ("refusal", "I can't help with that.", "llm.refused"),
+        ("end_turn", '{"nope": 1}', "llm.invalid_answer"),
+        ("end_turn", "Here is the drawing:", "llm.invalid_answer"),
+        ("schema_enforcement_failed", '{"svg": "<svg/>"}', "llm.invalid_answer"),
+    ],
+)
+def test_an_unusable_answer_read_by_the_real_sdk(client, monkeypatch, stop_reason, text, code):
+    """Through the SDK itself, its HTTP alone faked: it validated the answer before its stop
+    reason was looked at, so a lesson cut short or a refusal in words was an internal error,
+    and the call, paid for, was not kept."""
+    message = {
+        "id": "msg_1",
+        "type": "message",
+        "role": "assistant",
+        "model": MODEL,
+        "content": [{"type": "text", "text": text}],
+        "stop_reason": stop_reason,
+        "stop_sequence": None,
+        "usage": {"input_tokens": 1000, "output_tokens": 100},
+    }
+    transport = httpx2.MockTransport(lambda request: httpx2.Response(200, json=message))
+    real = anthropic_sdk.AsyncAnthropic(api_key="k", http_client=httpx2.AsyncClient(transport=transport))
+    error, calls = ask_recorded(monkeypatch, real)
+    assert isinstance(error, ExtractionError) and error.code == code
+    assert [(c.input_tokens, c.output_tokens) for c in calls] == [(1000, 100)]
 
 
 def test_no_usage_nothing_recorded(client, monkeypatch):
@@ -254,11 +291,11 @@ def test_the_fallback_beta_withdrawn_asked_without_it(monkeypatch):
     without it, rather than every Anthropic key failing; another 400 is the error it is."""
 
     class BetaGone(FakeClaude):
-        async def parse(self, **kwargs):
+        async def create(self, **kwargs):
             if kwargs.get("extra_headers"):
                 self.calls.append(kwargs)
                 raise status_error(anthropic_sdk.BadRequestError, 400, "Unknown anthropic-beta: server-side-fallback")
-            return await super().parse(**kwargs)
+            return await super().create(**kwargs)
 
     fake = BetaGone(answer={"svg": "<svg/>"})
     assert ask(monkeypatch, fake).svg == "<svg/>"

@@ -3,7 +3,7 @@
 import base64
 import logging
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from ..calls import ExtractionError, Image, record
 from ..config import AIConfig
@@ -48,14 +48,18 @@ async def _anthropic[T: BaseModel](
     ]
     content.append({"type": "text", "text": text})
 
+    # Not messages.parse: it reads the answer itself, before its stop reason and its cost can be
+    # (an answer cut short, a refusal in words: a raw ValidationError, the paid call not kept)
+    answer_format = {"type": "json_schema", "schema": anthropic.transform_schema(schema)}
+
     def ask(fallback: bool):
-        return client.messages.parse(
+        return client.messages.create(
             model=s.model_for_provider(),
             max_tokens=16000,
             system=system,
             # Plain dicts of the API's documented shape, not the SDK's TypedDicts
             messages=[{"role": "user", "content": content}],  # pyright: ignore[reportArgumentType]
-            output_format=schema,
+            output_config={"format": answer_format},  # pyright: ignore[reportArgumentType]
             # If the model refuses, the API reruns the request on a fallback model (a beta)
             extra_headers={"anthropic-beta": FALLBACK_BETA} if fallback else None,
             extra_body={"fallbacks": "default"} if fallback else None,
@@ -85,6 +89,9 @@ async def _anthropic[T: BaseModel](
         raise ExtractionError("llm.refused")
     if response.stop_reason == "max_tokens":
         raise ExtractionError("llm.truncated")
-    if response.parsed_output is None:
+    if response.stop_reason == "schema_enforcement_failed":  # Claude 5.6: never matched the schema
         raise ExtractionError("llm.invalid_answer")
-    return response.parsed_output
+    try:
+        return schema.model_validate_json("".join(b.text for b in response.content if b.type == "text"))
+    except ValidationError as e:
+        raise ExtractionError("llm.invalid_answer") from e
