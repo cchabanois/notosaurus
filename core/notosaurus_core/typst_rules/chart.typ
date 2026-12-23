@@ -28,32 +28,19 @@
 // straight lines, never above nor below them between two (monotone: Fritsch–Carlson).
 // horizontal: bars lying, their names one under the other at the left, the first at the top
 // A curve through measures (x, y) sorted by x, sampled: each stretch a cubic passing through
-// its two ends, with slopes that never let it overshoot them (a rise stays a rise, a flat
-// stays flat), so that the curve says nothing the measures don't
+// its two ends (common.typ's _cubic), with slopes that never let it overshoot them (a rise
+// stays a rise, a flat stays flat), so that the curve says nothing the measures don't
 #let monotone(vs, per: 16) = {
   let vs = vs.sorted(key: v => v.at(0))
   let n = vs.len()
   let (xs, ys) = (vs.map(v => v.at(0)), vs.map(v => v.at(1)))
   assert(range(n - 1).all(k => xs.at(k + 1) != xs.at(k)), message: "smooth: two measures with the same x, a curve has one value at each x: " + repr(vs))
-  let d = range(n - 1).map(k => (ys.at(k + 1) - ys.at(k)) / (xs.at(k + 1) - xs.at(k)))
-  let m = range(n).map(k => if k == 0 { d.first() } else if k == n - 1 { d.last() } else if d.at(k - 1) * d.at(k) <= 0 { 0 } else { (d.at(k - 1) + d.at(k)) / 2 })
-  for k in range(n - 1) {
-    if d.at(k) == 0 { m.at(k) = 0; m.at(k + 1) = 0 } else {
-      let (a, b) = (m.at(k) / d.at(k), m.at(k + 1) / d.at(k))
-      if a * a + b * b > 9 {
-        let t = 3 / calc.sqrt(a * a + b * b)
-        m.at(k) = t * a * d.at(k)
-        m.at(k + 1) = t * b * d.at(k)
-      }
-    }
-  }
+  let m = _monotone-slopes(xs, ys)
   let out = ((xs.first(), ys.first()),)
   for k in range(n - 1) {
     let h = xs.at(k + 1) - xs.at(k)
     for j in range(1, per + 1) {
-      let t = j / per
-      let y = (2 * t * t * t - 3 * t * t + 1) * ys.at(k) + (t * t * t - 2 * t * t + t) * h * m.at(k) + (-2 * t * t * t + 3 * t * t) * ys.at(k + 1) + (t * t * t - t * t) * h * m.at(k + 1)
-      out.push((xs.at(k) + t * h, y))
+      out.push((xs.at(k) + j / per * h, _cubic(xs, ys, m, k, j / per)))
     }
   }
   out

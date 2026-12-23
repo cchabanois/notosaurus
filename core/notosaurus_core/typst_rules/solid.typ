@@ -5,6 +5,7 @@
 // projected, each edge hidden when both faces along it turn their back to the viewer
 // (dashed), computed: never placed or chosen by eye. x to the right, y away from the
 // viewer, z up; the solid scaled to about 4 cm whatever its lengths.
+
 // A perspective of this kind, its receding edges at `angle`, `k` of their length: where a point
 // is drawn, and the way towards the viewer (what is hidden is computed from it), the two from
 // the same angle and k: one changed without the other would dash the wrong edges

@@ -1,6 +1,7 @@
 """What every family's preamble shares (typst_rules/common.typ): numbers written once, as the
 figure's language writes them, and round graduation steps for any size of values."""
 
+import itertools
 import json
 import re
 
@@ -150,3 +151,29 @@ def test_a_name_placed_first_clear_else_roomiest(tmp_path):
     assert _value(tmp_path, roomiest) == [4, 0]  # none clear by 1: the two first on a point, this 0.05 off
     margins = f"_place-label({spots}, ((point: (0, 0)), (point: (2, 0.6), margin: 0.5)), margin: 0.1).c"
     assert _value(tmp_path, margins) == [4, 0]  # a point's own margin kept
+
+
+@pytest.mark.parametrize(
+    "points",
+    [
+        [(0, 100), (1, 50), (2, 25), (3, 12), (4, 6)],  # falls all the way, ever slower
+        [(0, 0), (1, 8), (5, 10), (6, 30), (20, 31)],  # measures unevenly apart
+        [(0, 4), (1, 4), (2, 9), (3, 2), (4, 2)],  # flat, a peak, flat
+        [(0, 1), (3, 5)],
+    ],
+)
+def test_a_curve_through_points_never_passes_them(tmp_path, points):
+    """The one interpolation of the charts and the graphs: through each point, and between two
+    never above nor below them nor turning back (a bump would say what no measure does)."""
+    xs, ys = (f"({', '.join(map(str, v))})" for v in zip(*points, strict=True))
+    stretches = _value(
+        tmp_path,
+        f"range({len(points) - 1}).map(k => range(21).map(i => "
+        f"_cubic({xs}, {ys}, _monotone-slopes({xs}, {ys}), k, i / 20)))",
+    )
+    for curve, ((_, start), (_, end)) in zip(stretches, itertools.pairwise(points), strict=True):
+        assert (curve[0], curve[-1]) == pytest.approx((start, end))
+        steps = [b - a for a, b in itertools.pairwise(curve)]
+        assert all(s * (1 if end >= start else -1) >= -1e-9 for s in steps), curve
+        if start == end:
+            assert curve == pytest.approx([start] * 21)
