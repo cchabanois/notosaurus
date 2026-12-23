@@ -5,15 +5,15 @@ import tarfile
 
 import pytest
 
-from notosaurus_core import figures_typst
+from notosaurus_core import figures_typst, typst_credits, typst_families, typst_packages
 
 
 def test_the_music_rules_example_compiles_and_credits_typed_scores():
     """The rule's example draws its staff, credited to typed-scores alone (its score given
     defaults by the preamble stays the package's)."""
-    example = figures_typst.FAMILIES["music"].rules.split("exactly so:\n")[1].split("\n- ")[0]
+    example = typst_families.FAMILIES["music"].rules.split("exactly so:\n")[1].split("\n- ")[0]
     assert figures_typst.compile_svg("music", example).startswith("<svg")
-    assert figures_typst.made_with("music", example)[1:] == ["typed-scores 0.7.0"]
+    assert typst_credits.made_with("music", example)[1:] == ["typed-scores 0.7.0"]
 
 
 def test_a_melody_of_several_bars_reads_on_a_card():
@@ -59,7 +59,7 @@ def test_a_measure_that_doesnt_fill_its_time_is_refused_saying_why():
 def test_typed_scores_ships_bravuras_licence():
     """Its glyphs are Bravura's (OFL-1.1): the licence's text goes with every copy of them, in
     the archive the add-on and the app ship."""
-    with tarfile.open(figures_typst.ARCHIVES / "typed-scores-0.7.0.tar.gz") as tar:
+    with tarfile.open(typst_packages.ARCHIVES / "typed-scores-0.7.0.tar.gz") as tar:
         notice = tar.extractfile("src/assets/glyphs/BRAVURA-OFL.txt").read().decode()  # type: ignore[union-attr]
     assert "SIL OPEN FONT LICENSE" in notice.upper() and "Steinberg" in notice
 
@@ -72,7 +72,7 @@ def test_rests_shown_apart_each_named_under_it():
 
 
 def test_the_music_rules_calls_compile():
-    rules = figures_typst.FAMILIES["music"].rules
+    rules = typst_families.FAMILIES["music"].rules
     calls = re.findall(r"`#?((?:symbols|score)\([^`]*\))`", rules)
     assert calls
     for call in calls:

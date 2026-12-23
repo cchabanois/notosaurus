@@ -7,7 +7,7 @@ import re
 import cbor2
 import pytest
 
-from notosaurus_core import figures, figures_typst
+from notosaurus_core import atlas_lock, figures, figures_typst, typst_families, typst_packages, typst_svg
 
 
 def test_a_map_stays_light():
@@ -56,7 +56,7 @@ def test_real_places_are_a_map_a_plan_is_not():
     town's sectors go to the map (a country with its capital, no sector). Real towns and areas
     of real land are the map's; a town's inside, a plan, a front drawn across the land are
     other's."""
-    kinds = dict(re.findall(r'"(\w+)": (.*?)(?=; "\w+": |$)', figures_typst.KINDS))
+    kinds = dict(re.findall(r'"(\w+)": (.*?)(?=; "\w+": |$)', typst_families.KINDS))
     assert "sites of an event, are its cities" in kinds["map"]
     assert "rural areas" in kinds["map"] and "regions or countries coloured by group" in kinds["map"]
     assert "a town's inside" in kinds["map"] and "a front" in kinds["map"]
@@ -66,8 +66,8 @@ def test_real_places_are_a_map_a_plan_is_not():
 
 def _city_degrees(name: str) -> tuple[float, float]:
     """A city of the atlas, (latitude, longitude) in degrees, as the atlas keeps it."""
-    version = figures_typst.locked()[figures_typst.ATLAS].version
-    folder = figures_typst.packages() / "preview" / "notosaurus-atlas" / version
+    version = atlas_lock.locked()[atlas_lock.ATLAS].version
+    folder = typst_packages.packages() / "preview" / "notosaurus-atlas" / version
     atlas = cbor2.loads((folder / "atlas.cbor").read_bytes())
     city = next(c for c in atlas["cities"] if name in c["n"])
     return city["y"] / atlas["scale"], city["x"] / atlas["scale"]
@@ -90,14 +90,14 @@ def test_an_icon_on_a_map_in_place_of_its_dot_with_its_legend():
 
 def test_an_unknown_icon_word_draws_the_dot_and_is_told():
     """A word no icon has: the place's dot drawn, the figure kept, the word told to the app."""
-    token = figures_typst.icons_missing.set([])
+    token = typst_svg.icons_missing.set([])
     try:
         svg = figures_typst.compile_svg(
             "map", '#map(countries: ("France",), points: ((at: "Rouen", icon: "zzqqblorp", legend: "X"),))'
         )
-        assert figures_typst.icons_missing.get() == ["zzqqblorp"]
+        assert typst_svg.icons_missing.get() == ["zzqqblorp"]
     finally:
-        figures_typst.icons_missing.reset(token)
+        typst_svg.icons_missing.reset(token)
     assert svg.startswith("<svg") and "<image" not in svg
 
 
@@ -135,7 +135,7 @@ def test_a_map_of_a_past_year_drawn_with_the_borders_of_then():
     today = figures_typst.compile_svg("map", '#map(countries: ("Allemagne",))')
     assert figures_typst.compile_svg("map", '#map(year: 1914, countries: ("Allemagne",))') != today
     assert figures_typst.compile_svg("map", '#map(year: 2005, countries: ("Allemagne",))') == today
-    assert '"@preview/notosaurus-atlas-history:' in (figures_typst.RULES / "map.typ").read_text(encoding="utf-8")
+    assert '"@preview/notosaurus-atlas-history:' in (typst_families.RULES / "map.typ").read_text(encoding="utf-8")
 
 
 def test_cities_sized_only_by_the_descriptions_numbers():
@@ -143,7 +143,7 @@ def test_cities_sized_only_by_the_descriptions_numbers():
     of the atlas's own populations (Natural Earth's, circa 2010) under a legend that read as
     today's. Circles only for the description's numbers, else the cities' dots: the rule says
     so, and the atlas refuses `"population"` for its values (since 0.21.0)."""
-    rule = (figures_typst.RULES / "map.md").read_text(encoding="utf-8")
+    rule = (typst_families.RULES / "map.md").read_text(encoding="utf-8")
     assert '"population"' not in rule and "only when the description writes each city's number" in rule
     with pytest.raises(figures_typst.Unusable, match="population"):
         figures_typst.compile_svg("map", '#map(cities: ("Tokyo",), circles: (values: "population", unit: "millions"))')
@@ -153,7 +153,7 @@ def test_regions_capitals_and_large_cities_are_on_the_map():
     """A région's capital (Rennes) and a city of half a million (Bonn) were refused, left out of
     the map: the atlas has every first-level division's capital and every city that large
     (since 0.21.0), and the rule tells the AI so."""
-    rule = (figures_typst.RULES / "map.md").read_text(encoding="utf-8")
+    rule = (typst_families.RULES / "map.md").read_text(encoding="utf-8")
     assert "its regions' capitals" in rule
     for body in (
         '#map(countries: ("France",), cities: ("Paris", "Rennes"))',
@@ -167,7 +167,7 @@ def test_places_by_their_codes_and_names_in_the_figures_language():
     on the Caucasus. The rule tells the AI to name an ambiguous place by its code (ISO 3166-1,
     ISO 3166-2, "Name, CC"), which the atlas (since 0.24.0) takes, and its labels follow the figure's
     language whatever the name given."""
-    rule = (figures_typst.RULES / "map.md").read_text(encoding="utf-8")
+    rule = (typst_families.RULES / "map.md").read_text(encoding="utf-8")
     assert '"US-GA"' in rule and '"Valencia, VE"' in rule and "follow the figure's language" in rule
     fr = '#set text(lang: "fr")\n'
     assert figures_typst.compile_svg("map", fr + '#map(countries: ("France",), cities: ("Brest",))') == (
@@ -189,7 +189,7 @@ def test_the_rule_teaches_the_atlas_syntax_of_0_24_0():
     """notosaurus-atlas 0.24.0 renamed its map's words (legend for what the legend says, points
     with their icons, circles, labels for every kind's names, a flow's end of several places,
     icon-set): the rule teaches those only, the AI never writing a form the atlas refuses."""
-    rule = (figures_typst.RULES / "map.md").read_text(encoding="utf-8")
+    rule = (typst_families.RULES / "map.md").read_text(encoding="utf-8")
     for old in (
         "kind:",
         "from-name",
@@ -212,7 +212,7 @@ def test_the_rule_teaches_the_atlas_syntax_of_0_24_0():
         '(at: "Rouen", icon: "harbor", legend:',
     ):
         assert new in rule, new
-    assert "icon-set: icon" in (figures_typst.RULES / "map.typ").read_text(encoding="utf-8")
+    assert "icon-set: icon" in (typst_families.RULES / "map.typ").read_text(encoding="utf-8")
 
 
 def test_the_rule_teaches_shades_numbers_parallels_scale_and_north():
@@ -222,7 +222,7 @@ def test_the_rule_teaches_shades_numbers_parallels_scale_and_north():
     choropleth's classes of its own (groups), placed numbered cities by coordinates from
     memory, drew the tropics by hand as lines, left the scale and the north out. The rule
     teaches each, and each compiles as a figure."""
-    rule = (figures_typst.RULES / "map.md").read_text(encoding="utf-8")
+    rule = (typst_families.RULES / "map.md").read_text(encoding="utf-8")
     for taught in ("`shades`", 'labels: (rivers: "numbers")', "`parallels: true`", "`scale: true`", "`north: true`"):
         assert taught in rule, taught
     assert 'never `labels: "numbers"` alone' in rule  # (the countries shown numbered too)
@@ -248,8 +248,8 @@ def test_the_rule_teaches_the_lessons_colours_the_atlas_has():
     each, the card unlike the lesson's map. The rule teaches it with every colour the atlas
     locked names (read.typ's colour-names: a colour added there, taught here too), and a group
     so coloured compiles."""
-    rule = (figures_typst.RULES / "map.md").read_text(encoding="utf-8")
-    atlas = figures_typst.packages() / "preview" / "notosaurus-atlas"
+    rule = (typst_families.RULES / "map.md").read_text(encoding="utf-8")
+    atlas = typst_packages.packages() / "preview" / "notosaurus-atlas"
     read = next(atlas.glob("*/read.typ")).read_text(encoding="utf-8")
     names = re.search(r"#let colour-names = \(([^)]*)\)", read)
     assert names, "the atlas's colour-names"
@@ -264,7 +264,7 @@ def test_the_rule_teaches_shades_classes_and_a_center():
     """notosaurus-atlas 0.26.0 shades up to 9 classes and diverges from a center (an average,
     zero: the places above and below it); the rule teaches both, only when the description
     says them, and a choropleth so asked compiles."""
-    rule = (figures_typst.RULES / "map.md").read_text(encoding="utf-8")
+    rule = (typst_families.RULES / "map.md").read_text(encoding="utf-8")
     assert "`classes: <2 to 9>`" in rule and "`center: <its number>`" in rule
     body = '#map(shades: (values: ("France": 82.3, "Pologne": 77.6, "Nigeria": 52.7), unit: "ans", center: 71.2))'
     assert figures_typst.compile_svg("map", body).startswith("<svg")
@@ -274,7 +274,7 @@ def test_the_rule_teaches_the_atlas_towns():
     """notosaurus-atlas 0.26.1 has every town of Natural Earth's populated places (Calais,
     Inverness), not only capitals and the largest cities: the rule says so, the AI naming a
     middling town rather than placing it by coordinates from memory, and such a town compiles."""
-    rule = (figures_typst.RULES / "map.md").read_text(encoding="utf-8")
+    rule = (typst_families.RULES / "map.md").read_text(encoding="utf-8")
     assert "Natural Earth's populated places" in rule
     body = '#map(countries: "France", cities: ("Paris", "Calais", "Agen"))'
     assert figures_typst.compile_svg("map", body).startswith("<svg")
@@ -286,7 +286,7 @@ def test_the_rule_teaches_the_atlas_0_30_0():
     volcanoes and landforms with no outline in its reliefs; the rule taught none of them, and the
     AI drew a relief map with the ranges' names only, a map to read latitudes on with no lines.
     The rule teaches each, the kinds say such maps are maps, and each compiles."""
-    rule = (figures_typst.RULES / "map.md").read_text(encoding="utf-8")
+    rule = (typst_families.RULES / "map.md").read_text(encoding="utf-8")
     for taught in (
         "`elevation: true`",
         "`grid: true`",
@@ -295,7 +295,7 @@ def test_the_rule_teaches_the_atlas_0_30_0():
         '`"Bassin parisien"`',
     ):
         assert taught in rule, taught
-    kinds = (figures_typst.RULES / "kinds.md").read_text(encoding="utf-8")
+    kinds = (typst_families.RULES / "kinds.md").read_text(encoding="utf-8")
     assert "tints of its altitude" in kinds and "meridians and parallels in degrees" in kinds
     for body in (
         '#map(countries: "France", reliefs: ("Alpes", "mont Blanc", "Bassin parisien"), elevation: true)',
@@ -310,7 +310,7 @@ def test_a_paths_data_written_short():
     """A path's numbers to the tenth, written as SVG reads them, shortest: a command's letter not
     repeated (after a moveto, its pairs are linetos), no leading zero, no space before a minus
     nor between a decimal and a "." that starts the next number."""
-    short = figures_typst._short_path
+    short = typst_svg._short_path
     assert short("M 0 0m 229.5 0.3l -0.8 0.4l 0.8 1.3l -0.7 1.2Z ") == "M0 0m229.5.3-.8.4.8 1.3-.7 1.2Z"
     assert short("M 115.1 136.5l -1.1 0.5c 0 0 -0.5 1.5 -0.5 1.5Z") == "M115.1 136.5l-1.1.5c0 0-.5 1.5-.5 1.5Z"
     assert short("M 1 2 L 3.04 -0.04 M 5 6 L 2.0 7") == "M1 2 3 0M5 6 2 7"  # a new subpath's M kept
@@ -332,7 +332,7 @@ def test_a_map_written_short_draws_the_same():
     rounded = re.sub(
         r'(?<= d=")[^"]*', lambda m: re.sub(r"-?\d+\.\d{2,}", lambda n: f"{float(n.group()):.1f}", m.group()), typst
     )
-    long = figures_typst._compact_text(rounded)
+    long = typst_svg.compact_text(rounded)
     shown = [Image.open(io.BytesIO(figures.to_png(figures.clean(svg)) or b"")).convert("RGB") for svg in (short, long)]
     assert ImageChops.difference(*shown).getbbox() is None
     long_paths = sum(map(len, re.findall(r' d="([^"]*)"', long)))
@@ -345,7 +345,7 @@ def test_paths_drawn_alike_made_one_when_apart():
     """Paths one after another with the same attributes made one, each a subpath, in their
     order; never two that overlap (made one, their overlap would be painted once, or not at all
     by the fill rule), nor paths drawn otherwise, nor one with an id or a marker."""
-    merged = figures_typst._merged_paths
+    merged = typst_svg.merged_paths
     a = '<path fill="red" d="M0 0m1 1 2 0 0 2Z"/>'
     b = '<path fill="red" d="M0 0m10 10 2 0 0 2Z"/>'
     assert merged(f"<g>{a}\n{b}</g>") == '<g><path fill="red" d="M0 0m1 1 2 0 0 2ZM0 0m10 10 2 0 0 2Z"/></g>'

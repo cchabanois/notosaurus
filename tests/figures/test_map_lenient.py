@@ -5,7 +5,7 @@ never drawn by hand as SVG (rough shapes in place of the countries)."""
 import asyncio
 
 from figures.support import SQUARE
-from notosaurus_core import figure_svg, figures_typst, pictures
+from notosaurus_core import figure_svg, figures_typst, pictures, typst_families
 from notosaurus_core.config import AIConfig
 from notosaurus_core.models import Card, FigureNote
 
@@ -17,8 +17,8 @@ def drawing(monkeypatch, typst: str) -> list[str]:
     by_hand = []
 
     async def answer(s, images, text, schema, *args, **kwargs):
-        if schema is figures_typst.Kind:
-            return figures_typst.Kind(family="map")
+        if schema is typst_families.Kind:
+            return typst_families.Kind(family="map")
         return figures_typst.Figure(typst=typst)
 
     async def drawn(*args, **kwargs):

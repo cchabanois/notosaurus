@@ -4,7 +4,7 @@ figures shown, with drawings the AI made (docs/src/assets/figures/<lang>/)."""
 import re
 from pathlib import Path
 
-from notosaurus_core import figures_typst
+from notosaurus_core import typst_families
 
 DOCS = Path(__file__).resolve().parent.parent / "docs" / "src"
 
@@ -18,6 +18,6 @@ def test_every_family_has_its_section_and_drawings_in_every_language():
         text = page.read_text(encoding="utf-8")
         lang = "fr" if page.parent.name == "fr" else "en"
         shown = re.findall(rf'<Figures lang="{lang}" items=\{{\[\["([\w-]+)-\d"', text)
-        assert sorted(shown) == sorted(figures_typst.FAMILIES), page
+        assert sorted(shown) == sorted(typst_families.FAMILIES), page
         for name in re.findall(r'\["([\w-]+-\d)", "', text):
             assert (DOCS / "assets" / "figures" / lang / f"{name}.svg").is_file(), (page, name)

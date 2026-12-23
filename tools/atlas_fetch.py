@@ -11,7 +11,7 @@ figure_credits.json); then commit what it wrote.
   .venv/bin/python tools/atlas_fetch.py <version> [<tag>]   # the tag: v<version> unless said (a pre-release's)
 
 A change of the atlas tried before its release, with the figure bench: NOTOSAURUS_ATLAS_DIR=<a
-checkout of notosaurus-atlas> (figures_typst._atlas_dev: its lib.typ, on the data it built).
+checkout of notosaurus-atlas> (typst_packages._atlas_dev: its lib.typ, on the data it built).
 """
 
 import hashlib

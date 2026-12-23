@@ -8,12 +8,12 @@ import re
 import pytest
 import typst
 
-from notosaurus_core import figures_typst
+from notosaurus_core import figures_typst, typst_families, typst_packages
 
 
 def _value(tmp_path, expression: str, separator: str = "."):
     """What common.typ computes, read back (a Typst value, as JSON)."""
-    common = (figures_typst.RULES / "common.typ").read_text(encoding="utf-8")
+    common = (typst_families.RULES / "common.typ").read_text(encoding="utf-8")
     page = tmp_path / "query.typ"
     page.write_text(
         common.replace(figures_typst.SEPARATOR, f'#let decimal-separator = "{separator}"')
@@ -22,7 +22,7 @@ def _value(tmp_path, expression: str, separator: str = "."):
     )
     return json.loads(
         typst.query(
-            str(page), "<value>", field="value", one=True, format="json", package_path=str(figures_typst.packages())
+            str(page), "<value>", field="value", one=True, format="json", package_path=str(typst_packages.packages())
         )
     )
 
@@ -30,11 +30,11 @@ def _value(tmp_path, expression: str, separator: str = "."):
 def test_every_family_gets_its_decimal_separator_from_common():
     """One separator, set by figures_typst.source in one place: a family defining its own would
     keep a point in French."""
-    for name, family in figures_typst.FAMILIES.items():
-        typ = (figures_typst.RULES / f"{name}.typ").read_text(encoding="utf-8")
+    for name, family in typst_families.FAMILIES.items():
+        typ = (typst_families.RULES / f"{name}.typ").read_text(encoding="utf-8")
         assert "#let decimal-separator" not in typ, name
         if "decimal-separator" in typ or "written-number(" in typ:
-            assert figures_typst.SHARED in typ and figures_typst.SEPARATOR in family.preamble, name
+            assert typst_families.SHARED in typ and figures_typst.SEPARATOR in family.preamble, name
 
 
 @pytest.mark.parametrize(
@@ -94,11 +94,11 @@ def test_numbers_the_preamble_computes_follow_the_language(family, body):
 def test_no_family_writes_again_what_common_shares():
     """A helper copied into a family drifts from the shared one (four ways of writing a number,
     three of them wrong): each family uses common.typ's, never a #let of the same name."""
-    common = (figures_typst.RULES / "common.typ").read_text(encoding="utf-8")
+    common = (typst_families.RULES / "common.typ").read_text(encoding="utf-8")
     shared = set(re.findall(r"^#let ([\w-]+)", common, re.M))
     assert {"written-number", "_add", "_off", "_gap", "_plain"} <= shared
-    for name in figures_typst.FAMILIES:
-        typ = (figures_typst.RULES / f"{name}.typ").read_text(encoding="utf-8")
+    for name in typst_families.FAMILIES:
+        typ = (typst_families.RULES / f"{name}.typ").read_text(encoding="utf-8")
         again = {
             n for n in shared if re.search(rf"^\s*#?let {re.escape(n)}(?![\w-])", typ, re.M)
         }  # a Typst name goes on past "-"

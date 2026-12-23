@@ -6,7 +6,7 @@ import re
 import pytest
 
 from figures.support import _glyphs, drawn_size
-from notosaurus_core import figures_typst
+from notosaurus_core import figures_typst, typst_families
 
 
 def test_a_diagrams_long_text_goes_on_the_next_line():
@@ -103,7 +103,7 @@ def test_the_diagram_rules_edges_compile():
     """Every edge the diagram rule shows (its line styles, a label on its arrow, two arrows
     side by side) compiles between two nodes: a fragment out of step with fletcher (a "bend"
     inside the marks: refused 3 times) would make every diagram with it fail."""
-    rules = figures_typst.FAMILIES["diagram"].rules
+    rules = typst_families.FAMILIES["diagram"].rules
     edges = re.findall(r"`(edge\([^`]*\))`", rules)
     assert len(edges) >= 2
     for edge in edges:
@@ -131,7 +131,7 @@ def test_a_networks_vertices_placed_so_that_no_edges_cross():
     now on a circle in the order that crosses the fewest edges, not the order they are listed
     in (A, B, C, D, E around it crosses three times here; A, B, D, E, C none). The rule's own
     call compiles; an edge naming no vertex is refused, saying which."""
-    rule = (figures_typst.RULES / "diagram.md").read_text(encoding="utf-8")
+    rule = (typst_families.RULES / "diagram.md").read_text(encoding="utf-8")
     call = re.search(r"`(#network\(.*?\))`", rule)
     assert call and figures_typst.compile_svg("diagram", call[1]).startswith("<svg")
     edges = [("A", "B"), ("A", "C"), ("B", "C"), ("B", "D"), ("C", "D"), ("C", "E"), ("D", "E")]
@@ -487,6 +487,6 @@ def test_a_schemes_card_is_the_card_figures_are_fitted_to():
     """scheme() wraps its texts for a card of its own size, written in the preamble (Typst can't
     read Python's): changed on one side only, its texts were wrapped for a card no figure is
     shown on."""
-    typ = (figures_typst.RULES / "diagram.typ").read_text(encoding="utf-8")
+    typ = (typst_families.RULES / "diagram.typ").read_text(encoding="utf-8")
     card = re.search(r"#let _sch-card = \((\d+), (\d+)\)", typ)
     assert card and (int(card[1]), int(card[2])) == figures_typst.CARD_PX

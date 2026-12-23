@@ -2,7 +2,7 @@
 in core/notosaurus_core/typst/ so that nothing is downloaded when a figure is drawn: one
 archive per package, as Typst Universe publishes it (<name>-<version>.tar.gz), their
 versions fixed, their licences inside (LGPL-3.0 for cetz, the others MIT or Apache-2.0).
-The figures unpack them once, in the cache (figures_typst.packages). Run again to change a
+The figures unpack them once, in the cache (typst_packages.packages). Run again to change a
 version (PACKAGES), then commit what it wrote.
 
   .venv/bin/python tools/typst_packages.py
@@ -24,7 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TARGET = ROOT / "core" / "notosaurus_core" / "typst"
-# The figures' families (figures_typst.FAMILIES), each package's version fixed; what they
+# The figures' families (typst_families.FAMILIES), each package's version fixed; what they
 # import themselves (another cetz, oxifmt, lilaq's) is found in their files and added
 PACKAGES = {
     "cetz": "0.5.3",  # the drawing every family but lilaq's builds on (the one most of them import)

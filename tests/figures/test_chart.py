@@ -8,7 +8,7 @@ import re
 import pytest
 
 from figures.support import _glyphs, drawn_size
-from notosaurus_core import figures, figures_typst
+from notosaurus_core import figures, figures_typst, typst_families
 
 
 def test_a_charts_angles_and_heights_come_from_its_counts():
@@ -331,7 +331,7 @@ def test_box_plots_refuse_what_they_cant_draw():
 def test_box_plots_are_charts():
     """The kinds say box plots are charts (no family had them: the AI drew them in a canvas of
     its own, the values taken as centimetres), and never a graph nor "other"."""
-    kinds = dict(re.findall(r'"(\w+)": (.*?)(?=; "\w+": |$)', figures_typst.KINDS))
+    kinds = dict(re.findall(r'"(\w+)": (.*?)(?=; "\w+": |$)', typst_families.KINDS))
     assert "box plot" in kinds["chart"]
     assert all("never a box plot" in kinds[k] or "nor a box plot" in kinds[k] for k in ("graph", "other"))
 
@@ -423,7 +423,7 @@ def test_a_pyramid_refuses_what_it_cant_draw():
 def test_population_pyramids_are_charts():
     """The kinds send a population pyramid (two series back to back, by class) to the chart,
     never to the solids (a pyramid there is a solid's shape)."""
-    kinds = dict(re.findall(r'"(\w+)": (.*?)(?=; "\w+": |$)', figures_typst.KINDS))
+    kinds = dict(re.findall(r'"(\w+)": (.*?)(?=; "\w+": |$)', typst_families.KINDS))
     assert "back to back" in kinds["chart"] and "population" in kinds["chart"]
     assert "never a population pyramid" in kinds["solid"]
 
@@ -508,7 +508,7 @@ def test_histograms_and_scatter_plots_refuse_what_they_cant_draw(body, said):
 
 def test_histograms_and_scatter_plots_are_charts():
     """The kinds send a histogram and a scatter plot to the chart."""
-    kinds = dict(re.findall(r'"(\w+)": (.*?)(?=; "\w+": |$)', figures_typst.KINDS))
+    kinds = dict(re.findall(r'"(\w+)": (.*?)(?=; "\w+": |$)', typst_families.KINDS))
     assert "a histogram" in kinds["chart"] and "a scatter plot" in kinds["chart"]
 
 
@@ -533,7 +533,7 @@ def test_a_probability_laws_bars_with_its_expectation_and_an_interval():
     few = '#chart(kind: "bars", values: (("8", 2), ("10", 5), ("12", 7)){})'
     written, none = (figures_typst.compile_svg("chart", few.format(w)) for w in ("", ", written: ()"))
     assert written != none
-    rule = figures_typst.FAMILIES["chart"].rules
+    rule = typst_families.FAMILIES["chart"].rules
     (marks,) = re.findall(r"`(marks: \(\(10, [^`]*\))`", rule)
     (spans,) = re.findall(r"`(spans: \(\(7, 13[^`]*\))`", rule)
     assert figures_typst.compile_svg(

@@ -8,7 +8,7 @@ import pytest
 from pydantic import ValidationError
 
 from figures.support import TRIANGLE
-from notosaurus_core import figure_making, figures_typst, llm, pictures, relay_api
+from notosaurus_core import figure_making, figures_typst, llm, pictures, relay_api, typst_families
 from notosaurus_core.config import AIConfig
 from notosaurus_core.models import Card, PictureSource, SourceFile
 
@@ -22,8 +22,8 @@ def drawing(monkeypatch, typst: str = TRIANGLE) -> list[str]:
 
     async def answer(s, images, text, schema, *args, **kwargs):
         sent.append(text)
-        if schema is figures_typst.Kind:
-            return figures_typst.Kind(family="geometry")
+        if schema is typst_families.Kind:
+            return typst_families.Kind(family="geometry")
         return figures_typst.Figure(typst=typst)
 
     monkeypatch.setattr("notosaurus_core.ai._ask_provider", answer)

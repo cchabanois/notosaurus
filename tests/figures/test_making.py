@@ -12,7 +12,16 @@ from helpers import plain_image
 
 from app import lessons
 from figures.support import SQUARE, TRIANGLE, rule_example
-from notosaurus_core import figure_labels, figure_making, figure_svg, figures, figures_typst, llm, pictures
+from notosaurus_core import (
+    figure_labels,
+    figure_making,
+    figure_svg,
+    figures,
+    figures_typst,
+    llm,
+    pictures,
+    typst_families,
+)
 from notosaurus_core.config import AIConfig
 from notosaurus_core.errors import AppError
 
@@ -306,7 +315,7 @@ def typst_drawing(monkeypatch, bodies, kind="", problem="", careful=False):
 
     async def answer(s, images, text, schema, system=None, light=False, **options):
         calls.append({"schema": schema.__name__, "light": light, "text": text})
-        if schema is figures_typst.Kind:
+        if schema is typst_families.Kind:
             return schema(family="geometry")
         if schema is figures_typst.Figure:
             return schema(typst=next(written))
@@ -326,7 +335,7 @@ def test_a_figures_source_says_what_drew_it(monkeypatch):
     written = iter([TRIANGLE, TRIANGLE])
 
     async def answer(s, images, text, schema, system=None, light=False, **options):
-        if schema is figures_typst.Kind:  # drawn again for a problem: its family asked again, kept
+        if schema is typst_families.Kind:  # drawn again for a problem: its family asked again, kept
             return schema(family="geometry")
         return schema(typst=next(written)) if schema is figures_typst.Figure else schema(svg=SQUARE)
 
@@ -415,7 +424,7 @@ def test_a_figure_of_no_family_drawn_as_svg(monkeypatch):
 
     async def answer(s, images, text, schema, system=None, light=False, **options):
         calls.append(schema.__name__)
-        if schema is figures_typst.Kind:
+        if schema is typst_families.Kind:
             return schema(family="other")
         return schema(svg=SQUARE)
 
@@ -555,7 +564,7 @@ def test_a_labels_point_outside_asked_again_then_brought_to_the_edge(monkeypatch
 
     async def answer(s, images, text, schema, system=None, light=False, **options):
         calls.append(text)
-        if schema is figures_typst.Kind:
+        if schema is typst_families.Kind:
             return schema(family="other")
         return schema(svg=CELL, labels=[{"text": "Noyau", "x": 520, "y": 140}])
 
@@ -570,7 +579,7 @@ def test_the_ais_svg_drawing_kept_for_who_asks(monkeypatch):
     `answers` (the bench, to label the same drawings again), with what the app made of it."""
 
     async def answer(s, images, text, schema, system=None, light=False, **options):
-        if schema is figures_typst.Kind:
+        if schema is typst_families.Kind:
             return schema(family="other")
         return schema(svg=CELL, labels=[{"text": "Noyau", "x": 210, "y": 222}])
 
@@ -834,12 +843,12 @@ def panels_drawing(monkeypatch, split):
 
     async def answer(s, images, text, schema, system=None, light=False, **options):
         calls.append((schema.__name__, text))
-        if schema is figures_typst.Kind:
+        if schema is typst_families.Kind:
             return schema(family="panels")
-        if schema is figures_typst.Panels:
+        if schema is typst_families.Panels:
             if split is None:
                 raise llm.ExtractionError("llm.invalid_answer")
-            return schema(panels=[figures_typst.Panel(family=f, description=d) for f, d in split])
+            return schema(panels=[typst_families.Panel(family=f, description=d) for f, d in split])
         if schema is figures_typst.Figure:
             return schema(typst=CIRCUIT if "circuit" in text else TRIANGLE)
         return schema(svg=SQUARE)
@@ -891,10 +900,10 @@ def test_panels_keep_their_own_ids():
 def test_figures_in_panels_are_a_kind():
     """The kinds say when a figure goes in panels (things of different kinds together), and a
     panel is never in panels itself."""
-    kinds = dict(re.findall(r'"(\w+)": (.*?)(?=; "\w+": |$)', figures_typst.KINDS))
-    assert "panels" in kinds and "panels" in figures_typst.FigureKind.__args__
+    kinds = dict(re.findall(r'"(\w+)": (.*?)(?=; "\w+": |$)', typst_families.KINDS))
+    assert "panels" in kinds and "panels" in typst_families.FigureKind.__args__
     with pytest.raises(ValueError):
-        figures_typst.Panel(family="panels", description="x")  # type: ignore[arg-type]
+        typst_families.Panel(family="panels", description="x")  # type: ignore[arg-type]
 
 
 TINY = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} 300"><rect width="{w}" height="300" fill="white"/>
@@ -1088,7 +1097,7 @@ def test_an_ais_arrows_drawn_on_its_figure(monkeypatch):
     it as before."""
 
     async def answer(s, images, text, schema, system=None, light=False, **options):
-        if schema is figures_typst.Kind:
+        if schema is typst_families.Kind:
             return schema(family="other")
         return schema(svg=CHLOROPLAST, labels=[{"text": "chloroplaste", "x": 200, "y": 150}], arrows=FLOWS[:2])
 
@@ -1107,7 +1116,7 @@ def test_a_figure_drawn_again_for_a_problem_asked_its_family_again(monkeypatch):
 
     async def answer(s, images, text, schema, rules, light=False, **_):
         asked.append(text)
-        return figures_typst.Kind(family="map")
+        return typst_families.Kind(family="map")
 
     monkeypatch.setattr("notosaurus_core.ai._ask_provider", answer)
     s = AIConfig(llm="gemini")

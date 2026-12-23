@@ -1,6 +1,6 @@
 """The figures' icons (common.typ's icon(): a pictogram any family may draw), as a Typst
 package of our own: core/notosaurus_core/typst/notosaurus-icons-<version>.tar.gz, unpacked with
-the others (figures_typst.packages). Run again to change the icons, their tags or the function
+the others (typst_packages.packages). Run again to change the icons, their tags or the function
 (VERSION raised with it), then commit what it wrote.
 
 The icons: all of Maki's (Mapbox) and Temaki's (the iD editor's), both CC0 1.0, at the fixed

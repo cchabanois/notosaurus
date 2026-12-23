@@ -5,7 +5,7 @@ import socket
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response
 
-from notosaurus_core import figures_typst, pictures
+from notosaurus_core import pictures, typst_credits
 from notosaurus_core.calls import MAX_IMAGES
 
 from .. import i18n, settings
@@ -32,7 +32,7 @@ def lang() -> dict:
 def credits() -> list[dict[str, str]]:
     """What the figures are drawn with, credited on the licences page: this computer's own
     (it draws them), as the relay gives the phone its (/v1/credits)."""
-    return figures_typst.CREDITS
+    return typst_credits.CREDITS
 
 
 @router.get("/api/config")

@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, field_validator
 
-from .figures_typst import KINDS, FigureKind
+from .typst_families import KINDS, FigureKind
 
 # The highest page number a lesson's card, label or frame may say (a lesson has 30 pages at
 # most): a page added after it (next_page) is always a file that can be written
