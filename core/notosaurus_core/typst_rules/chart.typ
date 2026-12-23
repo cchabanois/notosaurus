@@ -23,6 +23,8 @@
 // its own unit on a right axis ((values: ((x, y), …), axis: title)), in another colour;
 // kind "box": box plots, each (name, (min, q1, median, q3, max)), on one axis (_box-plots).
 // kind "pyramid": two series back to back by class, classes: their names (_pyramid).
+// errors: a line's or a scatter plot's uncertainties, a bar through each point, its caps,
+// within the axes, the axes fitted around them (_errors).
 // numbered: false when the description gives no value for y (only how it varies): the
 // line's shape without numbers on its axis; smooth: a curve through the measures instead of
 // straight lines, never above nor below them between two (monotone: Fritsch–Carlson).
@@ -359,8 +361,37 @@
     if tt != none { content((w + 0.12, h + 0.45), text(fill: red, _txt(tt)), anchor: "south-east") }
   })
 }
+// A measure's uncertainties (barres d'erreur): `errors` one for every point (± that on y), a
+// ratio of each value (5%), or one per point in the values' order; (x: …, y: …) each of these
+// forms for each axis (a cross of uncertainty). Each point's (dx, dy), its half-widths, 0
+// where none; vs the measures (x, y) of one line
+#let _errors(errors, vs) = {
+  let number(e) = type(e) in (int, float)
+  let n = vs.len()
+  let one(e, axis) = {
+    let at = if axis == "x" { 0 } else { 1 }
+    if e == none { return vs.map(_ => 0) }
+    if type(e) == ratio {
+      assert(e >= 0%, message: "errors: an uncertainty is a half-width, 0 or more (± 5 %: 5%)")
+      return vs.map(v => calc.abs(v.at(at)) * e / 100%)
+    }
+    if number(e) {
+      assert(e >= 0, message: "errors: an uncertainty is a half-width, 0 or more (± 0,1: 0.1)")
+      return vs.map(_ => e)
+    }
+    assert(type(e) == array and e.all(number),
+      message: "errors: one number per point, its half-width (± 0,1: 0.1), never a point's bounds; uncertainties on x and on y: (x: …, y: …)")
+    assert(e.len() == n, message: "errors: one uncertainty for every point (a number), or one per point, as many as the measures (" + str(n) + ")")
+    assert(e.all(v => v >= 0), message: "errors: an uncertainty is a half-width, 0 or more (± 0,1: 0.1)")
+    e
+  }
+  let d = if type(errors) == dictionary { errors } else { (y: errors) }
+  assert(d.keys().all(k => k in ("x", "y")), message: "errors is a number, a ratio (5%), one per point, or (x: …, y: …)")
+  let (xs, ys) = (one(d.at("x", default: none), "x"), one(d.at("y", default: none), "y"))
+  range(n).map(i => (xs.at(i), ys.at(i)))
+}
 #let chart(kind: "bars", values: (), written: auto, hidden: (), unit: none, degrees: false, axis: none, axes: (none, none), step: auto,
-  marks: (), spans: (), second: none, numbered: true, smooth: false, limits: auto, horizontal: false, classes: none, fit: none, reversed: false, colours: ()) = context {
+  marks: (), spans: (), second: none, numbered: true, smooth: false, limits: auto, horizontal: false, classes: none, fit: none, reversed: false, colours: (), errors: none) = context {
   assert(kind in ("bars", "pie", "semi", "line", "scatter", "box", "pyramid", "histogram", "climate"),
     message: "kind is \"bars\", \"pie\", \"semi\", \"line\", \"scatter\", \"box\", \"pyramid\", \"histogram\" or \"climate\"")
   // a month's precipitation and temperature together: the climate chart, its two scales tied
@@ -371,6 +402,8 @@
     message: "colours is a colour (green, rgb(\"#2e7d32\")) or a list of them, one per value")
   assert(colours == () or kind in ("bars", "pie", "semi", "line", "scatter", "histogram"),
     message: "colours is for bars, pies, lines, scatter plots and histograms")
+  assert(errors == none or kind in ("line", "scatter"),
+    message: "errors are measures' uncertainties, a line's or a scatter plot's points only")
   if kind == "climate" {
     assert(written == auto and hidden == () and unit == none and axis == none and step == auto and marks == () and spans == ()
       and second == none and not smooth and not degrees and limits == auto and not horizontal and numbered and fit == none
@@ -427,6 +460,8 @@
       message: "a line's values are (x, y) measures, two at least, each a number; several lines: (name, ((x, y), …)) each",
     )
     assert(not named or second == none, message: "second is for a single line: several lines of the same measure share its axis")
+    assert(not named or errors == none or (if type(errors) == dictionary { errors.values() } else { (errors,) }).all(e => type(e) in (int, float, ratio)),
+      message: "errors: several lines take one uncertainty for all their points (a number, a ratio, or (x: …, y: …) of them)")
     assert(
       marks.all(m => type(m) == array and m.len() == 2 and number(m.at(0))),
       message: "marks are (x, label) pairs, x a number",
@@ -475,12 +510,25 @@
     if plotted {
       let xs = lines.map(l => l.at(1).map(v => v.at(0))).flatten()
       let ys = lines.map(l => l.at(1).map(v => v.at(1))).flatten()
+      // each point's uncertainties (dx, dy), and how far its bars reach: in the axes' limits,
+      // never below 0 for measures that are all 0 or more (an axis from 0 stays from 0, a bar
+      // under it cut there)
+      let errs = lines.map(l => if errors == none { l.at(1).map(_ => (0, 0)) } else { _errors(errors, l.at(1)) })
+      let reach(at, vals) = {
+        let floor = if vals.all(v => v >= 0) { 0 } else { none }
+        lines.zip(errs).map(((l, es)) => l.at(1).zip(es).map(((v, e)) => {
+          let low = v.at(at) - e.at(at)
+          (if floor == none { low } else { calc.max(low, floor) }, v.at(at) + e.at(at))
+        })).flatten()
+      }
+      let (reach-x, reach-y) = (reach(0, xs), reach(1, ys))
       // the fit's ends, where the measures start and end, in the frame too
       let ends = if fit == none { () } else { (calc.min(..xs), calc.max(..xs)) }
       ys += ends.map(x => fit.at(0) * x + fit.at(1))
       // what else stands on the x axis: the events, the stretches, the second measure
       let others = marks.map(m => m.at(0)) + spans.map(s => s.at(0)) + spans.map(s => s.at(1))
       if second != none { others += second.values.map(v => v.at(0)) }
+      others += reach-x
       // an axis's graduation (start, end, step): from 0, unless its values are far from it
       // (a heart rate: from the graduation under the lowest, the axes still meeting at the
       // bottom left; years: around them)
@@ -507,7 +555,7 @@
       }
       let (gx, gy) = if step == auto { (auto, auto) } else { step }
       let (x0, x1, sx) = graduation(xs, gx, true, also: others)
-      let (y0, y1, sy) = graduation(ys, gy, false)
+      let (y0, y1, sy) = graduation(ys, gy, false, also: reach-y)
       let (w, h) = (8.0, 5.0)
       // (reversed: the largest x at the left, as an infrared spectrum's wavenumbers)
       let px(x) = if reversed { (x1 - x) / (x1 - x0) * w } else { (x - x0) / (x1 - x0) * w }
@@ -529,8 +577,8 @@
         (paint: rgb("#c77700"), dash: "densely-dashed", point: "square"),
         (paint: luma(40), dash: "loosely-dotted", point: "triangle"),
       ).enumerate().map(((k, look)) => if colours == () { look } else { (..look, paint: colours.at(calc.rem(k, colours.len()))) })
-      // (a scatter plot's points larger: they are all it shows)
-      let r = if kind == "scatter" { 0.09 } else { 0.06 }
+      // (a scatter plot's points larger: they are all it shows; as a line's with error bars, so that a bar shows past its point)
+      let r = if kind == "scatter" and errors == none { 0.09 } else { 0.06 }
       let point(p, look) = {
         let (x, y) = p
         if look.point == "circle" { circle(p, radius: r, fill: look.paint, stroke: none) }
@@ -585,15 +633,37 @@
         line(..path, stroke: (paint: blue, thickness: 1.3pt, join: "round", dash: "dashed"))
         for p in points { rect((p.at(0) - 0.06, p.at(1) - 0.06), (p.at(0) + 0.06, p.at(1) + 0.06), fill: blue, stroke: none) }
       }
+      // an error bar: a segment through the point across its uncertainty, a short cap at each
+      // end; kept within the axes (an end cut at an axis has no cap)
+      let (xa, xb) = (calc.min(x0, x1), calc.max(x0, x1))
+      let error-bar(from, to, at, horizontal, paint) = {
+        let (lo, hi) = if horizontal { (xa, xb) } else { (y0, y1) }
+        let (a, b) = (calc.max(from, lo), calc.min(to, hi))
+        let p(v) = if horizontal { (px(v), py(at)) } else { (px(at), py(v)) }
+        let cap(v) = {
+          let (x, y) = p(v)
+          if horizontal { line((x, y - 0.1), (x, y + 0.1), stroke: 0.7pt + paint) } else { line((x - 0.1, y), (x + 0.1, y), stroke: 0.7pt + paint) }
+        }
+        line(p(a), p(b), stroke: 0.7pt + paint)
+        if a == from { cap(a) }
+        if b == to { cap(b) }
+      }
       for (k, (name, vs)) in lines.enumerate() {
         let look = looks.at(calc.rem(k, looks.len()))
         let points = vs.map(((x, y)) => (px(x), py(y)))
         let path = if smooth { monotone(vs).map(((x, y)) => (px(x), py(y))) } else { points }
         if kind == "line" { line(..path, stroke: (paint: look.paint, thickness: 1.3pt, join: "round", dash: look.dash)) }
         for (i, (x, y)) in vs.enumerate() {
+          let (dx, dy) = errs.at(k).at(i)
+          if dy > 0 { error-bar(y - dy, y + dy, x, false, look.paint) }
+          if dx > 0 { error-bar(x - dx, x + dx, y, true, look.paint) }
+        }
+        for (i, (x, y)) in vs.enumerate() {
           point(points.at(i), look)
           if written == "all" or x in written or x in hidden {
-            content((points.at(i).at(0), points.at(i).at(1) + 0.12), text(fill: if named { look.paint } else { black }, _txt(value(x, y))), anchor: "south")
+            // over its error bar when it has one
+            let top = calc.max(points.at(i).at(1), py(calc.min(y + errs.at(k).at(i).at(1), y1)))
+            content((points.at(i).at(0), top + 0.12), text(fill: if named { look.paint } else { black }, _txt(value(x, y))), anchor: "south")
           }
         }
       }
@@ -606,9 +676,12 @@
         // a coefficient with three significant digits at least: 0,00038 never rounded to 0
         let coefficient(c) = written-number(c, digits: if c == 0 { 3 } else { calc.max(3, 2 - int(calc.floor(calc.log(calc.abs(c))))) })
         let name = "y = " + coefficient(a) + "x" + if b == 0 { "" } else { sign + coefficient(calc.abs(b)) }
-        // named at its right end
+        // named at its right end, past the error bars there (their caps, their reach on x)
         let end = if px(xb) >= px(xa) { xb } else { xa }
-        content((px(end) + 0.1, py(a * end + b)), text(fill: rgb("#1f5fa8"), _txt(name)), anchor: "west")
+        let past = if errors == none { 0 } else {
+          0.2 + calc.max(..errs.flatten().chunks(2).map(e => e.at(0))) / calc.abs(x1 - x0) * w
+        }
+        content((px(end) + 0.1 + past, py(a * end + b)), text(fill: rgb("#1f5fa8"), _txt(name)), anchor: "west")
       }
       // the lines' names: a legend at the right, each with its line's look
       if named {

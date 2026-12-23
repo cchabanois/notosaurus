@@ -589,3 +589,110 @@ def test_a_bar_chart_refused_a_second_measure_points_to_the_climate_chart():
         figures_typst.compile_svg(
             "chart", '#chart(kind: "bars", values: (("J", 50), ("F", 45)), second: (values: (("J", 5), ("F", 6))))'
         )
+
+
+def _segments(svg: str, stroke: str, width: str) -> list[tuple[tuple[float, float], tuple[float, float]]]:
+    """The straight segments a chart's SVG draws in a stroke and a width, each its two ends in pt
+    (y downwards): cetz's `M 0 0m a b` then `v`, `h` or `l`, at a translate."""
+    found = []
+    pattern = rf'<path [^>]*stroke="{stroke}" stroke-width="{width}"[^>]*translate\(([-\d.]+) ([-\d.]+)\)" d="([^"]*)"'
+    for tx, ty, d in re.findall(pattern, svg):
+        x, y = float(tx), float(ty)
+        if moved := re.match(r"M 0 0m ([-\d.]+) ([-\d.]+)", d):
+            x, y = x + float(moved[1]), y + float(moved[2])
+        if step := re.search(r"v ([-\d.]+)$", d):
+            found.append(((x, y), (x, y + float(step[1]))))
+        elif step := re.search(r"h ([-\d.]+)$", d):
+            found.append(((x, y), (x + float(step[1]), y)))
+        elif step := re.search(r"l ([-\d.]+) ([-\d.]+)$", d):
+            found.append(((x, y), (x + float(step[1]), y + float(step[2]))))
+    return found
+
+
+def _error_bars(svg: str) -> tuple[list[float], list[float]]:
+    """A chart's error bars in red: the vertical ones' lengths, the horizontal ones' (caps
+    included, theirs the shortest)."""
+    segments = _segments(svg, "#b03a2e", "0.7")
+    vertical = [abs(b[1] - a[1]) for a, b in segments if abs(a[0] - b[0]) < 1e-6]
+    horizontal = [abs(b[0] - a[0]) for a, b in segments if abs(a[1] - b[1]) < 1e-6]
+    return vertical, horizontal
+
+
+def test_measures_drawn_with_their_error_bars():
+    """A physics practical's measures and their uncertainties (U against I, each ± 0,1 V): the
+    AI, given no way to draw them, left them out (12 drawings in 12). `errors` draws a bar
+    through each point, as long as its uncertainty on the axis, a cap at each end: one for every
+    point, one per point, a share of each value, on x too (a cross of uncertainty)."""
+    values = "((1, 10), (2, 20), (3, 30))"
+    body = f'#chart(kind: "scatter", values: {values}, errors: {{}})'
+    per_point = figures_typst.compile_svg("chart", body.format("(1, 2, 3)"))
+    assert per_point == figures_typst.compile_svg("chart", body.format("10%"))
+    assert per_point == figures_typst.compile_svg("chart", body.format("(y: (1, 2, 3))"))
+    vertical, caps = _error_bars(per_point)
+    assert len(vertical) == 3 and len(caps) == 6
+    one = sorted(vertical)[0]
+    assert sorted(vertical) == pytest.approx([one, 2 * one, 3 * one])  # each its own uncertainty
+    # on the y axis's scale: 0 to 35 over 5 cm (141.7 pt: the last bar up to 33), ± 1 is 2 × 141.7 / 35 pt
+    assert one == pytest.approx(2 * 141.73 / 35, rel=0.01)
+    assert _error_bars(figures_typst.compile_svg("chart", f'#chart(kind: "scatter", values: {values})')) == ([], [])
+    vertical, horizontal = _error_bars(figures_typst.compile_svg("chart", body.format("(x: 0.25, y: 1)")))
+    assert len(vertical) == len(horizontal) == 3 + 6  # a bar each way, the other way's two caps
+    line = '#chart(kind: "line", values: (("A", ((0, 1), (1, 2))), ("B", ((0, 2), (1, 3)))), errors: 0.2)'
+    vertical, caps = _error_bars(figures_typst.compile_svg("chart", line))
+    assert len(vertical) == 2 and len(caps) == 4  # the first line's, in its red (the second's in blue)
+
+
+def _grid_ys(svg: str) -> list[float]:
+    """Where a chart's horizontal grid lines are (pt, downwards)."""
+    return sorted(a[1] for a, b in _segments(svg, "#cdcdcd", "0.4") if abs(a[1] - b[1]) < 1e-6)
+
+
+def test_error_bars_stay_within_the_axes():
+    """A point's bar beyond its measures (10 ± 3) widens the axes to hold it, the graduation
+    up to 14 as for a measure of 13; measures all 0 or more keep their axis from 0, a bar under
+    it cut there, without a cap; a fitted line still from the first point to the last."""
+    reached = figures_typst.compile_svg("chart", '#chart(kind: "scatter", values: ((0, 2), (1, 10)), errors: 3)')
+    assert _grid_ys(reached) == _grid_ys(
+        figures_typst.compile_svg("chart", '#chart(kind: "scatter", values: ((0, 2), (1, 13)))')
+    )
+    ends = [y for segment in _segments(reached, "#b03a2e", "0.7") for _, y in segment]
+    assert min(ends) >= _grid_ys(reached)[0] - 0.01  # under the frame's top line
+    cut = figures_typst.compile_svg("chart", '#chart(kind: "scatter", values: ((0, 0.5), (1, 10)), errors: 1)')
+    bare = figures_typst.compile_svg("chart", '#chart(kind: "scatter", values: ((0, 0), (1, 11)))')
+    assert _grid_ys(cut) == _grid_ys(bare)
+    assert "−" not in cut and len(_error_bars(cut)[1]) == 3  # no negative number; the cut end capless
+    fitted = '#chart(kind: "scatter", values: ((1, 2), (2, 4), (3, 6)), fit: (2, 0){})'
+    widths = []
+    for extra in ("", ", errors: (x: 0.4)"):
+        svg = figures_typst.compile_svg("chart", fitted.format(extra))
+        ((a, b),) = _segments(svg, "#1f5fa8", "1.1")
+        xs = sorted({round(x, 3) for segment in _segments(svg, "#b03a2e", "0.7") for x, _ in segment})
+        widths.append(b[0] - a[0])
+        if extra:  # from the first point (its bar's middle) to the last, never to a bar's end
+            assert b[0] - a[0] == pytest.approx((xs[-1] + xs[-2]) / 2 - (xs[0] + xs[1]) / 2, abs=0.2)
+    assert widths[1] < widths[0]  # the axis wider, the same line shorter on it
+
+
+@pytest.mark.parametrize(
+    ("body", "said"),
+    [
+        ('#chart(kind: "bars", values: (("A", 1), ("B", 2)), errors: 0.1)', "a line's or a scatter plot's"),
+        (
+            '#chart(kind: "scatter", values: ((1, 2), (2, 3), (3, 4)), errors: (0.1, 0.2))',
+            r"as many as the measures \(3\)",
+        ),
+        ('#chart(kind: "scatter", values: ((1, 2), (2, 3)), errors: -0.1)', "0 or more"),
+        (
+            '#chart(kind: "scatter", values: ((1, 2), (2, 3)), errors: ((1.9, 2.1), (2.9, 3.1)))',
+            "never a point's bounds",
+        ),
+        ('#chart(kind: "scatter", values: ((1, 2), (2, 3)), errors: (z: 0.1))', r"\(x: …, y: …\)"),
+        (
+            '#chart(kind: "line", values: (("A", ((0, 1), (1, 2))), ("B", ((0, 2), (1, 3)))), errors: (0.1, 0.2))',
+            "several lines take one uncertainty",
+        ),
+    ],
+)
+def test_error_bars_refuse_what_they_cant_draw(body, said):
+    with pytest.raises(figures_typst.Unusable, match=said):
+        figures_typst.compile_svg("chart", body)
