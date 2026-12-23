@@ -520,42 +520,21 @@
   ctx.shared-state.insert(_drawn-key, drawn)
   (ctx: ctx)
 }),)
-// How much a text's box (centre `c`, half-width `hw`, half-height `hh`) meets the drawing: each
-// stroke through it (2), each point in or near it (1): 0 when it stands clear. `skip`: the
-// strokes it belongs beside (a length's own segment, a line's own line).
+// How much a text's box (centre `c`, half-width `hw`, half-height `hh`) meets the drawing
+// (common.typ's gaps): each stroke through it or a text on it (2), each point in or near it
+// (1): 0 when it stands clear. A name may stand near a point, never across a stroke. `skip`:
+// the strokes it belongs beside (a length's own segment, a line's own line).
 #let _box-hits(ctx, c, hw, hh, skip: ()) = {
-  let (x0, x1, y0, y1) = (c.at(0) - hw - 0.12, c.at(0) + hw + 0.12, c.at(1) - hh - 0.08, c.at(1) + hh + 0.08)
-  // a segment across the box (Liang–Barsky: the part of it within the box)
-  let crosses(p, q) = {
-    let (dx, dy) = (q.at(0) - p.at(0), q.at(1) - p.at(1))
-    let (t0, t1) = (0.0, 1.0)
-    let ok = true
-    for (pk, qk) in ((-dx, p.at(0) - x0), (dx, x1 - p.at(0)), (-dy, p.at(1) - y0), (dy, y1 - p.at(1))) {
-      if calc.abs(pk) < 1e-9 { if qk < 0 { ok = false } } else {
-        let r = qk / pk
-        if pk < 0 { t0 = calc.max(t0, r) } else { t1 = calc.min(t1, r) }
-      }
-    }
-    ok and t0 <= t1
-  }
+  let near(o, b) = _box-gap(b, o) <= 0
   let same(s, k) = k.any(t => calc.abs(t.at(0).at(0) - s.at(0).at(0)) + calc.abs(t.at(0).at(1) - s.at(0).at(1)) + calc.abs(t.at(1).at(0) - s.at(1).at(0)) + calc.abs(t.at(1).at(1) - s.at(1).at(1)) < 1e-6)
   let drawn = _drawn(ctx)
-  let hits = 2 * drawn.segments.filter(s => not same(s, skip) and crosses(..s)).len()
-  // a circle through the box: its centre nearer than its radius to some of the box, farther to some
-  for (o, r) in drawn.circles {
-    let near = calc.sqrt(calc.pow(calc.max(x0 - o.at(0), 0, o.at(0) - x1), 2) + calc.pow(calc.max(y0 - o.at(1), 0, o.at(1) - y1), 2))
-    let far = calc.sqrt(calc.pow(calc.max(calc.abs(x0 - o.at(0)), calc.abs(x1 - o.at(0))), 2) + calc.pow(calc.max(calc.abs(y0 - o.at(1)), calc.abs(y1 - o.at(1))), 2))
-    if near <= r and r <= far { hits += 2 }
-  }
-  // a text already placed there (each as its centre and half-size)
-  for t in drawn.texts.filter(t => t.c != c) {
-    if calc.abs(c.at(0) - t.c.at(0)) < hw + t.hw + 0.1 and calc.abs(c.at(1) - t.c.at(1)) < hh + t.hh + 0.05 { hits += 2 }
-  }
-  // a point, and the name written next to it
-  for q in _get-points(ctx).values() {
-    if q.at(0) > x0 - 0.3 and q.at(0) < x1 + 0.3 and q.at(1) > y0 - 0.3 and q.at(1) < y1 + 0.3 { hits += 1 }
-  }
-  hits
+  // the box kept 0.12 clear of strokes across, 0.08 up and down; 0.1 and 0.05 of the texts
+  // already placed; 0.3 more of the points (and the names written next to them)
+  let (stroked, texted, dotted) = (_label-box(c, hw + 0.12, hh + 0.08), _label-box(c, hw + 0.1, hh + 0.05), _label-box(c, hw + 0.42, hh + 0.38))
+  let hits = 2 * drawn.segments.filter(s => not same(s, skip) and near((segment: s), stroked)).len()
+  hits += 2 * drawn.circles.filter(o => near((circle: o), stroked)).len()
+  hits += 2 * drawn.texts.filter(t => t.c != c and _box-gap(texted, (box: _label-box(t.c, t.hw, t.hh))) < 0).len()
+  hits + _get-points(ctx).values().filter(q => _box-gap(dotted, (point: q)) < 0).len()
 }
 // A text's half-size in the canvas's cm, guessed from its letters (no context inside a canvas)
 #let _text-half(label) = (0.11 * _name-chars(label) + 0.06, 0.24)
