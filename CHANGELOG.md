@@ -42,6 +42,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Fixed
 
+- Android app: a lesson, a correction or pictures being made are no longer lost when you open the settings or the page reloads meanwhile; each picture is kept as soon as it is drawn.
 - An edit made while cards are being added to Anki or exported is no longer lost, and another lesson opened meanwhile is no longer taken as sent.
 - Edits whose save failed are saved again before another lesson is opened, or you are asked before losing them.
 - A picture or a card saved while the AI corrects a lesson is no longer lost.
