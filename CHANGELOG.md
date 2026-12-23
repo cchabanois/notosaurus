@@ -42,6 +42,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Fixed
 
+- With a Claude key: an answer cut short, refused or incomplete is told as such instead of an internal error, its cost is counted, and a lesson already made is no longer lost when only its figures' descriptions fail.
 - Figures in French and the other languages with a decimal comma: a vector's coordinates, a matrix, a fraction or a binomial written without a space after the comma (`vec(3,2)`) are drawn as such, no longer as a decimal number.
 - Android app: a lesson, a correction or pictures being made are no longer lost when you open the settings or the page reloads meanwhile; each picture is kept as soon as it is drawn.
 - An edit made while cards are being added to Anki or exported is no longer lost, and another lesson opened meanwhile is no longer taken as sent.
