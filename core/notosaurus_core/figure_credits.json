@@ -61,19 +61,13 @@
  },
  {
   "name": "komet",
-  "version": "0.1.0",
-  "licence": "MIT",
-  "url": "https://typst.app/universe/package/komet"
- },
- {
-  "name": "komet",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "licence": "MIT",
   "url": "https://typst.app/universe/package/komet"
  },
  {
   "name": "lilaq",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "licence": "MIT",
   "url": "https://typst.app/universe/package/lilaq"
  },
@@ -115,7 +109,7 @@
  },
  {
   "name": "zero",
-  "version": "0.6.1",
+  "version": "0.7.1",
   "licence": "MIT",
   "url": "https://typst.app/universe/package/zero"
  },

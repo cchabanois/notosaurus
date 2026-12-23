@@ -29,7 +29,7 @@ TARGET = ROOT / "core" / "notosaurus_core" / "typst"
 PACKAGES = {
     "cetz": "0.5.3",  # the drawing every family but lilaq's builds on (the one most of them import)
     "ctz-euclide": "0.3.0",  # geometry: constructions, marks (tkz-euclide's port)
-    "lilaq": "0.6.0",  # graphs of functions
+    "lilaq": "0.7.0",  # graphs of functions
     "cetz-venn": "0.2.0",  # sets
     "fletcher": "0.6.0",  # diagrams: nodes and arrows
     "ohmage": "26.12.6",  # electric circuits (zap's fork: zap is no longer maintained)

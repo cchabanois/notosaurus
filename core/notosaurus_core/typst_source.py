@@ -12,7 +12,7 @@ import re
 from collections.abc import Callable
 
 # A package imported by the AI though its family's preamble gives it ("#import
-# "@preview/lilaq:0.6.0" as lq" again): the line dropped rather than the figure refused, an AI
+# "@preview/lilaq:0.7.0" as lq" again): the line dropped rather than the figure refused, an AI
 # call saved; a package the preamble doesn't give then fails as any unknown name (Typst says so)
 PACKAGE_IMPORT = re.compile(r'^[ \t]*#import[ \t]+"@preview/[^"\n]+"[^\n]*\n?', re.M)
 

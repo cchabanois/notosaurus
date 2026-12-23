@@ -14,7 +14,7 @@ def test_a_package_import_dropped_not_refused():
     figure compiled at once, no call lost. A file's import or include still refused."""
     typst = (figures_typst.RULES / "graph.typ").read_text(encoding="utf-8")
     example = typst.split(figures_typst.EXAMPLE)[1]
-    again = '#import "@preview/lilaq:0.6.0" as lq\n' + example
+    again = '#import "@preview/lilaq:0.7.0" as lq\n' + example
     assert figures_typst.source("graph", again).count('#import "@preview/lilaq') == 1  # the preamble's
     assert figures.clean(figures_typst.compile_svg("graph", again)).startswith("<svg")
     for refused in ('#import "rules.typ"\n', '#include "x.typ"\n', '#import "/etc/x.typ": *\n'):
