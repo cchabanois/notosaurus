@@ -65,6 +65,34 @@
   calc.sqrt(_dot(d, d))
 }
 
+// A curve through points, computed: monotone cubic interpolation (Fritsch–Carlson's condition),
+// through each point exactly, rising or falling between two of them without a bump of its own.
+// xs increasing, two at least. Its slope at each point: level at a turn (or beside a flat
+// stretch), else a weighted harmonic mean of the slopes on its two sides (no overshoot, points
+// unevenly apart too); at its ends, three points' estimate, kept on its side and not too steep
+#let _monotone-slopes(xs, ys) = {
+  let n = xs.len()
+  let h = range(n - 1).map(k => xs.at(k + 1) - xs.at(k))
+  let d = range(n - 1).map(k => (ys.at(k + 1) - ys.at(k)) / h.at(k))
+  if n == 2 { return (d.at(0), d.at(0)) }
+  let sign(v) = if v > 0 { 1 } else if v < 0 { -1 } else { 0 }
+  let end(h0, h1, d0, d1) = {
+    let m = ((2 * h0 + h1) * d0 - h0 * d1) / (h0 + h1)
+    if sign(m) != sign(d0) { 0 } else if sign(d0) != sign(d1) and calc.abs(m) > 3 * calc.abs(d0) { 3 * d0 } else { m }
+  }
+  let inner = range(1, n - 1).map(k => {
+    let (d0, d1, h0, h1) = (d.at(k - 1), d.at(k), h.at(k - 1), h.at(k))
+    if d0 * d1 <= 0 { 0 } else { 3 * (h0 + h1) / ((2 * h1 + h0) / d0 + (h1 + 2 * h0) / d1) }
+  })
+  (end(h.at(0), h.at(1), d.at(0), d.at(1)),) + inner + (end(h.at(n - 2), h.at(n - 3), d.at(n - 2), d.at(n - 3)),)
+}
+// The curve through the points with these slopes (m), at t (0 to 1) of its stretch k
+#let _cubic(xs, ys, m, k, t) = {
+  let h = xs.at(k + 1) - xs.at(k)
+  let (t2, t3) = (t * t, t * t * t)
+  (2 * t3 - 3 * t2 + 1) * ys.at(k) + (t3 - 2 * t2 + t) * h * m.at(k) + (-2 * t3 + 3 * t2) * ys.at(k + 1) + (t3 - t2) * h * m.at(k + 1)
+}
+
 // Names placed clear of what is drawn, the same way in every family. A name is a box: its
 // centre c and half sizes hw, hh (`_label-box`), in the canvas's units. What it must stay
 // clear of, each an obstacle: (point: q), (segment: (a, b)), (circle: (o, r): its stroke

@@ -764,29 +764,14 @@
     panic("through: the values " + repr(ys) + " only " + (if d.all(v => v >= 0) { "rise" } else { "fall" })
       + ": a function the description says increasing, decreasing or monotone (or whose points it gives so): `monotone: true`; any other function: a turn of your own, one value going back against the others, on the same side of the level as its neighbours")
   }
-  let sign(v) = if v > 0 { 1 } else if v < 0 { -1 } else { 0 }
-  // an end's slope: three points' estimate, kept on its side and not too steep
-  let end(h0, h1, d0, d1) = {
-    let m = ((2 * h0 + h1) * d0 - h0 * d1) / (h0 + h1)
-    if sign(m) != sign(d0) { 0 } else if sign(d0) != sign(d1) and calc.abs(m) > 3 * calc.abs(d0) { 3 * d0 } else { m }
-  }
   // Two points alone (a function given by its ends): a gentle curve between them, steep then
   // levelling off, rising or falling all the way (end slopes 1.6 and 0.4 times the chord's:
   // monotone, Fritsch–Carlson), never the straight segment of an affine function, unless
   // `straight: true` (the description says a line, an affine function)
-  let m = if n == 2 { if straight { (d.at(0), d.at(0)) } else { (1.6 * d.at(0), 0.4 * d.at(0)) } } else {
-    let inner = range(1, n - 1).map(k => {
-      let (d0, d1, h0, h1) = (d.at(k - 1), d.at(k), h.at(k - 1), h.at(k))
-      // a turn (or a flat stretch): level there; else a weighted harmonic mean, no overshoot
-      if d0 * d1 <= 0 { 0 } else { 3 * (h0 + h1) / ((2 * h1 + h0) / d0 + (h1 + 2 * h0) / d1) }
-    })
-    (end(h.at(0), h.at(1), d.at(0), d.at(1)),) + inner + (end(h.at(n - 2), h.at(n - 3), d.at(n - 2), d.at(n - 3)),)
-  }
+  let m = if n == 2 and not straight { (1.6 * d.at(0), 0.4 * d.at(0)) } else { _monotone-slopes(xs, ys) }
   x => {
     let k = calc.min(calc.max(xs.filter(v => v <= x).len() - 1, 0), n - 2)
-    let t = (x - xs.at(k)) / h.at(k)
-    let (t2, t3) = (t * t, t * t * t)
-    (2 * t3 - 3 * t2 + 1) * ys.at(k) + (t3 - 2 * t2 + t) * h.at(k) * m.at(k) + (-2 * t3 + 3 * t2) * ys.at(k + 1) + (t3 - t2) * h.at(k) * m.at(k + 1)
+    _cubic(xs, ys, m, k, (x - xs.at(k)) / h.at(k))
   }
 }
 // ---- What the AI writes, from here (the rule's example: everything above is given)

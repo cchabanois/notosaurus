@@ -590,3 +590,19 @@ def test_a_round_solids_segment_refused_saying_why(body, said):
     with pytest.raises(figures_typst.Unusable) as error:
         figures_typst.compile_svg("solid", body)
     assert said in str(error.value)
+
+
+def test_a_perspectives_viewer_looks_along_what_it_draws_as_one_point():
+    """What is hidden is computed from the way towards the viewer: the one line each perspective
+    (the solids', the frame's, a crystal's) draws as a single point. Another would dash the
+    wrong edges, without an error."""
+    checks = "\n".join(
+        f"""#for p in ((0, 0, 0), (1, 2, 3)) {{
+  let (a, b) = ({name}-proj(p), {name}-proj(_add(p, {name}-view)))
+  assert(_len(_sub(a, b)) < 1e-9, message: "{name}")
+}}
+#assert(_len({name}-proj((1, 1, 1))) > 0.1)"""
+        for name in ("_frame", "_crystal")
+    )
+    solids = checks.split("#assert")[0].replace("_frame-", "_")
+    figures_typst.compile_svg("solid", f"{checks}\n{solids}\n#cuboid(5, 3, 2)")

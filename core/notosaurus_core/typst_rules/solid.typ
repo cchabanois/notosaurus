@@ -5,9 +5,16 @@
 // projected, each edge hidden when both faces along it turn their back to the viewer
 // (dashed), computed: never placed or chosen by eye. x to the right, y away from the
 // viewer, z up; the solid scaled to about 4 cm whatever its lengths.
+
+// A perspective of this kind, its receding edges at `angle`, `k` of their length: where a point
+// is drawn, and the way towards the viewer (what is hidden is computed from it), the two from
+// the same angle and k: one changed without the other would dash the wrong edges
+#let _cavalier(angle, k) = {
+  let (c, s) = (k * calc.cos(angle), k * calc.sin(angle))
+  (p => (p.at(0) + c * p.at(1), p.at(2) + s * p.at(1)), (c, -1, s))
+}
 #let _k = 0.5
-#let _proj(p) = (p.at(0) + _k * calc.cos(45deg) * p.at(1), p.at(2) + _k * calc.sin(45deg) * p.at(1))
-#let _view = (_k * calc.cos(45deg), -1, _k * calc.sin(45deg)) // towards the viewer
+#let (_proj, _view) = _cavalier(45deg, _k)
 #let _cross(a, b) = (
   a.at(1) * b.at(2) - a.at(2) * b.at(1),
   a.at(2) * b.at(0) - a.at(0) * b.at(2),
@@ -766,8 +773,9 @@
 // to the left, halved), y to the right, z up; each point placed from its coordinates, each
 // segment, line and plane from its points' names, what a plane hides dashed and each name set
 // where no line is: computed, never placed by eye. The frame scaled to about 5 cm.
+// The solids' perspective, its axes turned: x towards the viewer instead of y away from them
 #let _frame-proj(p) = _proj((p.at(1), -p.at(0), p.at(2)))
-#let _frame-view = (1, _k * calc.cos(45deg), _k * calc.sin(45deg)) // towards the viewer
+#let _frame-view = (-_view.at(1), _view.at(0), _view.at(2)) // towards the viewer
 // whether a point lies behind a plane's polygon (each a list of 3D points), seen from the
 // viewer: its projection inside the polygon's, the polygon between it and the viewer
 #let _behind(p, polygons) = polygons.any(poly => {
@@ -954,10 +962,7 @@
 // The receding edges at 24°, 0.55 of their length: the nodes of these lattices (simple,
 // centred, up to 3 cells) kept farthest from each other on the page (at 45°, halved, a node
 // behind another's diagonal neighbour lands on it)
-#let _crystal-angle = 24deg
-#let _crystal-k = 0.55
-#let _crystal-proj(p) = (p.at(0) + _crystal-k * calc.cos(_crystal-angle) * p.at(1), p.at(2) + _crystal-k * calc.sin(_crystal-angle) * p.at(1))
-#let _crystal-view = (_crystal-k * calc.cos(_crystal-angle), -1, _crystal-k * calc.sin(_crystal-angle)) // towards the viewer
+#let (_crystal-proj, _crystal-view) = _cavalier(24deg, 0.55)
 #let _lattices = (
   simple: "simple", "simple cubic": "simple", sc: "simple", cubic: "simple",
   "body-centred": "body", "body-centered": "body", bcc: "body", centred: "body", centered: "body",
