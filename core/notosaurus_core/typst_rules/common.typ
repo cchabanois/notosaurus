@@ -126,14 +126,16 @@
   dists.map(d => dirs.map(a => _box-beside(p, a, d, hw, hh))).flatten()
 }
 // the spot a name goes to: the first clear (room above 0) in the order given, else the roomiest
-// (the first of those as roomy). Each spot a box, with what else the family keeps on it
-// (its anchor, its line to the point); its room added (`room`)
-#let _place-label(spots, obstacles, margin: 0.1) = {
+// (the first of those as roomy); `roomiest: true`, the roomiest of all (a name among many
+// lines meeting, as a solid's vertex: the most room, never merely enough). Each spot a box,
+// with what else the family keeps on it (its anchor, its line to the point); its room added
+// (`room`)
+#let _place-label(spots, obstacles, margin: 0.1, roomiest: false) = {
   assert(spots.len() > 0, message: "a name needs at least one spot to try")
   let best = none
   for s in spots {
     let s = (..s, room: _box-room(s, obstacles, margin: margin))
-    if s.room > 0 { return s }
+    if s.room > 0 and not roomiest { return s }
     if best == none or s.room > best.room { best = s }
   }
   best
