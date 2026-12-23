@@ -17,6 +17,7 @@ calls recorded, the cards streamed) in calls.py.
 """
 
 import logging
+from collections.abc import Awaitable, Callable
 
 from pydantic import BaseModel
 
@@ -138,6 +139,8 @@ async def extract_cards(
     if options.quick and not result.cards:
         log.info("A quick extraction found no card: asked again with thinking")
         result = await asked(False)
+    elif s.llm == "gemini" and images and not options.existing and few_cards(result):
+        result = await _fuller(result, lambda: asked(options.quick), on_card)
     plain_cards(result.cards)  # a tag the AI wrote all the same would show as it is
     result.cards = without_repeats(result.cards)  # an AI caught in a loop
     # Numbered among this call's photos (lessons.completed: the lesson's); none for a client
@@ -160,6 +163,30 @@ async def extract_cards(
         read_aloud=result.read_aloud,
         speed=result.speed,
     )
+
+
+# A page Gemini makes fewer cards of than this is asked once more: it sometimes loses its thread
+# on the first card and closes its answer there, still valid (11 lessons of 555 on the
+# bench: a map's 25 cities, one card), and nothing told the user the rest was missing
+FEW_CARDS = 3
+
+
+def few_cards(found: Extraction) -> bool:
+    return 0 < len(without_repeats(found.cards)) < FEW_CARDS
+
+
+async def _fuller(first: Extraction, again: Callable[[], Awaitable[Extraction]], on_card: OnCard | None) -> Extraction:
+    """The fuller of `first`, suspiciously short, and the same asked once more; `first` when
+    that fails: a short lesson is better than none. The cards told are dropped before."""
+    log.info("Few cards for the pages: asked once more")
+    if on_card:
+        await on_card(None)
+    try:
+        second = await again()
+    except ExtractionError as e:
+        log.warning("Asked once more in vain: %s", loggable(e))
+        return first
+    return second if len(without_repeats(second.cards)) > len(without_repeats(first.cards)) else first
 
 
 def _without_page(on_card: OnCard) -> OnCard:

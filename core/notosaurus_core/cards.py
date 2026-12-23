@@ -154,11 +154,14 @@ def pages_within(cards: list[Card], photos: int) -> None:
 # An AI caught in a loop: one card written over and over (a diagram's label 43 times), or
 # tags without end (1,866 on one card, the lesson's other cards never written)
 TAGS_MOST = 8
+# A part's name longer than this isn't one: the AI's notes, written there by mistake (up to
+# 25,000 characters seen), that Anki would show as a deck's name
+SUBDECK_MOST = 100
 
 
 def without_repeats(cards: list[Card]) -> list[Card]:
     """The cards once each (the same front, back and label's place: never useful twice), and
-    each card's first TAGS_MOST tags."""
+    each card's first TAGS_MOST tags, no part of the deck named by a text (SUBDECK_MOST)."""
     seen: set[tuple[str, str, str]] = set()
     kept: list[Card] = []
     for card in cards:
@@ -167,6 +170,8 @@ def without_repeats(cards: list[Card]) -> list[Card]:
             continue
         seen.add(key)
         card.tags = card.tags[:TAGS_MOST]
+        if len(card.subdeck) > SUBDECK_MOST:
+            card.subdeck = ""
         kept.append(card)
     return kept
 
