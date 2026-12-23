@@ -73,6 +73,9 @@
 // spots a family tries, in the order it prefers them, and keeps the first as far as its
 // margin from every obstacle; none is: the one farthest from them. Never a name placed by eye.
 #let _label-box(c, hw, hh) = (c: c, hw: hw, hh: hh)
+// a rectangle (x0, y0, x1, y1) as a box, and back
+#let _as-box(r) = _label-box(((r.at(0) + r.at(2)) / 2, (r.at(1) + r.at(3)) / 2), (r.at(2) - r.at(0)) / 2, (r.at(3) - r.at(1)) / 2)
+#let _as-rect(b) = (b.c.at(0) - b.hw, b.c.at(1) - b.hh, b.c.at(0) + b.hw, b.c.at(1) + b.hh)
 // the box set beside p on the side at angle a, its nearest edge d from p
 #let _box-beside(p, a, d, hw, hh) = {
   let (cs, sn) = (calc.cos(a), calc.sin(a))
@@ -121,6 +124,21 @@
 // how much room a box has: its smallest gap to an obstacle, less that obstacle's margin
 // (0 or below: too near)
 #let _box-room(b, obstacles, margin: 0.1) = calc.min(1e9, ..obstacles.map(o => _box-gap(b, o) - o.at("margin", default: margin)))
+// whether a box has room (_box-room above 0), its obstacles measured only until one is too
+// near; a segment wholly past one of its sides grown by the margin clear without measuring it
+// (many lines tried, most far off: a scheme's arrows)
+#let _box-clear(b, obstacles, margin: 0.1) = obstacles.all(o => {
+  let m = o.at("margin", default: margin)
+  if "segment" in o {
+    let (p, q) = o.segment
+    let (x0, x1) = (b.c.at(0) - b.hw - m, b.c.at(0) + b.hw + m)
+    let (y0, y1) = (b.c.at(1) - b.hh - m, b.c.at(1) + b.hh + m)
+    if (p.at(0) > x1 and q.at(0) > x1) or (p.at(0) < x0 and q.at(0) < x0) or (p.at(1) > y1 and q.at(1) > y1) or (
+      p.at(1) < y0 and q.at(1) < y0
+    ) { return true }
+  }
+  _box-gap(b, o) > m
+})
 // the spots beside p: each direction (angles) at each distance, nearest first
 #let _spots-around(p, hw, hh, dists: (0.15,), dirs: range(8).map(k => k * 45deg)) = {
   dists.map(d => dirs.map(a => _box-beside(p, a, d, hw, hh))).flatten()

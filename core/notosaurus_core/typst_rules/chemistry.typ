@@ -262,12 +262,9 @@
   let n = calc.max(2, calc.ceil(_len(_sub(b, a)) / step))
   range(n + 1).map(i => _add(a, _mul(_sub(b, a), i / n)))
 }
-// a rectangle (x0, y0, x1, y1) as common.typ's box, and back
-#let _as-box(r) = _label-box(((r.at(0) + r.at(2)) / 2, (r.at(1) + r.at(3)) / 2), (r.at(2) - r.at(0)) / 2, (r.at(3) - r.at(1)) / 2)
-#let _as-rect(b) = (b.c.at(0) - b.hw, b.c.at(1) - b.hh, b.c.at(0) + b.hw, b.c.at(1) + b.hh)
 #let _obstacles(rects, points) = rects.map(r => (box: _as-box(r))) + points.map(p => (point: p))
 // nothing in the way: no rectangle met, no point (a bond's, an arc's) inside, `m` apart
-#let _clear(r, rects, points, m) = _box-room(_as-box(r), _obstacles(rects, points), margin: m) > 0
+#let _clear(r, rects, points, m) = _box-clear(_as-box(r), _obstacles(rects, points), margin: m)
 // the first of the rectangles tried clear of them (common.typ's _place-label), else the roomiest
 #let _first-clear(tries, rects, points, m) = _as-rect(_place-label(tries.map(_as-box), _obstacles(rects, points), margin: m))
 // an angle brought within (-180°, 180°]
