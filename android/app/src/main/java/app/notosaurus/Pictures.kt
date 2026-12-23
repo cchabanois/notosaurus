@@ -83,6 +83,7 @@ class Pictures(
                 cards[i] = drawn(id, cards[i], fresh = false, draw = draw, find = !draw, redraw = redraw) {
                     step(JsonObject(mapOf("card" to JsonPrimitive(card)) + it))
                 }
+                keep(lesson, cards, i)
                 // Shown at once, not when the others are done
                 val ready = READY.mapNotNull { field -> cards[i][field]?.let { field to it } }
                 step(JsonObject(mapOf("card" to JsonPrimitive(card), "step" to JsonPrimitive("ready")) + ready))
@@ -96,14 +97,14 @@ class Pictures(
 
         coroutineScope {
             val afterTheLesson = async {
-                fromTheLesson(id, cards, step, waiting, photos)
+                fromTheLesson(lesson, cards, step, waiting, photos)
                 waiting.filter { needsPicture(cards[it]) }.map { i -> async { one(i) } }.awaitAll()
             }
             (todo - waiting.toSet()).map { i -> async { one(i) } }.awaitAll()
             afterTheLesson.await()
         }
         return buildJsonObject {
-            put("lesson", saved(lesson, cards))
+            put("lesson", if (byId(lesson.cards())) lessons.get(id) ?: notFound() else saved(lesson, cards)) // each saved as it came (keep)
             put("failures", failures.size)
             put("error", failures.firstOrNull() ?: JsonNull)
             put("to_draw", JsonArray(toDraw.map(::JsonPrimitive)))
@@ -120,7 +121,8 @@ class Pictures(
      * cards whose page is unknown, one after another, each asking those still without a drawing;
      * a call the relay refuses: its pages skipped, the others still looked at. `wanted`: the
      * cards' indexes (fromLesson). */
-    private suspend fun fromTheLesson(lessonId: String, cards: MutableList<JsonObject>, step: Step, wanted: List<Int>, photos: Map<Int, ByteArray>) {
+    private suspend fun fromTheLesson(lesson: JsonObject, cards: MutableList<JsonObject>, step: Step, wanted: List<Int>, photos: Map<Int, ByteArray>) {
+        val lessonId = lesson.string("id")
         if (wanted.isEmpty() || photos.isEmpty()) return
         wanted.forEach { i -> step(buildJsonObject { put("card", cards[i].string("id")); put("step", "lesson") }) }
         val left = wanted.toMutableList()
@@ -143,6 +145,7 @@ class Pictures(
                     left.remove(i)
                     val name = save(lessonId, cards[i].string("id"), Base64.getDecoder().decode(drawing.string("data")), "jpg")
                     cards[i] = cards[i].with("picture" to JsonPrimitive(name), "picture_source" to LESSON)
+                    keep(lesson, cards, i)
                     val ready = READY.mapNotNull { field -> cards[i][field]?.let { field to it } }
                     step(JsonObject(mapOf("card" to JsonPrimitive(cards[i].string("id")), "step" to JsonPrimitive("ready")) + ready))
                 }
@@ -362,6 +365,21 @@ class Pictures(
             lessons.update(id, buildJsonObject { put("cards", JsonArray(mergedCards(lesson.cards(), cards, now))) })
         } ?: notFound()
     }
+
+    /** The picture card `i` was just given (`cards`), saved at once: the batch stopped later (the app
+     * closed, an error), the pictures made stay. That card alone merged into the lesson as saved
+     * now: the others' changes since are never undone. Cards without ids to go by: with the
+     * batch's end (saved). The lesson deleted meanwhile: said at the end. */
+    private fun keep(lesson: JsonObject, cards: List<JsonObject>, i: Int): Unit = lessons.locked {
+        val id = lesson.string("id")
+        val now = lessons.get(id)?.cards() ?: return@locked
+        if (!byId(lesson.cards()) || !byId(now)) return@locked
+        merging()
+        lessons.update(id, buildJsonObject { put("cards", JsonArray(mergedCards(listOf(lesson.cards()[i]), listOf(cards[i]), now))) })
+    }
+
+    /** Each card has an id of its own. */
+    private fun byId(cards: List<JsonObject>) = cards.map { it.string("id") }.let { ids -> "" !in ids && ids.toSet().size == ids.size }
 
     /** Called between a merge's reading of the lesson and its writing (tests: a save landing there). */
     internal var merging: () -> Unit = {}

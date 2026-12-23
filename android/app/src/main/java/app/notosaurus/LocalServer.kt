@@ -30,10 +30,13 @@ import io.ktor.server.routing.routing
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.readRemaining
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.io.readByteArray
 import kotlinx.serialization.builtins.ListSerializer
@@ -120,6 +123,7 @@ class LocalServer(
     // The note types, the computer's (note-types.json, beside the page): the packages' (ExportRoutes)
     internal val noteTypes by lazy { NoteTypes.parse(web("note-types.json")!!.decodeToString()) }
     internal val soundsAhead = SoundsAhead(::makeSounds) // the backs' sounds read once a lesson is saved
+    private val ongoing = CoroutineScope(SupervisorJob() + Dispatchers.IO) // what is told as it goes (told)
     private lateinit var server: EmbeddedServer<*, *>
 
     /** Starts it; returns its port. */
@@ -131,6 +135,7 @@ class LocalServer(
 
     fun stop() {
         soundsAhead.stop()
+        ongoing.cancel()
         licensing.stop()
         if (::server.isInitialized) server.stop(gracePeriodMillis = 0, timeoutMillis = 1000)
     }
@@ -262,6 +267,40 @@ class LocalServer(
     }
 
     /**
+     * An answer told line by line (Relay.STREAM_TYPE) as `work` goes, then what it
+     * answers, else {"cancelled"} ("Cancel": Generation.cancellable) or {"error"}. The work is
+     * the server's, not the request's: the page gone meanwhile (the settings opened, reloaded), it
+     * goes on, untold, and what it makes is saved, as on the computer (app/routes/common.py, streamed).
+     */
+    private suspend fun RoutingContext.told(work: suspend (Step) -> JsonObject) {
+        val lines = Channel<JsonObject>(Channel.UNLIMITED) // never waits for the page
+        ongoing.launch {
+            try {
+                lines.send(
+                    try {
+                        work { lines.send(it) }
+                    } catch (e: Cancelled) {
+                        buildJsonObject { put("cancelled", true) }
+                    } catch (e: CancellationException) {
+                        throw e // the server stopped
+                    } catch (e: Exception) {
+                        val detail = failure(e)?.second?.get("detail") ?: error("internal", JsonObject(emptyMap()))["detail"]!!
+                        buildJsonObject { put("error", detail) }
+                    },
+                )
+            } finally {
+                lines.close()
+            }
+        }
+        call.respondTextWriter(ContentType.parse(Relay.STREAM_TYPE)) {
+            for (line in lines) withContext(Dispatchers.IO) {
+                write("$line\n")
+                flush()
+            }
+        }
+    }
+
+    /**
      * A lesson made (a new one, or again in its place): as JSON, or as the AI writes
      * it when the page asks Relay.STREAM_TYPE, as the computer answers (app/main.py,
      * _streamed): {"card"} (or {"restart"}; {"step"}: what the AI is at) lines, then {"lesson"}, {"error"} or
@@ -287,27 +326,14 @@ class LocalServer(
                 return@post
             }
             val routing = this
-            call.respondTextWriter(ContentType.parse(Relay.STREAM_TYPE)) {
-                val writer = this
-                suspend fun line(item: JsonObject) = withContext(Dispatchers.IO) {
-                    writer.write("$item\n")
-                    writer.flush()
-                }
-                val last = try {
-                    // What the AI is at (slow, the fallback model, the figures): told as it comes too
-                    val lesson = withContext(Telling { step -> line(buildJsonObject { put("step", step) }) }) {
-                        routing.make(form) { card ->
-                            line(if (card != null) buildJsonObject { put("card", card) } else buildJsonObject { put("restart", true) })
-                        }
+            told { line ->
+                // What the AI is at (slow, the fallback model, the figures): told as it comes too
+                val lesson = withContext(Telling { step -> line(buildJsonObject { put("step", step) }) }) {
+                    routing.make(form) { card ->
+                        line(if (card != null) buildJsonObject { put("card", card) } else buildJsonObject { put("restart", true) })
                     }
-                    buildJsonObject { put("lesson", lesson) }
-                } catch (e: Cancelled) {
-                    buildJsonObject { put("cancelled", true) }
-                } catch (e: Exception) {
-                    val (_, answer) = failure(e) ?: throw e
-                    buildJsonObject { put("error", answer["detail"]!!) }
                 }
-                line(last)
+                buildJsonObject { put("lesson", lesson) }
             }
         }
     }
@@ -333,27 +359,7 @@ class LocalServer(
                 return@post
             }
             val routing = this
-            call.respondTextWriter(ContentType.parse(Relay.STREAM_TYPE)) {
-                val writer = this
-                val writing = Mutex() // steps told from the sounds read at once
-                suspend fun line(item: JsonObject) = writing.withLock {
-                    withContext(Dispatchers.IO) {
-                        writer.write("$item\n")
-                        writer.flush()
-                    }
-                }
-                val last = try {
-                    buildJsonObject { put("result", routing.work(req) { line(it) }) }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Cancelled) {
-                    buildJsonObject { put("cancelled", true) }
-                } catch (e: Exception) {
-                    val detail = failure(e)?.second?.get("detail") ?: error("internal", JsonObject(emptyMap()))["detail"]!!
-                    buildJsonObject { put("error", detail) }
-                }
-                line(last)
-            }
+            told { line -> buildJsonObject { put("result", routing.work(req, line)) } }
         }
     }
 
