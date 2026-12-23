@@ -180,9 +180,13 @@ SCHEME = (
 
 APART = """#context {
   let l = _sch-layout(boxes, arrows, "up")
+  // a rectangle shrunk by 1, as common.typ's box: an arrow may graze its own box's edge
+  let inner(r) = { let b = _as-box(r); _label-box(b.c, b.hw - 1, b.hh - 1) }
   let solids = l.boxes.map(b => b.at(0)) + l.words.filter(w => w != none).map(w => w.at(0))
   for (i, a) in solids.enumerate() {
-    for b in solids.slice(i + 1) { assert(not _sch-meet(a, b), message: "overlap " + repr((a, b))) }
+    for b in solids.slice(i + 1) {
+      assert(_box-gap(_as-box(a), (box: _as-box(b))) >= 0, message: "overlap " + repr((a, b)))
+    }
   }
   let names = boxes.keys()
   for (k, (pts, style, _)) in l.arrows.enumerate() {
@@ -190,7 +194,7 @@ APART = """#context {
     for i in range(pts.len() - 1) {
       for r in solids {
         if own != none and r == own.at(0) { continue }
-        assert(not _sch-hits(pts.at(i), pts.at(i + 1), _sch-grow(r, -1)), message: "arrow " + str(k))
+        assert(_box-gap(inner(r), (segment: (pts.at(i), pts.at(i + 1)))) > 0, message: "arrow " + str(k))
       }
     }
     // its ends on its boxes' sides
@@ -221,6 +225,8 @@ FIFTH = (
 
 ON_THEIR_LINES = """#context {
   let l = _sch-layout(boxes, arrows, "up")
+  // a rectangle shrunk by 1, as common.typ's box: an arrow may graze its own box's edge
+  let inner(r) = { let b = _as-box(r); _label-box(b.c, b.hw - 1, b.hh - 1) }
   let names = boxes.keys()
   let rects = l.boxes.map(b => b.at(0))
   let words = l.words.map(w => w.at(0))
@@ -231,7 +237,7 @@ ON_THEIR_LINES = """#context {
     assert(pts.len() == if c == none { 2 } else { 17 }, message: "path " + str(k))
     assert(pts.first() == p and pts.last() == q, message: "ends " + str(k))
     let (u, v) = (names.position(n => n == arrows.at(k).at(0)), names.position(n => n == arrows.at(k).at(1)))
-    let hits(r) = range(pts.len() - 1).any(i => _sch-hits(pts.at(i), pts.at(i + 1), _sch-grow(r, -1)))
+    let hits(r) = range(pts.len() - 1).any(i => _box-gap(inner(r), (segment: (pts.at(i), pts.at(i + 1)))) <= 0)
     for (b, r) in rects.enumerate() {
       if b != u and b != v { assert(not hits(r), message: "arrow " + str(k) + " through box " + str(b)) }
     }
@@ -246,7 +252,9 @@ ON_THEIR_LINES = """#context {
   }
   let solids = rects + words
   for (i, a) in solids.enumerate() {
-    for b in solids.slice(i + 1) { assert(not _sch-meet(a, b), message: "overlap " + repr((a, b))) }
+    for b in solids.slice(i + 1) {
+      assert(_box-gap(_as-box(a), (box: _as-box(b))) >= 0, message: "overlap " + repr((a, b)))
+    }
   }
   // the arrows on one side of a box: each at its own point
   for (i, (b, side, x)) in ends.enumerate() {

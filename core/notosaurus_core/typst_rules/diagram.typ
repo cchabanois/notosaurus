@@ -517,23 +517,6 @@
   for (s, c) in blocks { out += range(c).map(_ => s / c) }
   out
 }
-// the segment p–q meets the rectangle (x0, y0, x1, y1)
-#let _sch-hits(p, q, r) = {
-  let (x0, y0, x1, y1) = r
-  let (dx, dy) = (q.at(0) - p.at(0), q.at(1) - p.at(1))
-  let (t0, t1) = (0.0, 1.0)
-  for (a, b) in ((-dx, p.at(0) - x0), (dx, x1 - p.at(0)), (-dy, p.at(1) - y0), (dy, y1 - p.at(1))) {
-    if a == 0 {
-      if b < 0 { return false }
-    } else {
-      let t = b / a
-      if a < 0 { t0 = calc.max(t0, t) } else { t1 = calc.min(t1, t) }
-    }
-  }
-  t0 <= t1
-}
-#let _sch-meet(a, b) = a.at(0) < b.at(2) and b.at(0) < a.at(2) and a.at(1) < b.at(3) and b.at(1) < a.at(3)
-#let _sch-grow(r, d) = (r.at(0) - d, r.at(1) - d, r.at(2) + d, r.at(3) + d)
 // each node's layer (a node a box's index, or an arrow's point in a layer it crosses: the
 // first its words' place) and each arrow's chain of nodes from its upper end to its lower;
 // `cap` boxes a layer at most. The boxes on even layers, the arrows' words on the odd ones
@@ -818,7 +801,14 @@
   let sample(path) = if path.at(1) == none { (path.at(0), path.at(2)) } else { range(17).map(i => along(path, i / 16)) }
   // within the boxes' width (an arrow's own half a letter past it is still drawn whole)
   let inside(pts) = pts.all(pt => pt.at(0) >= -size / 2 and pt.at(0) <= best.width + size / 2)
-  let clear-of(pts, rects) = range(pts.len() - 1).all(i => rects.all(r => not _sch-hits(pts.at(i), pts.at(i + 1), r)))
+  // a line's pieces, as obstacles (common.typ)
+  let segments(pts) = range(pts.len() - 1).map(i => (segment: (pts.at(i), pts.at(i + 1))))
+  // a line clear of boxes, each (its box, how far from it the line keeps: below 0, how far
+  // into it it may go)
+  let clear-of(pts, keep) = {
+    let segs = segments(pts)
+    keep.all(((b, m)) => _box-clear(b, segs, margin: m))
+  }
   // the gap each arrow's words go in: its middle's
   let gap-of = edges.map(e => int((rank.at(e.u) + rank.at(e.v)) / 2))
   // the layout with `extra` more between each two layers: the boxes, each arrow straight from its
@@ -834,6 +824,10 @@
       let (w, h) = dims.at(v)
       (x.at(v) - w / 2, flip(cy(v)) - h / 2, x.at(v) + w / 2, flip(cy(v)) + h / 2)
     })
+    let boxes = rects.map(_as-box)
+    // what an arrow keeps clear of: the other boxes, 3 from them, and its own two (a curve must
+    // leave them outwards), no more than 1 into them
+    let keep(e) = range(n).map(b => (boxes.at(b), if b == e.u or b == e.v { -1 } else { 3 }))
     // each arrow leaves the side of its box that faces the other box, enters the other's
     // facing side
     let sides = edges.map(e => if center(rects.at(e.v)).at(1) > center(rects.at(e.u)).at(1) { ("bottom", "top") } else { ("top", "bottom") })
@@ -863,8 +857,7 @@
     let paths = ()
     for (k, e) in edges.enumerate() {
       let (p, q) = (port.at(str(k) + "s"), port.at(str(k) + "t"))
-      // the other boxes, and its own two too (a curve must leave them outwards)
-      let others = range(n).map(b => if b == e.u or b == e.v { _sch-grow(rects.at(b), -1) } else { _sch-grow(rects.at(b), 3) })
+      let others = keep(e)
       let ctrl = none
       // across a layer of boxes: through the room the ordering kept it there (its words' when it
       // has some), when that clears the boxes
@@ -916,8 +909,7 @@
       if first == none { continue }
       let (j, f) = first
       let (p, _, q) = paths.at(k)
-      // the other boxes, and its own two too (a curve must leave them outwards)
-      let others = range(n).map(b => if b == e.u or b == e.v { _sch-grow(rects.at(b), -1) } else { _sch-grow(rects.at(b), 3) })
+      let others = keep(e)
       let mid = ((p.at(0) + q.at(0)) / 2, (p.at(1) + q.at(1)) / 2)
       let (dx, dy) = (q.at(0) - p.at(0), q.at(1) - p.at(1))
       let l = calc.max(1, calc.sqrt(dx * dx + dy * dy))
@@ -936,6 +928,7 @@
       if tried.len() > 0 { paths.at(k) = (p, tried.sorted(key: t => t.at(0)).first().at(1), q) }
     }
     let samples = paths.map(sample)
+    let lines = samples.map(segments)
     // each arrow's words on it, near its middle, clear of the boxes, the other words and the
     // other arrows
     let words = edges.map(_ => none)
@@ -944,48 +937,52 @@
     let sharing = range(edges.len()).map(k => range(edges.len())
       .filter(j => labels.at(j) != none and gap-of.at(j) == gap-of.at(k))
       .sorted(key: j => along(paths.at(j), 0.5).at(0)))
-    let placed = ()
+    // the boxes and the words placed, each a box (common.typ)
+    let solids = boxes.map(b => (box: b))
     let failed = ()
+    // words on others or on a box, part of them hidden
+    let hidden = ()
     for (k, e) in edges.enumerate() {
       if labels.at(k) == none { continue }
       let (lw, lh) = label-dims.at(k)
-      let at(t) = {
-        let m = along(paths.at(k), t)
-        (m.at(0) - lw / 2, m.at(1) - lh / 2, m.at(0) + lw / 2, m.at(1) + lh / 2)
-      }
-      let found = none
-      let crossing = none
-      let near = none
+      let at(t) = _label-box(along(paths.at(k), t), lw / 2, lh / 2)
+      // how clear a spot is: 1 off the boxes and the other words, 2 also off its arrow's ends
+      // (a bit of its line seen on either side, its head too), 3 also off the other arrows
+      let ends = (paths.at(k).first(), paths.at(k).last()).map(p => (point: p))
+      let others = lines.enumerate().filter(((j, _)) => j != k).map(((_, l)) => l).flatten()
+      let level(b) = if not _box-clear(b, solids, margin: 2) { 0 } else if not _box-clear(b, ends, margin: 1.2 * size) {
+        1
+      } else if not _box-clear(b, others, margin: 0) { 2 } else { 3 }
       let first = if not staggered { 0.5 } else if calc.even(sharing.at(k).position(j => j == k)) { 0.36 } else { 0.64 }
       let ts = (0, -0.06, 0.06, -0.12, 0.12, -0.18, 0.18, -0.24, 0.24, -0.3, 0.3).map(d => first + d).filter(t => t >= 0.15 and t <= 0.85)
-      for t in ts {
-        if found != none { continue }
-        let r = at(t)
-        if within and (r.at(0) < 0 or r.at(2) > best.width) { continue }
-        let g = _sch-grow(r, 2)
-        // a bit of its line seen on either side, its head too
-        let ends = _sch-grow(r, 1.2 * size)
-        let alone = rects.all(b => not _sch-meet(g, b)) and placed.all(o => not _sch-meet(g, o))
-        let apart = alone and (paths.at(k).first(), paths.at(k).last()).all(p => not _sch-meet(ends, (p.at(0), p.at(1), p.at(0), p.at(1))))
-        if alone and near == none { near = r }
-        if apart and crossing == none { crossing = r }
-        if apart and samples.enumerate().all(((j, sm)) => j == k or clear-of(sm, (r,))) { found = r }
+      // the first spot clear of everything; none is: the first that is the clearest, over
+      // another arrow (its white ground hiding it there) or nearer an end; none clear of the
+      // boxes and the other words: the one with the most room from them (common.typ's
+      // _place-label), the least of it hidden
+      let spots = ts.map(at)
+      let kept = spots.filter(b => not within or (b.c.at(0) - b.hw >= 0 and b.c.at(0) + b.hw <= best.width))
+      let (found, clearest) = (none, 0)
+      for b in kept {
+        let l = level(b)
+        if l > clearest { (found, clearest) = (b, l) }
+        if l == 3 { break }
       }
+      if clearest < 3 { failed.push(k) }
       if found == none {
-        failed.push(k)
-        // no room: over another arrow, its white ground hiding it there, or nearer an end,
-        // never over words or a box
-        found = if crossing != none { crossing } else if near != none { near } else { at(0.5) }
+        hidden.push(k)
+        found = _place-label(if kept.len() > 0 { kept } else if spots.len() > 0 { spots } else { (at(0.5),) }, solids, margin: 2)
       }
-      placed.push(found)
-      words.at(k) = (found, labels.at(k))
+      solids.push((box: found))
+      words.at(k) = (_as-rect(found), labels.at(k))
     }
-    (rects: rects, paths: paths, samples: samples, words: words, ok: failed.len() == 0, failed: failed, height: total-h, extra: extra)
+    (rects: rects, paths: paths, samples: samples, words: words, ok: failed.len() == 0, failed: failed, hidden: hidden, height: total-h, extra: extra)
   }
   let laid = none
   // more room only between the layers whose arrows found none for their words; when room
-  // never comes, the layout where the fewest words lie over another arrow, the lowest
+  // never comes, the layout where the fewest words are partly hidden (on others or on a box),
+  // then the fewest lie over another arrow, the lowest
   let extra = range(layers.len() - 1).map(_ => 0)
+  let worse(a, b) = a.hidden.len() > b.hidden.len() or (a.hidden.len() == b.hidden.len() and a.failed.len() > b.failed.len())
   let tried = none
   for _ in range(8) {
     if tried != none and tried.ok { continue }
@@ -993,9 +990,9 @@
     for (within, staggered) in ((true, false), (false, false), (true, true), (false, true)) {
       if tried != none and tried.ok and tried.extra == extra { continue }
       let these = place-all(extra, within, staggered)
-      if tried == none or tried.extra != extra or these.failed.len() < tried.failed.len() { tried = these }
+      if tried == none or tried.extra != extra or worse(tried, these) { tried = these }
     }
-    if laid == none or tried.failed.len() < laid.failed.len() { laid = tried }
+    if laid == none or worse(laid, tried) { laid = tried }
     // the gap at the middle of each such arrow, where its words go
     for g in tried.failed.map(k => gap-of.at(k)).dedup() { extra.at(calc.min(g, extra.len() - 1)) += 0.8 * size }
   }
