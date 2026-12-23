@@ -561,6 +561,21 @@
       named.insert("height", tall.to-absolute() * k)
     }
   }
+  // An axis crossing the other one outside the frame (the axes at 0, 0 outside the limits: a
+  // curve far from the origin): the schoolbook theme drew it there, off the frame, the figure
+  // grown to reach it, the axis detached from the curve across an empty band. Brought to the
+  // frame's start instead, as the rule asks (`yaxis: (position: 1780)`), whichever side 0 is
+  // on (at the top, the x axis ran through the y axis's name): the axes still cross, at the
+  // frame's bottom left corner; the limits known (as the AI gives them), else nothing changed
+  for (key, lim) in (("xaxis", "ylim"), ("yaxis", "xlim")) {
+    let axis = named.at(key, default: none)
+    let l = named.at(lim, default: none)
+    if axis != none and type(axis) != dictionary { continue }
+    if type(l) != array or l.len() != 2 or l.any(v => type(v) not in (int, float)) or l.at(0) >= l.at(1) { continue }
+    let position = if axis == none { 0 } else { axis.at("position", default: 0) }
+    if type(position) not in (int, float) or (position >= l.at(0) and position <= l.at(1)) { continue }
+    named.insert(key, (if axis == none { (:) } else { axis }) + (position: l.at(0)))
+  }
   // A single tick written `ticks: ((4, $M$))`: Typst reads it as the pair itself, not a list
   // of one pair (no trailing comma), and lilaq refused it ("cannot compare integer and
   // content"); taken as the one tick it means
