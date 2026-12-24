@@ -26,6 +26,8 @@ CREDITS: list[dict[str, str]] = json.loads((HERE / "figure_credits.json").read_t
 # what a figure's Typst calls: credited for what it uses only (made_with)
 _IMPORT = re.compile(r'^#?import\s+"([^"]+)"\s*(?:as\s+([\w-]+))?\s*(?::\s*([^\n]*))?$', re.M)
 _LET = re.compile(r"^#let\s+([A-Za-z][\w-]*)", re.M)
+# A function given arguments ahead ("#let map = atlas-map.with(…)"): its name, the one it calls
+_GIVEN = re.compile(r"^#let\s+([A-Za-z][\w-]*)\s*=\s*([A-Za-z][\w-]*)\.with\(", re.M)
 _NAME = re.compile(r"^[A-Za-z][\w-]*$")
 
 
@@ -104,6 +106,8 @@ def used_packages(family: str, body: str) -> list[tuple[str, str]]:
             wrapped |= _items(listed)
     if any(_calls(body, own) for own in _LET.findall(preamble) if own not in wrapped):
         code += "\n" + preamble.split("\n", 2)[-1]  # what our functions call too
+    # the functions called through one of the preamble's that gives them arguments ahead
+    given = {called for own, called in _GIVEN.findall(preamble) if _calls(code, own)}
     used: list[tuple[str, str]] = []
     for source, alias, listed in _IMPORT.findall(preamble):
         if not source.startswith("@preview/"):
@@ -113,12 +117,12 @@ def used_packages(family: str, body: str) -> list[tuple[str, str]]:
         reached = f"{alias or package}." in code
         if listed == "*":
             names, modules = _exports(package, at)
-            reached = reached or any(_calls(code, n) for n in names)
+            reached = reached or any(n in given or _calls(code, n) for n in names)
             for binding, inner, inner_at in modules:
                 if f"{binding}." in code and (inner, inner_at) not in used:
                     used.append((inner, inner_at))
         elif listed:
-            reached = reached or any(_calls(code, n) for n in _items(listed))
+            reached = reached or any(n in given or _calls(code, n) for n in _items(listed))
         if package == ICONS:  # in every preamble (common.typ): only a figure that draws an icon
             reached = _calls(body, "icon") or (family == "timeline" and bool(_TIMELINE_ICON.search(body)))
         if reached and (package, at) not in used:
