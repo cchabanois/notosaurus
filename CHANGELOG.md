@@ -42,6 +42,10 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Fixed
 
+- Sending a lesson again while its test is being revised no longer takes its cards out of the session (Anki and AnkiDroid).
+- A test changed while Anki is closed, or open on another child's profile, is followed once the right profile opens.
+- An imported lesson sent again gets the tag of its tests.
+- Opening another lesson while picking a test's cards no longer changes that lesson's place in the test.
 - A map is credited with the atlas it is drawn with, not with Typst alone.
 - A lesson that came out with only one or two cards, the AI having stopped too early, is made once more and the fuller result kept (Gemini).
 - The AI's notes no longer end up as the name of a sub-deck.
