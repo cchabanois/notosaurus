@@ -6,14 +6,19 @@ sees, figure_making.check_figure), its labels measured, and saved next to the ca
 
 import base64
 import hashlib
+import importlib.util
 import io
+import json
 import math
 import re
+import subprocess
+import sys
 import urllib.parse
 from pathlib import Path
 from typing import TYPE_CHECKING
 from xml.etree import ElementTree
 
+from . import apart
 from .errors import AppError
 
 if TYPE_CHECKING:
@@ -484,34 +489,49 @@ def _framed(svg: str, viewbox: str, x: float, y: float, w: float, h: float) -> s
     return re.sub(r'(<svg[^>]*?\sheight=")[\d.]+((?:pt)?")', rf"\g<1>{h:.3f}\g<2>", svg, count=1)
 
 
+RENDER_S = 15  # a figure is drawn in well under a second; a trap takes minutes
+RENDERER = Path(__file__).parent / "svg_render.py"  # run apart: it never stops the server
+
+
 def to_png(svg: str) -> bytes | None:
     """The cleaned figure as a PNG on white, as the check sees it: PNG_WIDTH wide (narrower
-    when it would pass PNG_MAX_HEIGHT), whatever its shape; None when it can't be made (resvg not installed, or it
-    fails on this figure)."""
-    try:
-        import resvg_py
-    except ImportError:
-        return None
+    when it would pass PNG_MAX_HEIGHT), whatever its shape; None when it can't be made (to_pngs)."""
+    return to_pngs([svg])[0]
+
+
+def to_pngs(svgs: list[str]) -> list[bytes | None]:
+    """Figures drawn as to_png does, in one process apart (RENDERER); None for one that can't be
+    (resvg fails on it), for all without resvg, or when they take more than RENDER_S or all the
+    memory allowed."""
+    if importlib.util.find_spec("resvg_py") is None:
+        return [None] * len(svgs)
     # Every text in DejaVu Sans, shipped here: resvg's "sans-serif" is Arial, which a Linux
     # computer or the relay's container may not have, and it then draws no letter at all
     # (a figure without its labels: refused by the check every time)
-    font = str(FONT)
+    family = "DejaVu Sans"
+    options = {
+        "background": "#ffffff",
+        "width": PNG_WIDTH,
+        "height": PNG_MAX_HEIGHT,  # both given: fitted within them, its proportions kept
+        "font_files": [str(FONT)],
+        "font_family": family,
+        "sans_serif_family": family,
+        "serif_family": family,
+        "monospace_family": family,
+    }
     try:
-        return bytes(
-            resvg_py.svg_to_bytes(
-                svg_string=svg,
-                background="#ffffff",
-                width=PNG_WIDTH,
-                height=PNG_MAX_HEIGHT,  # both given: fitted within them, its proportions kept
-                font_files=[font],
-                font_family="DejaVu Sans",
-                sans_serif_family="DejaVu Sans",
-                serif_family="DejaVu Sans",
-                monospace_family="DejaVu Sans",
-            )
+        done = subprocess.run(
+            [sys.executable, "-P", str(RENDERER), str(apart.MEMORY)],
+            input=json.dumps({"svgs": svgs, "options": options}).encode(),
+            capture_output=True,
+            timeout=RENDER_S,
+            env=apart.environment(),
         )
-    except Exception:  # resvg's own errors (a Rust panic told as an exception): no check
-        return None
+    except subprocess.TimeoutExpired:
+        return [None] * len(svgs)
+    if done.returncode != 0:
+        return [None] * len(svgs)
+    return [base64.b64decode(png) if png else None for png in json.loads(done.stdout)]
 
 
 # A label's ink must stand this many pixels (at PNG_WIDTH) inside another's to say they touch:
@@ -559,15 +579,17 @@ def _label_boxes(svg: str) -> tuple[list[tuple[str, tuple[int, int, int, int]]],
         return nothing
     for text, parent in texts:
         parent.remove(text)
-    bare = to_png(ElementTree.tostring(root, encoding="unicode"))
+    alone = [ElementTree.tostring(root, encoding="unicode")]  # without any, then with each
+    for text, parent in texts:
+        parent.append(text)
+        alone.append(ElementTree.tostring(root, encoding="unicode"))
+        parent.remove(text)
+    bare, *pngs = to_pngs(alone)
     if bare is None:
         return nothing
     base = Image.open(io.BytesIO(bare)).convert("L")
     boxes = []
-    for text, parent in texts:
-        parent.append(text)
-        png = to_png(ElementTree.tostring(root, encoding="unicode"))
-        parent.remove(text)
+    for (text, _), png in zip(texts, pngs, strict=True):
         if png is None:
             continue
         drawn = Image.open(io.BytesIO(png)).convert("L")

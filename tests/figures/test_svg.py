@@ -1,8 +1,10 @@
 """The figures drawn as SVG (figures.py): cleaned (only shapes and text, nothing that runs or
 loads), sized, fitted to their labels, their colours kept, seen as a PNG."""
 
+import asyncio
 import io
 import re
+import time
 from xml.etree import ElementTree
 
 import pytest
@@ -265,3 +267,33 @@ def test_a_figure_however_tall_drawn_within_a_bounded_size():
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600"><rect width="9" height="9"/></svg>'
     )
     assert Image.open(io.BytesIO(figures.to_png(usual))).size == (figures.PNG_WIDTH, 900)
+
+
+def test_a_figure_that_takes_minutes_to_draw_never_stops_the_server(monkeypatch):
+    """Shapes used within shapes: a few kilobytes, a billion segments. Cut after RENDER_S, the
+    server's other work going on meanwhile (resvg holds Python's lock as it draws)."""
+    path = f'<path d="M0 0{"l1 1" * 3000}" stroke="black"/>'
+    levels = "".join(f'<g id="a{i}">{f"""<use href="#a{i - 1}"/>""" * 9}</g>' for i in range(1, 8))
+    trap = f'<svg xmlns="{figures.SVG_NS}" viewBox="0 0 100 100"><defs><g id="a0">{path}</g>{levels}</defs>'
+    trap = figures.clean(trap + '<use href="#a7"/></svg>')
+    assert len(trap) < 15_000
+    monkeypatch.setattr(figures, "RENDER_S", 1.5)
+
+    async def drawn_meanwhile():
+        drawing = asyncio.create_task(asyncio.to_thread(figures.to_png, trap))
+        longest = 0.0
+        while not drawing.done():
+            asked = time.monotonic()
+            await asyncio.sleep(0.02)
+            longest = max(longest, time.monotonic() - asked)
+        return await drawing, longest
+
+    started = time.monotonic()
+    png, longest = asyncio.run(drawn_meanwhile())
+    assert png is None
+    assert time.monotonic() - started < 10
+    assert longest < 1
+    # The next figure drawn as ever, one that can't be beside it told apart
+    plain = f'<svg xmlns="{figures.SVG_NS}" viewBox="0 0 10 10"><rect width="5" height="5"/></svg>'
+    good, bad = figures.to_pngs([plain, "not an SVG"])
+    assert good and good.startswith(b"\x89PNG") and bad is None

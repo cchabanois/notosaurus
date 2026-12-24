@@ -8,6 +8,7 @@ import pytest
 
 from figures.support import TRIANGLE, rule_example
 from notosaurus_core import (
+    apart,
     atlas_lock,
     figures,
     figures_typst,
@@ -494,9 +495,10 @@ def test_the_compiler_never_given_the_servers_secrets(monkeypatch):
 
     monkeypatch.setattr(subprocess, "run", watched)
     assert figures_typst.compile_svg("geometry", TRIANGLE).startswith("<svg")
-    (env,) = given
-    assert "NOTOSAURUS_TEST_SECRET" not in env and "GEMINI_API_KEY" not in env
-    assert env["MALLOC_ARENA_MAX"] == "2" and set(env) <= {*figures_typst.COMPILE_ENV_KEPT, "MALLOC_ARENA_MAX"}
+    assert len(given) == 2  # Typst, then resvg (its frame fitted to what is drawn)
+    for env in given:
+        assert "NOTOSAURUS_TEST_SECRET" not in env and "GEMINI_API_KEY" not in env
+        assert env["MALLOC_ARENA_MAX"] == "2" and set(env) <= {*apart.ENV_KEPT, "MALLOC_ARENA_MAX"}
 
 
 @pytest.mark.parametrize(("family", "library"), [("geometry", "ctz-euclide"), ("sets", "cetz-venn")])
