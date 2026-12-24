@@ -42,6 +42,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Fixed
 
+- A figure can be checked while the lesson's other pictures are still being drawn, instead of "This card no longer exists"; pictures already made are kept when the drawing stops midway.
 - A figure made to take minutes to draw, in an imported or shared lesson, no longer blocks Notosaurus.
 - Android app: a deck written with spaces around "::", or in another case than in AnkiDroid, no longer makes sending fail.
 - Android app: a lesson whose sending failed is no longer shown as sent.
