@@ -42,6 +42,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Fixed
 
+- A figure made to take minutes to draw, in an imported or shared lesson, no longer blocks Notosaurus.
 - Android app: a deck written with spaces around "::", or in another case than in AnkiDroid, no longer makes sending fail.
 - Android app: a lesson whose sending failed is no longer shown as sent.
 - Android app: a subscription paid while the network fails is found again when you open the settings or subscribe again, instead of saying "cancelled".
