@@ -94,11 +94,11 @@ class Licensing(
                 put("product_id", PlayStore.PRODUCT)
             })
         }
-        return keep(answer)
+        return keep(answer).also { purchasePending = false }
     }
 
-    /** A purchase Google Play said pending (paid later): the settings look for it until found,
-     * for PENDING_DAYS at most (Google Play cancels one not paid by then: not asked forever). */
+    /** A purchase whose licence isn't had yet (Google Play said it pending, paid later; or the
+     * relay wasn't reached once it was paid): the settings look for it until found, for PENDING_DAYS at most (Google Play cancels one not paid by then: not asked forever). */
     var purchasePending: Boolean
         get() {
             val since = prefs[PURCHASE_PENDING]?.toLongOrNull() ?: return false

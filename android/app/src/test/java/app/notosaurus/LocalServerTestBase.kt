@@ -87,7 +87,8 @@ abstract class LocalServerTestBase {
         override fun manage() { managed++ }
         var integrity: String? = "integrity-1" // Play Integrity's token (null: not the app from Google Play)
         override fun device() = "ab".repeat(32)
-        override suspend fun integrity(device: String) = integrity
+        var offline = false // Play Integrity out of reach
+        override suspend fun integrity(device: String) = if (offline) throw RelayException("relay.unreachable") else integrity
     }
     protected val prefs = MemoryPreferences()
     protected var permissionAsked = 0
