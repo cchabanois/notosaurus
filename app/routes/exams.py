@@ -27,42 +27,57 @@ async def _lessons(ids: set[str]) -> dict[str, Lesson]:
 
 
 async def _retag(id: str, before: Exam | None, after: Exam | None, profile: str | None) -> bool:
-    """Anki's notes made to follow the test's change; False when Anki can't be reached
-    (`profile` None: closed): the change then waits (exams.pending), from the state Anki's
-    notes still have (a test renamed or deleted meanwhile: its old tag taken off then)."""
-    waiting = await asyncio.to_thread(exams.pending)
-    if id in waiting:
-        # Made while Anki was closed (None: nothing in Anki then): sends may have tagged its
-        # notes since, as it was before this change; from there (a tag not there: no harm)
-        before = waiting[id] or before
-    done = profile is not None and await _tag(before, after, profile)
-    if done and after is None and before and before.filtered_deck:  # deleted: its filtered deck too
-        try:  # its cards back to their decks
-            await ankiconnect.drop_deck(before.filtered_deck)
-        except ankiconnect.AnkiConnectError:
-            done = False
-    await asyncio.to_thread(exams.set_pending, id, before, done)
+    """Anki's notes made to follow the test's change, in the profile open now; False when it
+    couldn't be (`profile` None: Anki closed). The other profiles that have its notes, and
+    this one when it failed, wait (exams.pending), each from the state its notes still have
+    (a test renamed or deleted meanwhile: its old tag taken off then)."""
+    waiting = (await asyncio.to_thread(exams.pending)).get(id, {})
+    states = [exam for exam in (before, after, *waiting.values()) if exam]
+    found = await _lessons({part.lesson for exam in states for part in exam.lessons})
+    known = {p for lesson in found.values() for p, notes in lesson.anki_notes.items() if notes}
+
+    def had(p: str) -> Exam | None:
+        # None: made while Anki couldn't follow; sends may have tagged its notes since, as it
+        # was before this change: from there (a tag not there: no harm)
+        return waiting.get(p, waiting.get(exams.ANY)) or before
+
+    left: dict[str, Exam | None] = {}
+    for p in {*known, *waiting} - {profile, exams.ANY}:
+        # Its notes to retag, or a filtered deck to drop that may be this profile's
+        if any(exams.retagging(had(p), after, found, p)) or _deck_to_drop(had(p), after):
+            left[p] = had(p)
+    done = profile is not None and await _follow(had(profile), after, found, profile)
+    if not done:
+        left[profile or exams.ANY] = had(profile or exams.ANY)
+    await asyncio.to_thread(exams.set_pending, id, left)
     return done
 
 
-async def _tag(before: Exam | None, after: Exam | None, profile: str) -> bool:
-    parts = [part.lesson for exam in (before, after) if exam for part in exam.lessons]
-    add, remove = exams.retagging(before, after, await _lessons(set(parts)), profile)
-    if not add and not remove:
-        return True
+def _deck_to_drop(before: Exam | None, after: Exam | None) -> str:
+    """The filtered deck of a test deleted."""
+    return before.filtered_deck if before and after is None else ""
+
+
+async def _follow(before: Exam | None, after: Exam | None, found: dict[str, Lesson], profile: str) -> bool:
+    """The open profile's notes tagged as the test is now; whether it could be done."""
+    add, remove = exams.retagging(before, after, found, profile)
     try:
-        await ankiconnect.tag_notes(add, remove)
+        if add or remove:
+            await ankiconnect.tag_notes(add, remove)
+        if deck := _deck_to_drop(before, after):
+            await ankiconnect.drop_deck(deck)  # its cards back to their decks
     except ankiconnect.AnkiConnectError:
         return False
     return True
 
 
 async def _catch_up(profile: str | None) -> None:
-    """Anki open: the changes made while it wasn't, followed now."""
+    """A profile open: the changes made while it wasn't, followed now."""
     if profile is None:
         return
-    for id in await asyncio.to_thread(exams.pending):
-        await _retag(id, None, await asyncio.to_thread(exams.get, id), profile)
+    for id, states in (await asyncio.to_thread(exams.pending)).items():
+        if profile in states or exams.ANY in states:
+            await _retag(id, None, await asyncio.to_thread(exams.get, id), profile)
 
 
 @router.get("/api/exams")

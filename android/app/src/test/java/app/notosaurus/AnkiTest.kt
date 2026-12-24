@@ -17,6 +17,14 @@ class AnkiTest {
         assertEquals("Notosaurus::Phrases", Anki.deckName("", "Phrases"))
     }
 
+    @Test
+    fun aCardOutInAFilteredDeckIsntMoved() {
+        val (deck, old, session) = listOf(1L, 2L, 3L)
+        val cards = listOf(0 to deck, 1 to old, 2 to session)
+        assertEquals(listOf(1), Anki.toMove(cards, deck, filtered = setOf(session)))
+        assertEquals(listOf(1, 2), Anki.toMove(cards, deck, filtered = emptySet()))
+    }
+
     private val types by lazy {
         // static/note-types.json, as the app's assets have it
         val web = File(System.getProperty("notosaurus.web") ?: "../../static")

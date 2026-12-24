@@ -2,9 +2,10 @@
 on their notes in Anki, which follows the test's changes; what the page is told."""
 
 import httpx
+import pytest
 from conftest import anki_unreachable, extract_lesson
 
-from app import ankiconnect, exams
+from app import ankiconnect, exams, lessons, storage
 
 INTERRO = {"name": "Interro SVT de lundi", "date": "2026-10-20"}
 
@@ -153,10 +154,92 @@ def test_two_changes_with_anki_closed_the_first_state_kept(anki, client, monkeyp
     monkeypatch.setattr(ankiconnect, "_transport", httpx.MockTransport(anki_unreachable))
     for name in ("Brevet blanc", "Brevet blanc 2"):
         client.put("/api/exams/interro-svt", json={**INTERRO, "name": name, "lessons": [{"lesson": lesson["id"]}]})
-    assert exams.pending()["interro-svt"].name == INTERRO["name"]  # the first state, kept
+    assert exams.pending()["interro-svt"]["Léa"].name == INTERRO["name"]  # the first state, kept
     monkeypatch.setattr(ankiconnect, "_transport", opened)
     client.get("/api/exams")
     assert all(tags == {"Exam::Brevet_blanc_2"} for tags in _tags(anki).values())
+
+
+@pytest.mark.parametrize("closed", [True, False], ids=["Anki closed", "Paul's profile open"])
+def test_a_change_waits_for_the_profile_that_has_the_notes(anki, client, monkeypatch, closed):
+    """Léa's test made, renamed, then deleted while her profile isn't open; Paul's opened
+    before hers: her notes still follow once hers is."""
+    lesson = _sent(client, extract_lesson(client))
+    opened = ankiconnect._transport
+
+    def away():
+        anki.profile = "Paul"
+        if closed:
+            monkeypatch.setattr(ankiconnect, "_transport", httpx.MockTransport(anki_unreachable))
+
+    def back():
+        """Paul's profile first, then Léa's."""
+        monkeypatch.setattr(ankiconnect, "_transport", opened)
+        client.get("/api/exams")
+        assert exams.pending()  # still to follow, in Léa's
+        anki.profile = "Léa"
+        client.get("/api/exams")
+        assert exams.pending() == {}
+
+    whole = [{"lesson": lesson["id"]}]
+    away()
+    client.put("/api/exams/interro-svt", json={**INTERRO, "lessons": whole})
+    back()
+    assert all(tags == {"Exam::Interro_SVT_de_lundi"} for tags in _tags(anki).values())
+    away()
+    client.put("/api/exams/interro-svt", json={**INTERRO, "name": "Brevet blanc", "lessons": whole})
+    back()
+    assert all(tags == {"Exam::Brevet_blanc"} for tags in _tags(anki).values())
+    away()
+    client.delete("/api/exams/interro-svt")
+    back()
+    assert not any(_tags(anki).values())
+
+
+def test_changes_waiting_from_an_older_version_followed(anki, client):
+    """exams.json as 1.2.1 wrote it: one state a test, whichever the profile."""
+    lesson = _sent(client, extract_lesson(client))
+    client.put("/api/exams/interro-svt", json={**INTERRO, "lessons": [{"lesson": lesson["id"]}]})
+    data = storage.read_json(exams._path())
+    (was,) = data["exams"]
+    now = {**was, "name": "Brevet blanc"}
+    storage.write_json(exams._path(), {"format": 1, "exams": [now], "pending": {"interro-svt": was, "gone": None}})
+    client.get("/api/exams")
+    assert all(tags == {"Exam::Brevet_blanc"} for tags in _tags(anki).values())
+    assert exams.pending() == {}
+
+
+def test_a_lesson_imported_then_sent_again_gets_its_tests_tag(anki, client):
+    """Its notes in Anki aren't known (imported from another installation): a test made then
+    tags nothing; sending the lesson finds them, and tags them."""
+    lesson = _sent(client, extract_lesson(client))
+    lessons.set_anki_notes(lesson["id"], "Léa", {})
+    client.put("/api/exams/interro-svt", json={**INTERRO, "lessons": [{"lesson": lesson["id"]}]})
+    assert not any(_tags(anki).values())
+    count = len(anki.notes)
+    _sent(client, lesson)
+    assert len(anki.notes) == count  # its notes, not others
+    assert all(tags == {"Exam::Interro_SVT_de_lundi"} for tags in _tags(anki).values())
+
+
+@pytest.mark.parametrize("known", [True, False], ids=["sent from here", "imported"])
+def test_sent_again_while_its_test_is_revised(anki, client, known):
+    """Its cards stay in the test's filtered deck; the lesson's deck changed: they go to it."""
+    lesson = _sent(client, extract_lesson(client))
+    client.put("/api/exams/interro-svt", json={**INTERRO, "lessons": [{"lesson": lesson["id"]}]})
+    client.post("/api/exams/interro-svt/review", json={"deck": "Contrôle"})
+    if not known:
+        lessons.set_anki_notes(lesson["id"], "Léa", {})
+    count = len(anki.notes)
+    _sent(client, lesson)
+    assert len(anki.notes) == count and "Contrôle" in anki.decks
+    assert {n["deckName"] for n in anki.notes.values()} == {"Contrôle"}
+
+    if not known:
+        lessons.set_anki_notes(lesson["id"], "Léa", {})
+    _sent(client, {**lesson, "deck": "Ailleurs"})
+    assert len(anki.notes) == count and "Contrôle" in anki.decks  # the test's, made by the review: not ours to drop
+    assert all(n["deckName"].startswith("Ailleurs") for n in anki.notes.values())
 
 
 def test_two_tests_one_tag_refused(client):

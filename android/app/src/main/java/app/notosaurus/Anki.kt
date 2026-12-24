@@ -429,18 +429,29 @@ class Anki(private val context: Context) : AnkiTarget {
     )?.use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else null }
 
     /** The note's cards moved into the deck `did` (AnkiDroid lets a card's deck be changed,
-     * nothing else: its review history stays); whether any was elsewhere. */
+     * nothing else: its review history stays); whether any was moved. A card out in a filtered
+     * deck (a test being revised, a custom study) stays: AnkiDroid would write the deck over the
+     * filtered one, the card's own deck and due date left as in the session, its schedule broken.
+     * Back in its deck, the next send moves it. */
     private fun moveCards(note: Long, did: Long): Boolean {
         val cards = Uri.withAppendedPath(Uri.withAppendedPath(FlashCardsContract.Note.CONTENT_URI, note.toString()), "cards")
         val elsewhere = context.contentResolver.query(
             cards, arrayOf(FlashCardsContract.Card.CARD_ORD, FlashCardsContract.Card.DECK_ID), null, null, null,
         )?.use { cursor ->
-            buildList { while (cursor.moveToNext()) if (cursor.getLong(1) != did) add(cursor.getInt(0)) }
-        }.orEmpty()
+            buildList { while (cursor.moveToNext()) add(cursor.getInt(0) to cursor.getLong(1)) }
+        }.orEmpty().let { there -> if (there.all { it.second == did }) emptyList() else toMove(there, did, filteredDecks()) }
         val values = ContentValues().apply { put(FlashCardsContract.Card.DECK_ID, did) }
         elsewhere.forEach { ord -> context.contentResolver.update(Uri.withAppendedPath(cards, ord.toString()), values, null, null) }
         return elsewhere.isNotEmpty()
     }
+
+    /** The filtered decks, by their ids. */
+    private fun filteredDecks(): Set<Long> = context.contentResolver.query(
+        FlashCardsContract.Deck.CONTENT_ALL_URI, arrayOf(FlashCardsContract.Deck.DECK_ID, FlashCardsContract.Deck.DECK_DYN), null, null, null,
+    )?.use { cursor ->
+        // "1" or "true": AnkiDroid's versions don't write it alike
+        buildSet { while (cursor.moveToNext()) if (cursor.getString(1) in setOf("1", "true")) add(cursor.getLong(0)) }
+    }.orEmpty()
 
     /** How a note's fields show `file` already ("[sound:…]", "<img src=…>"): AnkiDroid names its
      * copy after ours, a number added ("ab12_8455….mp3"), and ours are named after their
@@ -568,6 +579,12 @@ class Anki(private val context: Context) : AnkiTarget {
         const val TAG_PREFIX = "notosaurus::"
         private const val FILE_MARK = '\uE000' // a file in a note's fields, until it is in AnkiDroid
         private val FILE_REF = Regex("$FILE_MARK(\\d+)$FILE_MARK")
+
+        /** Of a note's cards (their number, their deck), those to move to the deck `did`: elsewhere,
+         * and not out in a filtered deck. */
+        internal fun toMove(cards: List<Pair<Int, Long>>, did: Long, filtered: Set<Long>): List<Int> =
+            cards.filter { (_, deck) -> deck != did && deck !in filtered }.map { it.first }
+
         fun lessonTag(lesson: String) = "$TAG_PREFIX$lesson"
 
         /** AnkiDroid's link to its card browser on a search. "deck:" in the search: AnkiDroid

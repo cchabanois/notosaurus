@@ -222,9 +222,10 @@ const cardsPart = {
   },
 
   // Another lesson shown (or a new one): nothing of the one before left full screen (a card
-  // edited, its diagram or picture, the lesson's end), nor half dragged
+  // edited, its diagram or picture, the lesson's end), nor half dragged, nor its cards being
+  // chosen for a test
   leaveCards() {
-    Object.assign(this, { editing: "", diagramOpen: "", pictureOpen: "", peek: "", slide: 0, cardTouch: null });
+    Object.assign(this, { editing: "", diagramOpen: "", pictureOpen: "", peek: "", slide: 0, cardTouch: null, examPick: null });
   },
 
   // The edited card left: its correction (and the lesson's) no longer undoable, so the

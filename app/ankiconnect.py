@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 
 import httpx
 
-from . import settings
+from . import exams, settings
 from .anki import TAG_PREFIX, Note, family, guids, key_of, model_id
 from .errors import AppError
 from .note_types.common import FORMER_TEMPLATES
@@ -219,23 +219,42 @@ async def _move_to_their_decks(client: httpx.AsyncClient, notes: list[Note]) -> 
         kind = family(info["modelName"])
         deck = target.get((kind, key_of(note_types[kind], _values(info)))) if kind in note_types else None
         going.update(dict.fromkeys(info.get("cards", []), deck) if deck else {})
-    cards = await _invoke(client, "cardsInfo", cards=list(going)) if going else []
+    cards = await _cards_in(client, going)
     moving = [c for c in cards if c["deckName"] != going[c["cardId"]]]
     for deck in dict.fromkeys(going[c["cardId"]] for c in moving):
         await _invoke(
             client, "changeDeck", cards=[c["cardId"] for c in moving if going[c["cardId"]] == deck], deck=deck
         )
-    return len({c["note"] for c in moving}), {c["deckName"] for c in moving}
+    return len({c["note"] for c in moving}), {c["deckName"] for c in moving if not c.get("filtered")}
+
+
+async def _cards_in(client: httpx.AsyncClient, going: dict[int, str]) -> list[dict]:
+    """The cards' note and deck (cardsInfo), given the deck each goes to (`going`). A card out
+    in a filtered deck (a test being revised, Anki's custom study) is told in the deck it goes
+    back to when that's where it goes: moved there, it would leave the session, which would
+    go once emptied. One that goes elsewhere is told in the filtered deck ("filtered")."""
+    cards = await _invoke(client, "cardsInfo", cards=list(going)) if going else []
+    if all(c["deckName"] == going[c["cardId"]] for c in cards):
+        return cards
+    out = set(await _invoke(client, "findCards", query="deck:filtered"))
+    away = [c for c in cards if c["cardId"] in out]
+    for deck in dict.fromkeys(going[c["cardId"]] for c in away):
+        name = _search(deck)  # Anki finds a card out in a filtered deck by its own deck too
+        home = set(await _invoke(client, "findCards", query=f'"deck:{name}" -"deck:{name}::*" deck:filtered'))
+        for card in away:
+            if going[card["cardId"]] == deck:
+                card.update({"deckName": deck} if card["cardId"] in home else {"filtered": True})
+    return cards
 
 
 async def _known_notes(client: httpx.AsyncClient, notes: list[Note], known: dict[str, int]) -> dict[str, dict]:
     """The notes the cards had at their last send, still in Anki, by card id; with the
-    decks their cards are in ("decks")."""
+    decks their cards are in ("decks", _cards_in)."""
     ids = {n.card_id: known[n.card_id] for n in notes if n.card_id in known}
     infos = await _invoke(client, "notesInfo", notes=list(ids.values())) if ids else []
     found = {i["noteId"]: i for i in infos if i and i.get("noteId")}  # {} for a note deleted in Anki
-    cards = [c for i in found.values() for c in i.get("cards", [])]
-    for card in await _invoke(client, "cardsInfo", cards=cards) if cards else []:
+    deck_of = {ids[n.card_id]: n.deck for n in notes if n.card_id in ids}
+    for card in await _cards_in(client, {c: deck_of[note] for note, i in found.items() for c in i.get("cards", [])}):
         found[card["note"]].setdefault("decks", set()).add(card["deckName"])
     return {card: found[note] for card, note in ids.items() if note in found}
 
@@ -270,7 +289,7 @@ class _Sending:
     updated: int = 0
     converted: int = 0
     unsupported: bool = False
-    retag: dict[str, list[int]] = field(default_factory=dict)  # notes sent before they had the lesson's tag
+    retag: dict[str, list[int]] = field(default_factory=dict)  # notes sent before: the tags they should have
     others: dict[str, dict] = field(default_factory=dict)  # per deck: its notes of the other Notosaurus note types
     known: dict[str, dict] = field(default_factory=dict)  # card id → its note at the last send (_known_notes)
     sent: dict[str, int] = field(default_factory=dict)  # card id → its note now
@@ -356,7 +375,8 @@ class _Sending:
 
     async def _update(self, note_id: int, note: Note) -> None:
         await _invoke(self.client, "updateNoteFields", note={"id": note_id, "fields": note.fields})
-        for tag in (t for t in note.tags if t.startswith(TAG_PREFIX)):
+        # The lesson's, and its tests' (a lesson imported: its notes there weren't known when tagged)
+        for tag in (t for t in note.tags if t.startswith((TAG_PREFIX, exams.TAG_PREFIX))):
             self.retag.setdefault(tag, []).append(note_id)
         self.sent[note.card_id] = note_id
         self.updated += 1
