@@ -84,8 +84,8 @@ def draw(url: str, key: str, description: str) -> dict:
     return {"svg": answer["svg"], "seconds": seconds, "credits": answer["usage"]["credits"]}
 
 
-def draw_local(case: dict) -> dict:
-    """This checkout's figure, drawn by the AI of the app's settings: its SVG, seconds, how it
+def draw_local(case: dict, s: AIConfig | None = None) -> dict:
+    """This checkout's figure, drawn by the AI of the app's settings (or `s`): its SVG, seconds, how it
     was drawn (its family, its Typst); or its error. The case's "kind" (its family, as the
     cards' AI says it: not asked) and "front" (the card it goes on the front of, "question →
     answer": nothing on it may give the answer away), when it has them."""
@@ -105,7 +105,7 @@ def draw_local(case: dict) -> dict:
         previous = case.get("previous", "")
         made = asyncio.run(
             figure_making.made_figure(
-                settings.current(), description, kind=kind, front=front, previous=previous, previous_kind=kind
+                s or settings.current(), description, kind=kind, front=front, previous=previous, previous_kind=kind
             )
         )
     except Exception as e:

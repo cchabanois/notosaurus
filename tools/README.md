@@ -33,12 +33,13 @@ Run them after changing what they read; a test checks each output is up to date.
 
 ## Benches
 
-They call the AI for real, through the test relay (a licence: `RELAY_KEY`), and cost a little.
+They call the AI for real, through the test relay (a licence: `RELAY_KEY`) or, with `--local`, with
+this checkout's rules and the AI of the app's settings, and cost a little.
 Run them before changing a prompt, a rule or a model.
 
 | Script | |
 |---|---|
-| `bench.py` | real lessons made again and checked: each card's note type, the voice and its side, the diagrams' masks, the lesson's `expect.json`; the lessons are private (`notes/bench/lessons`, never committed); `--reuse <run>` checks again for free |
+| `bench.py` | real lessons made again and checked: each card's note type, the voice and its side, the diagrams' masks, the lesson's `expect.json`; the lessons are private (`notes/bench/lessons`, never committed); `--reuse <run>` checks again for free; `--local` judges a rule before it is deployed, stopping past `--budget` dollars |
 | `bench_figures.py` | figures drawn a few times from their descriptions (by the test relay, or `--local` with this checkout's rules), then judged by code and by the AI looking at them; `--recompile <run>` compiles a run's Typst again with today's preambles (`.claude/skills/figure-bench`) |
 
 See also [CONTRIBUTING.md](../CONTRIBUTING.md).
