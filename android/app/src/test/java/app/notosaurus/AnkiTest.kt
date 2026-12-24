@@ -17,16 +17,6 @@ class AnkiTest {
         assertEquals("Notosaurus::Phrases", Anki.deckName("", "Phrases"))
     }
 
-    @Test
-    fun aDeckFoundAsAnkiTellsThemApart() {
-        assertTrue(Anki.sameDeck("Espagnol::Leçon 5", " Espagnol :: Leçon 5"))
-        assertTrue(Anki.sameDeck("Anglais", "anglais"))
-        assertTrue(Anki.sameDeck("Le\u00e7on", "Lec\u0327on")) // its ç written as one letter or two
-        assertTrue(Anki.sameDeck("A::blank::B", "A::::B")) // what Anki names a level left empty
-        assertFalse(Anki.sameDeck("Espagnol::Leçon 5", "Espagnol::Leçon 50"))
-        assertFalse(Anki.sameDeck("Espagnol::Leçon 5", "Espagnol"))
-    }
-
     private val types by lazy {
         // static/note-types.json, as the app's assets have it
         val web = File(System.getProperty("notosaurus.web") ?: "../../static")
@@ -55,6 +45,16 @@ class AnkiTest {
             listOf("le chat", "el gato", "", "", "", "", "", "", "", "k", "Wikimedia Commons"),
             text.values(fields, mapOf("Front" to "le chat", "Back" to "el gato", "Id" to "k"), there).toList(),
         )
+    }
+
+    @Test
+    fun aDeckFoundAsAnkiTellsThemApart() {
+        assertTrue(Anki.sameDeck("Espagnol::Leçon 5", " Espagnol :: Leçon 5"))
+        assertTrue(Anki.sameDeck("Anglais", "anglais"))
+        assertTrue(Anki.sameDeck("Le\u00e7on", "Lec\u0327on")) // its ç written as one letter or two
+        assertTrue(Anki.sameDeck("A::blank::B", "A::::B")) // what Anki names a level left empty
+        assertFalse(Anki.sameDeck("Espagnol::Leçon 5", "Espagnol::Leçon 50"))
+        assertFalse(Anki.sameDeck("Espagnol::Leçon 5", "Espagnol"))
     }
 
     @Test
