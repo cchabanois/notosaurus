@@ -42,6 +42,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Fixed
 
+- A map is credited with the atlas it is drawn with, not with Typst alone.
 - A lesson that came out with only one or two cards, the AI having stopped too early, is made once more and the fuller result kept (Gemini).
 - The AI's notes no longer end up as the name of a sub-deck.
 - With a Claude key: an answer cut short, refused or incomplete is told as such instead of an internal error, its cost is counted, and a lesson already made is no longer lost when only its figures' descriptions fail.
