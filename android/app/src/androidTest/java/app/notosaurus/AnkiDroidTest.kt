@@ -384,6 +384,39 @@ class AnkiDroidTest {
         assertEquals(1, media().count { it.startsWith("picture-p-$run") })
     }
 
+    /** Cards with only a picture on their question were left out: AnkiDroid takes them, each its own
+     * note with a card to review, found again when the lesson is sent again. */
+    @Test
+    fun aPictureAloneOnTheQuestionIsSent() {
+        val anki = Anki(Device.context)
+        val lesson = "pic-only-$run"
+        val pictures = listOf("x", "y").associate { n ->
+            val file = File(Device.context.filesDir, "lessons/$lesson/images/picture-$n-$run.jpg").apply {
+                parentFile!!.mkdirs()
+                outputStream().use { Bitmap.createBitmap(20, 20, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 80, it) }
+            }
+            file.name to file
+        }
+        val (x, y) = pictures.keys.toList()
+        val cards = listOf(Card("", "el zorro", id = "x-$run", picture = x), Card("", "el perro", id = "y-$run", picture = y), Card("", "el sol", id = "z-$run"))
+        val first = anki.send(Deck("Notosaurus test $run", cards), Media(pictures = pictures, lesson = lesson))
+        assertEquals(listOf(2, 1), listOf(first.added, first.skipped))
+        assertEquals(setOf("x-$run", "y-$run"), first.notes.keys)
+        val note = AddContentApi(Device.context).getNote(first.notes.getValue("x-$run"))!!
+        val model = noteModel(note.id)
+        assertEquals(listOf("", "el zorro"), listOf(field(model, note.fields, "Front"), field(model, note.fields, "Back")))
+        assertTrue(field(model, note.fields, "Picture").startsWith("<img"))
+        val toReview = Uri.withAppendedPath(Uri.withAppendedPath(FlashCardsContract.Note.CONTENT_URI, note.id.toString()), "cards")
+        assertEquals(1, Device.context.contentResolver.query(toReview, null, null, null, null)!!.use { it.count })
+
+        // Sent again, even without the last send's notes: found by their keys, none added
+        for (before in listOf(first.notes, emptyMap())) {
+            val again = anki.send(Deck("Notosaurus test $run", cards), Media(pictures = pictures, lesson = lesson, sentBefore = before))
+            assertEquals(listOf(0, 0), listOf(again.added, again.updated))
+            assertEquals(first.notes, again.notes)
+        }
+    }
+
     /** TYP-07: a dictation's card with its picture was sent as a picture card (the sound with the
      * answer, no dictation). Still the dictation now: heard then typed, its picture on the question. */
     @Test

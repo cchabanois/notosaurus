@@ -56,6 +56,33 @@ class ApkgTest {
         assertEquals(setOf("Default", "Espagnol::Leçon 5"), apkg.deckNames)
     }
 
+    /** A picture alone on the question is a card, as on the computer (app/anki.py's
+     * _two_sided_note); not one with the picture on its answer, missing, or refused by AnkiDroid. */
+    @Test
+    fun aPictureAloneOnTheQuestionIsACard() {
+        val dog = folder.newFile("picture-c1-ab12cd34.jpg").apply { writeText("jpg") }
+        val deck = Deck(
+            "Espagnol",
+            listOf(
+                Card(id = "c1", front = "", back = "el perro", picture = dog.name),
+                Card(id = "c2", front = " ", back = "el gato", picture = dog.name, pictureOnBack = true),
+                Card(id = "c3", front = "", back = "la casa", picture = "picture-c3-gone.jpg"),
+                Card(id = "c4", front = "", back = "", picture = dog.name),
+                Card(id = "c5", front = "", back = "el sol"),
+            ),
+        )
+        fun built(options: Options, refused: Boolean = false) = Anki.buildNotes(
+            noteTypes, deck, Media(pictures = mapOf(dog.name to dog)), options, Apkg::shown,
+            { f, kind, _ -> if (refused) "" else Apkg.shown(f, kind) },
+        ) { _, f, _ -> f }
+        for (options in listOf(Options(), Options(reverse = true), Options(typing = true))) {
+            val note = built(options).single()
+            assertEquals(listOf("c1", "", "el perro"), listOf(note.card, note.values["Front"], note.values["Back"]))
+            assertTrue(dog.name in note.values.getValue("Picture"))
+        }
+        assertEquals(emptyList<String>(), built(Options(), refused = true).map { it.card })
+    }
+
     @Test
     fun formulasRunNothingInAnkiDroidNorInAPackage() {
         // MathJax's html commands, which AnkiDroid's MathJax runs at review, in every text field
