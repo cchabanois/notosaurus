@@ -6,19 +6,28 @@ on), the diagrams' masks, and the cards against the lesson's own.
 The lessons are private (children's notebooks): a folder of lesson folders, each its
 lesson.json and its page-N.jpg, never committed (notes/bench/lessons by default). A
 lesson's expect.json, if any, says what the general rules can't:
-  {"voice": "any" | "none" | "en", "cards": [3, 8], "contains": ["vendredi"], "dictation": true, "why": "…"}
+  {"voice": "any" | "none" | "en", "cards": [3, 8], "contains": ["vendredi"], "excludes": ["witch"],
+   "dictation": true, "why": "…"}
+("excludes": what no card may say, a mistake corrected on the page say)
 ("dictation": the page is one to prepare, which Automatic must see: --prompt auto)
 
   .venv/bin/python tools/bench.py [--only espagnol] [--jobs 6] [--bench notes/bench] [--figures]
-      [--local [--app ~/git/notosaurus] [--budget 2]]
+      [--local [--app ~/git/notosaurus] [--budget 2]] [--judge [--against <run>]]
 
 --figures: the cards' figures drawn too (/v1/figure, as the app) and judged as
 tools/bench_figures.py does, their sheet in the run's figures/ folder.
 
 --local: made here, with this checkout's rules, by the AI of the app's settings (<app>/data,
 its keys in <app>/.env; the checkout by default): a rule judged before it is deployed. What it
-cost is said; past --budget (US dollars), the lessons not started yet aren't made (their
+cost is said; past --budget (US dollars), the lessons not started yet aren't made, nor judged (their
 figures aren't counted).
+
+--judge: the AI looks at the pages and the cards (tools/bench_judge.py): what is wrong in them,
+and whether they are better or worse than those of an earlier run (the latest with that lesson
+made with the same --prompt, or --against). The AI: Gemini on Vertex AI (BENCH_JUDGE_PROJECT, as
+bench_figures.py), else --local's. A lesson's reference.md, if any, says what its pages say.
+
+Every run writes its report.html: the pages beside their cards, the checks, the judge, the cards before.
 
 The test relay's licence: RELAY_KEY, else ~/git/notosaurus-cloud/licences/test-licence-bench
 (its own: 5,000 credits a day), else licences/test-licence-dev (before 2026-11-29: at the
@@ -50,7 +59,9 @@ if TYPE_CHECKING:
     from notosaurus_core.models import AiCall
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT), str(ROOT / "core"), str(ROOT / "tests")]
+sys.path[:0] = [str(ROOT), str(ROOT / "core"), str(ROOT / "tests"), str(ROOT / "tools")]
+
+import bench_report  # noqa: E402
 
 DIRECTORY = "https://cchabanois.github.io/notosaurus/relay.json"
 CLIENT = "9.9.9"  # never refused as outdated
@@ -365,6 +376,8 @@ def check(
         fields = package.fields_by_name(note)
         if "Audio" not in fields:
             continue
+        if voice and family(package.models[note[1]]["name"]) in ("cloze", "choice"):
+            continue  # silent as usual, heard when the AI chose so (Card.sound)
         has = fields["Audio"].startswith("[sound:")
         if bool(voice) != has and not ("\\(" in fields.get("Back", "") or "\\[" in fields.get("Back", "")):
             silent.append(fields.get("Front", "")[:30] or fields.get("Back", "")[:30])
@@ -413,6 +426,8 @@ def check(
     text = plain(" ".join(f"{c.get('front', '')} {c.get('back', '')} {c.get('info', '')}" for c in cards))
     for word in expect.get("contains", []):
         results.append((plain(word) in text, f"contains {word!r}"))
+    for word in expect.get("excludes", []):
+        results.append((plain(word) not in text, f"doesn't contain {word!r}"))
     if before:
         new = [set(plain(c.get("back") or c.get("front", "")).split()) for c in cards]
         alike = sum(
@@ -423,6 +438,81 @@ def check(
         )
         results.append((None, f"{alike}/{len(before)} answers of before alike"))
     return results
+
+
+# --- The judge ---------------------------------------------------------------------------
+
+
+def earlier(runs: Path, name: str, at: str, prompt: str, against: str = "") -> tuple[str, list[dict]] | None:
+    """The cards of the lesson in an earlier run: `against`, else the latest that has them,
+    its lessons made with the same --prompt (not said by the runs before 2026-12-24)."""
+    tried = (
+        [runs / Path(against).name] if against else sorted((r for r in runs.glob("*") if r.name != at), reverse=True)
+    )
+    for run in tried:
+        kept, answer = run / "run.json", run / "answers" / f"{name}.json"
+        if not (kept.is_file() and answer.is_file()):
+            continue
+        if not against and json.loads(kept.read_text()).get("prompt", prompt) != prompt:
+            continue
+        return run.name, json.loads(answer.read_text())["deck"]["cards"]
+    return None
+
+
+def problems_before(runs: Path, name: str, at: str, last: int = 5) -> list[int]:
+    """How many problems the judge found in the lesson in the last runs judged, oldest first."""
+    counts = []
+    for path in sorted(runs.glob("*/run.json")):
+        if path.parent.name != at and not path.parent.name.endswith("-figures"):
+            judged = json.loads(path.read_text())["lessons"].get(name, {}).get("judged", {})
+            counts += [len(judged["problems"])] if "problems" in judged else []
+    return counts[-last:]
+
+
+def judged_lesson(
+    s: "AIConfig", folder: Path, prompt: str, cards: list[dict], before: tuple[str, list[dict]] | None, calls: list
+) -> dict:
+    """What the judge says of a lesson's cards, as run.json keeps it; its calls added to `calls`."""
+    from bench_judge import compare, judge, photos_of
+
+    from notosaurus_core.llm import recording
+
+    reference = folder / "reference.md"
+    text = reference.read_text() if reference.is_file() else ""
+    photos = photos_of(pages(folder))
+
+    async def both():
+        asked = [judge(s, photos, prompt, text, cards)]
+        return await asyncio.gather(*asked, *([compare(s, photos, prompt, text, cards, before[1])] if before else []))
+
+    with recording("extract") as made:
+        try:
+            found, *compared = asyncio.run(both())
+        except Exception as e:  # the judge failing: said, the cards not counted wrong
+            return {"error": f"{type(e).__name__}: {str(e)[:200]}"}
+        finally:
+            calls.extend(made)
+    said = {"problems": [p.model_dump() for p in found.problems], "reading": found.reading, "reference": bool(text)}
+    if before and compared:
+        said |= {"against": before[0], **compared[0].model_dump()}
+    return said
+
+
+def judge_checks(judged: dict) -> list[tuple[bool | None, str]]:
+    """The judge's word among the checks: a false card fails the lesson, the rest is told."""
+    from bench_judge import SERIOUS
+
+    if "error" in judged:
+        return [(None, f"not judged: {judged['error']}")]
+    said: list[tuple[bool | None, str]] = [
+        (False if p["kind"] in SERIOUS else None, f"judge: {p['kind']}: {p['said']}") for p in judged["problems"]
+    ]
+    if not said:
+        said.append((True, "judge: no problem found"))
+    if "verdict" in judged:
+        word = {"same": "same as", "undecided": "undecided against"}.get(judged["verdict"], f"{judged['verdict']} than")
+        said.append((None, f"judge: {word} {judged['against']}"))
+    return said
 
 
 # --- Running it ------------------------------------------------------------------------
@@ -458,7 +548,7 @@ def figures_judged(
 def main() -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("--bench", default=str(ROOT / "notes/bench"))
-    parser.add_argument("--only", default="", help="lessons whose folder name holds this")
+    parser.add_argument("--only", default="", help="lessons whose folder name holds this (or one of these: a,b)")
     parser.add_argument("--jobs", type=int, default=3)
     parser.add_argument("--reuse", default="", help="a run's folder (runs/<at>): its AI answers, not asked again")
     parser.add_argument("--prompt", default="", help='a built-in prompt for every lesson ("auto": its choices checked)')
@@ -466,9 +556,14 @@ def main() -> int:
     parser.add_argument("--local", action="store_true", help="made here, by the app's AI, not by the relay")
     parser.add_argument("--app", default=str(ROOT), help="--local: the checkout whose data/ and .env give the AI")
     parser.add_argument("--budget", type=float, default=2.0, help="--local: US dollars, no lesson started past it")
+    parser.add_argument("--judge", action="store_true", help="the cards judged by the AI, against an earlier run's")
+    parser.add_argument("--against", default="", help="--judge: the run to compare with (the latest by default)")
     args = parser.parse_args()
     bench = Path(args.bench)
-    folders = [f for f in sorted((bench / "lessons").iterdir()) if f.is_dir() and args.only.lower() in f.name.lower()]
+    only = args.only.lower().split(",")
+    folders = [
+        f for f in sorted((bench / "lessons").iterdir()) if f.is_dir() and any(part in f.name.lower() for part in only)
+    ]
 
     local = app_config(Path(args.app).expanduser()) if args.local else None
     if local is not None:
@@ -476,6 +571,13 @@ def main() -> int:
 
         if not config.configured(local) and not args.reuse:
             parser.error(f"--local: no AI set in {args.app} (its data/ and .env): see --app")
+    judge = None
+    if args.judge:
+        from bench_figures import judge_config
+
+        judge = judge_config() or local
+        if judge is None:
+            parser.error("--judge: needs --local's AI, or BENCH_JUDGE_PROJECT")
     data = Path(tempfile.mkdtemp(prefix="notosaurus-bench-"))
     os.environ["NOTOSAURUS_DATA"] = str(data / "data")
     os.environ["NOTOSAURUS_LLM"] = "fake"  # the app's own AI never called: the cards are made by `make`, below
@@ -494,7 +596,8 @@ def main() -> int:
     builtins = list_all(PAGE)
     url, key = ("", "") if local else relay()
     where = f"{local.llm} {local.model_for_provider()}, this checkout's rules" if local else url
-    calls: list[AiCall] = []  # --local: every AI call, for what the run cost
+    calls: list[AiCall] = []  # every AI call made here (--local's, the judge's), for what the run cost
+    costs: dict[str, float] = {}  # each lesson's cards, --local
 
     at = datetime.now().isoformat(timespec="seconds").replace(":", "-")
     answers = bench / "runs" / at / "answers"
@@ -515,7 +618,12 @@ def main() -> int:
         else:
             try:
                 if local:
-                    made = extract_local(local, folder, asked, lesson, calls)
+                    own: list[AiCall] = []
+                    try:
+                        made = extract_local(local, folder, asked, lesson, own)
+                    finally:
+                        calls.extend(own)
+                        costs[folder.name] = cost(own)
                 else:
                     made = extract(url, key, folder, asked, lesson)
             except Limit as e:
@@ -530,6 +638,20 @@ def main() -> int:
     with ThreadPoolExecutor(args.jobs) as pool:
         made = list(pool.map(make, folders))
 
+    before_cards = {f.name: earlier(bench / "runs", f.name, at, args.prompt, args.against) for f in folders}
+
+    def look(one) -> dict | None:
+        folder, _, asked, result = one
+        if judge is None or isinstance(result, Exception):
+            return None
+        if cost(calls) >= args.budget:
+            return {"error": f"the budget ({args.budget:.2f} $) is reached"}
+        cards = result["deck"]["cards"]
+        return judged_lesson(judge, folder, asked["prompt"], cards, before_cards[folder.name], calls)
+
+    with ThreadPoolExecutor(args.jobs) as pool:
+        verdicts = dict(zip((f.name for f in folders), pool.map(look, made), strict=True))
+
     from app.routes.generation import _learned
 
     def voice_of(language: str) -> str:
@@ -542,7 +664,7 @@ def main() -> int:
             return draw_local({"description": card["figure"], "kind": card.get("figure_kind", "")}, local)
         return draw(url, key, card["figure"])
 
-    run = {"at": at, "ai": where, "lessons": {}}
+    run = {"at": at, "ai": where, "prompt": args.prompt, "lessons": {}}
     runs_dir, sheets = bench / "runs", []
     failed = 0
     for folder, lesson, asked, result in made:
@@ -564,6 +686,8 @@ def main() -> int:
             results = check(lesson, asked, result, voice, body, pack, expect)
             if args.figures:
                 results.append(figures_judged(drawn, name, result, runs_dir / at / "figures", sheets))
+            if verdict := verdicts[name]:
+                results += judge_checks(verdict)
         except Exception as e:  # the bench's own fault: the others still checked
             print(f"\n✗ {name}: not checked: {type(e).__name__}: {e}")
             run["lessons"][name] = {"error": f"{type(e).__name__}: {e}"}
@@ -579,6 +703,11 @@ def main() -> int:
             "cards": len(body["cards"]),
             "voice": voice,
         }
+        if name in costs:
+            run["lessons"][name]["cost"] = round(costs[name], 4)
+        if verdict:
+            history = problems_before(bench / "runs", name, at)
+            run["lessons"][name]["judged"] = {**verdict, "history": history}
 
     if sheets:
         from bench_figures import sheet
@@ -589,14 +718,14 @@ def main() -> int:
     previous = sorted(  # the lessons' runs, not the figures' (tools/bench_figures.py)
         p for p in runs.glob("*/run.json") if p.parent.name != at and not p.parent.name.endswith("-figures")
     )
-    if local:
+    if calls:
         run["cost"] = round(cost(calls), 4)
     (runs / at / "run.json").write_text(json.dumps(run, ensure_ascii=False, indent=1))
     print(f"\n{len(folders) - failed}/{len(folders)} lessons pass all their checks.")
-    if local:
+    if calls:
         unknown = sum(c.cost is None for c in calls)
         said = f" (and {unknown} calls of unknown cost)" if unknown else ""
-        print(f"{len(calls)} AI calls for the cards, about {cost(calls):.3f} ${said}.")
+        print(f"{len(calls)} AI calls, about {cost(calls):.3f} ${said}.")
     if previous:
         was_run = json.loads(previous[-1].read_text())
         before = was_run["lessons"]
@@ -607,6 +736,27 @@ def main() -> int:
             ok_was = "checks" in was and all(ok is not False for ok, _ in was["checks"])
             if name in before and ok_now != ok_was:
                 print(f"  {'now passes' if ok_now else 'NOW FAILS'}: {name}")
+    facts = [where, f"{len(folders) - failed}/{len(folders)} lessons pass all their checks"]
+    facts += [f"about {cost(calls):.3f} $ (the figures not counted)"] if calls else []
+    if args.judge:
+        said = [v.get("verdict", "") for v in verdicts.values() if v]
+        facts.append(
+            "the judge, against the runs before: "
+            + ", ".join(f"{said.count(w)} {w}" for w in ("better", "worse", "same", "undecided"))
+        )
+        print(facts[-1][0].upper() + facts[-1][1:])
+    sections = [
+        bench_report.lesson(
+            folder.name,
+            pages(folder),
+            run["lessons"][folder.name],
+            [] if isinstance(result, Exception) else result["deck"]["cards"],
+            before_cards[folder.name],
+        )
+        for folder, _, _, result in made
+    ]
+    bench_report.write(runs / at / "report.html", f"Lessons bench, {at}", facts, sections)
+    print(f"The report: {runs / at / 'report.html'}")
     return 1 if failed else 0
 
 
