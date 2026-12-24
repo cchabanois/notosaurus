@@ -322,6 +322,10 @@ def test_credited_with_what_its_typst_uses():
     assert "notosaurus-icons 0.3.1" in typst_credits.made_with("diagram", '#scheme(boxes: (a: [#icon("farm") Ferme]))')
     assert typst_credits.made_with("clock", "#clock(10, 25)")[1:] == ["cetz 0.5.3"]
     assert typst_credits.made_with("solid", "#cuboid(3, 3, 3)")[1:] == ["cetz 0.5.3"]
+    # a function of a package given arguments ahead by the preamble ("atlas-map.with(…)")
+    assert typst_credits.made_with("map", '#map(countries: "France")')[1:] == [
+        f"notosaurus-atlas-history {atlas_lock.locked()['notosaurus-atlas-history'].version}"
+    ]
     assert typst_credits.made_with("other", balls) == []
 
 
