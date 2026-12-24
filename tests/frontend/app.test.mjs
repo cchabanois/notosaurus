@@ -1811,3 +1811,40 @@ for (const [name, leave] of [["another lesson opened", (c) => c.openLesson("B")]
     assert.equal(c.unsaved(), false);
   });
 }
+
+// Choosing lesson A's cards for a test that holds B too
+async function picking(options) {
+  const at = await onLessonA(options);
+  at.c.exams = [{ id: "e", name: "Interro", date: "", lessons: [{ lesson: "A", cards: null }, { lesson: "B", cards: null }] }];
+  const saved = [];
+  at.c.saveExam = async (exam, lessons) => { saved.push(plain(lessons)); return null; };
+  at.c.startPick(at.c.exams[0]);
+  return { ...at, saved };
+}
+
+for (const [name, leave] of [["another lesson opened", (c) => c.openLesson("B")], ["a new lesson", (c) => c.newLesson()]]) {
+  test(`cards being chosen for a test, then ${name}: no longer choosing`, async () => {
+    const { c } = await picking();
+    assert.equal(c.examPick.lesson, "A");
+    await leave(c);
+    assert.notEqual(c.lessonId, "A");
+    assert.equal(c.examPick, null);
+  });
+}
+
+test("a test's cards chosen, another lesson opened as they are saved: the test left as it was", async () => {
+  const { c, saved } = await picking();
+  const save = c.saveUnsaved;
+  c.saveUnsaved = async () => { c.saveUnsaved = save; await c.openLesson("B"); };
+  await c.finishPick();
+  assert.equal(c.lessonId, "B");
+  assert.deepEqual(saved, []);
+});
+
+test("a test's lesson that couldn't be opened: the open one's cards aren't offered in its place", async () => {
+  const { c } = await picking();
+  c.cancelPick();
+  c.openLesson = async () => {};  // refused, or offline
+  await c.pickIn(c.exams[0], { lesson: "B" });
+  assert.equal(c.examPick, null);
+});

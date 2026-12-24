@@ -23,7 +23,7 @@ anki_collection = pytest.importorskip("anki.collection")
 from anki.import_export_pb2 import ImportAnkiPackageUpdateCondition  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app import ankiconnect, settings  # noqa: E402
+from app import ankiconnect, lessons, settings  # noqa: E402
 from app.main import app  # noqa: E402
 from app.routes.devices import DEVICE_COOKIE  # noqa: E402
 from notosaurus_core import tts  # noqa: E402
@@ -674,3 +674,30 @@ def test_a_tests_tag_put_on_then_taken_off_through_the_bridge(bridged, col):
     assert client.put("/api/exams/interro", json={**exam, "lessons": []}).json()["anki"] is True  # removeTags
     assert not any("Exam::Interro_de_lundi" in col.get_note(n).tags for n in notes)
     assert "mine" in col.get_note(notes[0]).tags
+
+
+@pytest.mark.parametrize("known", [True, False], ids=["sent from here", "imported"])
+def test_sent_again_while_its_test_is_revised(bridged, col, known):
+    """The lesson's cards stay in the test's filtered deck, in their session."""
+    client, _ = bridged
+    lesson = extract(client)
+    body = {"deck": lesson["deck"], "cards": lesson["cards"], "voice": VOICE, "lesson_id": lesson["id"]}
+    added = client.post("/api/anki/send", json=body).json()["added"]
+    client.put("/api/exams/e1", json={"name": "Interro", "lessons": [{"lesson": lesson["id"]}]})
+    assert client.post("/api/exams/e1/review", json={"deck": "Revision"}).json()["count"] == added
+
+    def session():
+        return [(c.id, c.odid, c.queue, c.due) for c in map(col.get_card, sorted(col.find_cards("deck:filtered")))]
+
+    if not known:  # its notes found by its tag
+        lessons.set_anki_notes(lesson["id"], "Léa", {})
+    before = session()
+    res = client.post("/api/anki/send", json=body).json()
+    assert (res["added"], res["updated"], res["moved"]) == (0, added, 0)
+    assert len(before) == added and session() == before
+
+    # The lesson's deck changed: its cards go there, not added again, their schedule their own
+    res = client.post("/api/anki/send", json={**body, "deck": "Ailleurs"}).json()
+    assert (res["added"], res["updated"], res["moved"]) == (0, added, added)
+    assert session() == [] and len(col.find_cards('"deck:Ailleurs"')) == added
+    assert all(c.odid == 0 and c.due > 0 for c in map(col.get_card, col.find_cards("")))

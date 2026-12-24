@@ -143,7 +143,7 @@ const examsPart = {
   startPick(exam) {
     const part = this.examPart(exam);
     const selected = new Set(part ? (part.cards ?? this.cards.map((c) => c.id)) : []);
-    this.examPick = { id: exam.id, name: exam.name, selected };
+    this.examPick = { id: exam.id, name: exam.name, lesson: this.lessonId, selected };
     this.examSheet.open = false;
   },
 
@@ -151,7 +151,7 @@ const examsPart = {
   async pickIn(exam, part) {
     this.examSheet.open = false;
     await this.openLesson(part.lesson);
-    this.startPick(exam);
+    if (this.lessonId === part.lesson) this.startPick(exam);  // not opened (its edits kept, offline): said already
   },
 
   togglePick(card) {
@@ -177,12 +177,13 @@ const examsPart = {
       return;
     }
     await this.saveUnsaved(); // every card has its id once saved
+    if (this.lessonId !== pick.lesson) return; // another lesson opened meanwhile: its cards weren't chosen
     const chosen = this.cards.map((c) => c.id).filter((id) => pick.selected.has(id));
     const others = exam.lessons.filter((p) => p.lesson !== this.lessonId);
     const whole = chosen.length === this.cards.length;
     const lessons = chosen.length ? [...others, { lesson: this.lessonId, cards: whole ? null : chosen }] : others;
     const saved = await this.saveExam(exam, lessons);
-    this.examPick = null;
+    if (this.examPick === pick) this.examPick = null;
     // Not in Anki yet: sending it is the next step, offered on the message
     const next = this.anki.available && !this.off("anki.send") && !this.lessonExported ? "send" : false;
     if (saved) this.notify(t("app.exams.picked", { count: chosen.length, name: exam.name }), next);

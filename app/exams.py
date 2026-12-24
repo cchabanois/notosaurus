@@ -6,9 +6,10 @@ Each test is a tag on its cards' notes in Anki, `Exam::<name>`: Anki's custom st
 and gives them back to their decks after. The tag is put on the notes the lessons have
 in Anki already (Lesson.anki_notes) and on those sent later (anki.notes' extra tags).
 
-data/exams.json: {"format": 1, "exams": [...], "pending": {id: the test as Anki's notes
-still have it, or null}}: a change made while Anki was closed (or failing) waits there,
-its tags put on and taken off once Anki can be reached (exams.pending).
+data/exams.json: {"format": 2, "exams": [...], "pending": {id: {Anki profile: the test as
+that profile's notes still have it, or null}}}: a change made while Anki was closed (or
+failing, or open on another child's profile) waits there, its tags put on and taken off
+once that profile is open (exams.pending).
 """
 
 import re
@@ -19,7 +20,8 @@ from . import lessons, storage
 from .errors import AppError
 from .models import Lesson
 
-FORMAT = 1
+FORMAT = 2
+ANY = ""  # exams.pending: whichever profile opens first (none known to have the notes)
 TAG_PREFIX = "Exam::"
 MAX_EXAMS = 50
 ID = r"^[a-z0-9-]{1,40}$"
@@ -59,44 +61,45 @@ def _path():
     return storage.data_dir() / "exams.json"
 
 
+def _format_2(data: dict) -> dict:
+    """Format 1 kept one state a test, whichever profile opened."""
+    return {**data, "pending": {i: {ANY: e} for i, e in data.get("pending", {}).items()}}
+
+
+def _read() -> dict:
+    data = storage.read_json(_path())
+    return storage.migrate(data, "exams", FORMAT, {1: _format_2}) if data else {}
+
+
 def list_all() -> list[Exam]:
     with storage.lock:
-        data = storage.read_json(_path())
-        if data is None:
-            return []
-        data = storage.migrate(data, "exams", FORMAT, {})
-        return [Exam(**e) for e in data.get("exams", [])]
+        return [Exam(**e) for e in _read().get("exams", [])]
 
 
 def _write(exams: list[Exam], pending: dict | None = None) -> None:
     if pending is None:  # kept as it is
-        pending = (storage.read_json(_path()) or {}).get("pending", {})
+        pending = _read().get("pending", {})
     storage.write_json(_path(), {"format": FORMAT, "exams": [e.model_dump() for e in exams], "pending": pending})
 
 
-def pending() -> dict[str, Exam | None]:
-    """The tests changed while Anki couldn't follow: {id: the test as Anki's notes still
-    have it (its tag, its notes); None: made since}."""
+def pending() -> dict[str, dict[str, Exam | None]]:
+    """The tests changed while Anki couldn't follow: {id: {profile: the test as its notes
+    still have it (its tag, its notes); None: made since}}."""
     with storage.lock:
-        data = storage.read_json(_path()) or {}
-        return {i: Exam(**e) if e else None for i, e in data.get("pending", {}).items()}
+        waiting = _read().get("pending", {})
+        return {i: {p: Exam(**e) if e else None for p, e in states.items()} for i, states in waiting.items()}
 
 
-def set_pending(id: str, before: Exam | None, done: bool) -> None:
-    """A change Anki followed (`done`: the test's notes now as it is), or not yet: the
-    first state Anki's notes still have kept until then, whatever changes come after."""
+def set_pending(id: str, states: dict[str, Exam | None]) -> None:
+    """The profiles whose notes haven't followed the test yet, each with the test as they
+    still have it; none: every one has."""
     with storage.lock:
-        waiting = {i: e.model_dump() if e else None for i, e in pending().items()}
-        if done:
-            if id not in waiting:  # nothing to change: no write
-                return
-            waiting.pop(id)
-        else:
-            # The first state kept; "nothing" (made while closed) replaced by one known since
-            if id in waiting and (waiting[id] is not None or before is None):
-                return
-            waiting[id] = before.model_dump() if before else None
-        _write(list_all(), waiting)
+        waiting = pending()
+        if waiting.get(id, {}) == states:  # nothing to change: no write
+            return
+        waiting = {i: s for i, s in {**waiting, id: states}.items() if s}
+        dumped = {i: {p: e.model_dump() if e else None for p, e in s.items()} for i, s in waiting.items()}
+        _write(list_all(), dumped)
 
 
 def same_tag(id: str, name: str) -> bool:

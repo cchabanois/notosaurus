@@ -185,6 +185,11 @@ MODEL_ACTIONS = {"modelStyling", "modelFieldNames", "modelTemplates", "modelFiel
                  "modelTemplateRename", "updateModelTemplates", "updateModelStyling"}  # fmt: skip
 
 
+def own_deck(note: dict) -> str:
+    """A note's deck, its own when it's out in a filtered one: Anki's searches find it by both."""
+    return note.get("home", note["deckName"])
+
+
 class FakeAnki:
     """In-memory AnkiConnect, enough for Notosaurus's calls."""
 
@@ -249,7 +254,7 @@ class FakeAnki:
                 result = [
                     i
                     for i, n in self.notes.items()
-                    if n["deckName"] == notosaurus[1] and n["modelName"].startswith("Notosaurus")
+                    if own_deck(n) == notosaurus[1] and n["modelName"].startswith("Notosaurus")
                 ]
             elif deck := re.fullmatch(r'"note:([^"]+)" "deck:([^"]+)" -"deck:[^"]+::\*" -"tag:notosaurus::\*"', q):
                 result = [
@@ -260,15 +265,24 @@ class FakeAnki:
                 ]
             elif re.fullmatch(r'"note:[^"]+" did:\d+', q):
                 result = [
-                    i for i, n in self.notes.items() if q == f'"note:{n["modelName"]}" did:{self.decks[n["deckName"]]}'
+                    i for i, n in self.notes.items() if q == f'"note:{n["modelName"]}" did:{self.decks[own_deck(n)]}'
                 ]
             else:
                 raise AssertionError(f"query not understood by the fake: {q}")
         elif action == "findCards":
-            name = re.fullmatch(r'"deck:(.+)"', p["query"])[1]
-            result = [
-                i for i, n in self.notes.items() if n["deckName"] == name or n["deckName"].startswith(name + "::")
-            ]
+            q = p["query"]
+            if q == "deck:filtered":
+                result = [i for i, n in self.notes.items() if n["deckName"] in self.filtered]
+            elif home := re.fullmatch(r'"deck:([^"]+)" -"deck:[^"]+::\*" deck:filtered', q):
+                name = home[1].replace("\\", "")
+                result = [i for i, n in self.notes.items() if n.get("home") == name]
+            else:  # as Anki: a card out in a filtered deck is found by its own deck too
+                name = re.fullmatch(r'"deck:(.+)"', q)[1]
+                result = [
+                    i
+                    for i, n in self.notes.items()
+                    if any(f"{d}::".startswith(f"{name}::") for d in (n["deckName"], n.get("home", "")))
+                ]
         elif action == "addTags":
             for i in p["notes"]:
                 if i in self.notes and p["tags"] not in self.notes[i]["tags"]:
@@ -305,6 +319,7 @@ class FakeAnki:
             self.decks.setdefault(p["deck"], 1000 + len(self.decks))
             for i in p["cards"]:
                 self.notes[i]["deckName"] = p["deck"]
+                self.notes[i].pop("home", None)
         elif action == "updateNoteModel":
             if not self.note_model:
                 error = "unsupported action"
