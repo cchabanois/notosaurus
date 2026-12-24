@@ -25,11 +25,17 @@ from page.support import (  # noqa: E402
 )
 
 
+def drawings_saved(page) -> None:
+    """A drawing is shown as soon as it is made, and saved with the lesson once every card's is."""
+    page.wait_for_function(f"() => !{APP}.drawingLessons.length && {APP}.saveState === 'saved' && !{APP}.saveTimer")
+
+
 def test_figures_drawn_after_the_cards(page):
     generate_free(page, "Le triangle rectangle (géométrie)")  # demo mode: two figures to draw
     figure = page.locator(".card-picture.figure img").first
     sync_api.expect(figure).to_be_visible()
     assert page.evaluate("img => img.naturalWidth", figure.element_handle()) == 400  # the SVG, at its size
+    drawings_saved(page)
     (summary,) = lessons(page)
     assert all(c["picture"].endswith(".svg") for c in lesson(page, summary["id"])["cards"])
     # The tangent's figure belongs to its answer: shown under it, as in Anki
@@ -558,6 +564,7 @@ def test_a_figure_checked_on_demand_then_redrawn(page, monkeypatch):
     generate_free(page, "Le triangle rectangle (géométrie)")
     card = open_card(page.locator(".flash").first)
     sync_api.expect(card.locator(".card-picture.figure img:not(.first):visible")).to_be_visible()
+    drawings_saved(page)
     card.get_by_role("button", name="🔍 Vérifier la figure").first.click()  # on the figure itself
     found = card.locator(".figure-check:visible")
     sync_api.expect(found).to_contain_text("La vérification signale : L'angle est en B.")
@@ -898,6 +905,7 @@ def test_a_figure_turned_into_a_photo_stays_the_figure_until_one_is_chosen(page,
     generate_free(page, "Le triangle rectangle (géométrie)")
     card = open_card(page.locator(".flash").first)
     sync_api.expect(card.locator(".card-picture.figure img:not(.first):visible")).to_be_visible()  # drawn
+    drawings_saved(page)
     (summary,) = lessons(page)
     before = lesson(page, summary["id"])["cards"][0]
     assert before["figure"] and before["picture"].endswith(".svg")
