@@ -12,7 +12,7 @@ lesson's expect.json, if any, says what the general rules can't:
 ("dictation": the page is one to prepare, which Automatic must see: --prompt auto)
 
   .venv/bin/python tools/bench.py [--only espagnol] [--jobs 6] [--bench notes/bench] [--figures]
-      [--local [--app ~/git/notosaurus] [--budget 2]] [--judge [--against <run>]]
+      [--local [--app ~/git/notosaurus] [--vertex <project>] [--budget 2]] [--judge [--against <run>]]
 
 --figures: the cards' figures drawn too (/v1/figure, as the app) and judged as
 tools/bench_figures.py does, their sheet in the run's figures/ folder.
@@ -20,7 +20,8 @@ tools/bench_figures.py does, their sheet in the run's figures/ folder.
 --local: made here, with this checkout's rules, by the AI of the app's settings (<app>/data,
 its keys in <app>/.env; the checkout by default): a rule judged before it is deployed. What it
 cost is said; past --budget (US dollars), the lessons not started yet aren't made, nor judged (their
-figures aren't counted).
+figures aren't counted). --vertex: Gemini on Vertex AI in that Google Cloud project instead (your
+`gcloud auth application-default login`, no key), which alone is charged: one with a spend cap.
 
 --judge: the AI looks at the pages and the cards (tools/bench_judge.py): what is wrong in them,
 and whether they are better or worse than those of an earlier run (the latest with that lesson
@@ -153,6 +154,17 @@ def app_config(app: Path) -> "Settings":
     from app import settings
 
     return settings.current()
+
+
+def on_vertex(s: "Settings", project: str) -> "Settings":
+    """The same AI through Vertex AI in `project` (--vertex), never through the settings' key."""
+    # gcloud's own login may name another project to charge the calls to (its quota project):
+    # they would escape this one's spend cap
+    os.environ["GOOGLE_CLOUD_QUOTA_PROJECT"] = project
+    model = s.model if s.llm == "gemini" else ""
+    return s.model_copy(
+        update={"llm": "gemini", "model": model, "gemini_api_key": "", "gemini_vertex_project": project}
+    )
 
 
 def extract_local(s: "AIConfig", folder: Path, asked: dict, lesson: dict, calls: "list[AiCall]") -> dict:
@@ -343,15 +355,20 @@ def check(
     results.append((got == wanted, f"note families {got} (cards: {wanted})"))
 
     # The text note types: the lesson's options in their name
-    for model in {
-        package.models[n[1]]["name"] for n in package.notes if family(package.models[n[1]]["name"]) == "text"
-    }:
+    from app.anki import typed
+
+    texts: dict[str, list[str]] = {}  # each one's answers
+    for n in package.notes:
+        if family(name := package.models[n[1]]["name"]) == "text":
+            texts.setdefault(name, []).append(package.fields_by_name(n).get("Back", ""))
+    for model, backs in texts.items():
         heard = (asked["dictation"] or asked["dictation_only"]) and bool(voice)
         if asked["dictation_only"] and heard:
             ok = model.startswith("Notosaurus dictation")
         else:  # the note types' names in English since 1.1 (app/note_types: text.py, common.variant)
             ok = model.startswith("Notosaurus front/back")
-            ok &= (" typed" in model) == body["typing"]
+            # typed as asked, but for an answer too long to type, or a formula
+            ok &= all((" typed" in model) == (body["typing"] and typed(b) and "\\(" not in b) for b in backs)
             ok &= ("+ dictation" in model) == bool(heard)
             ok &= ("+ reverse" in model) == body["reverse"]
         results.append((ok, f"note type {model!r}"))
@@ -555,10 +572,13 @@ def main() -> int:
     parser.add_argument("--figures", action="store_true", help="the cards' figures drawn and judged too")
     parser.add_argument("--local", action="store_true", help="made here, by the app's AI, not by the relay")
     parser.add_argument("--app", default=str(ROOT), help="--local: the checkout whose data/ and .env give the AI")
+    parser.add_argument("--vertex", default="", help="--local: Gemini on Vertex AI, in this Google Cloud project")
     parser.add_argument("--budget", type=float, default=2.0, help="--local: US dollars, no lesson started past it")
     parser.add_argument("--judge", action="store_true", help="the cards judged by the AI, against an earlier run's")
     parser.add_argument("--against", default="", help="--judge: the run to compare with (the latest by default)")
     args = parser.parse_args()
+    if args.vertex and not args.local:
+        parser.error("--vertex: only with --local")
     bench = Path(args.bench)
     only = args.only.lower().split(",")
     folders = [
@@ -566,6 +586,8 @@ def main() -> int:
     ]
 
     local = app_config(Path(args.app).expanduser()) if args.local else None
+    if local is not None and args.vertex:
+        local = on_vertex(local, args.vertex)
     if local is not None:
         from notosaurus_core import config
 
@@ -595,7 +617,11 @@ def main() -> int:
     client = TestClient(app, client=("127.0.0.1", 50000), base_url="http://127.0.0.1:8000")  # the computer itself
     builtins = list_all(PAGE)
     url, key = ("", "") if local else relay()
-    where = f"{local.llm} {local.model_for_provider()}, this checkout's rules" if local else url
+    where = (
+        f"{local.llm} {local.model_for_provider()}{' on Vertex AI' if args.vertex else ''}, this checkout's rules"
+        if local
+        else url
+    )
     calls: list[AiCall] = []  # every AI call made here (--local's, the judge's), for what the run cost
     costs: dict[str, float] = {}  # each lesson's cards, --local
 

@@ -2,6 +2,7 @@
 here: no key, no cost)."""
 
 import json
+import os
 import sys
 
 import pytest
@@ -56,6 +57,24 @@ def test_no_lesson_started_past_the_budget(lessons, monkeypatch, capsys):
     code, kept = run(monkeypatch, lessons, "--budget", "0.5")
     assert code == 1 and len(asked) == 1 and kept["cost"] == 0.5
     assert "budget" in kept["lessons"]["pc-2-espagnol-famille"]["error"]
+
+
+def test_vertex_charges_the_project_named_and_never_the_key(lessons, monkeypatch):
+    """gcloud's login may charge another project (its quota project): the one named is charged."""
+    from google.auth import environment_vars
+
+    asked = []
+
+    async def made(s, images, prompt, options):
+        asked.append((s.gemini_options(), s.gemini_api_key, os.environ[environment_vars.GOOGLE_CLOUD_QUOTA_PROJECT]))
+        raise llm.ExtractionError("llm.empty")
+
+    monkeypatch.setenv("GOOGLE_CLOUD_QUOTA_PROJECT", "another")
+    monkeypatch.setenv("GEMINI_API_KEY", "a-key")
+    monkeypatch.setattr(llm, "extract_cards", made)
+    _, kept = run(monkeypatch, lessons, "--vertex", "capped")
+    assert asked[0] == ({"vertexai": True, "project": "capped", "location": "global"}, "", "capped")
+    assert "on Vertex AI" in kept["ai"]
 
 
 def test_a_cost_the_service_does_not_say():
@@ -128,3 +147,16 @@ def test_texts_with_gaps_are_silent_as_usual(lessons, monkeypatch, capsys):
     (lesson,) = kept["lessons"].values()
     assert any("cloze" in what for _, what in lesson["checks"]) and lesson["voice"]
     assert [True, "sound on every card"] in lesson["checks"]
+
+
+def test_a_long_answer_is_not_typed_in_a_lesson_of_typed_ones(lessons, monkeypatch, capsys):
+    """The app has short answers typed and long ones said: neither note type fails the check."""
+    name = "pc-1-espagnol-famille"
+    answers = lessons / "runs" / "1999-01-01" / "answers"
+    answers.mkdir(parents=True)
+    cards = [{"front": "je", "back": "je prenais"}, {"front": "règle", "back": "le radical de la première personne"}]
+    made = {"deck": {"deck": "x", "cards": cards}, "typing": True}
+    (answers / f"{name}.json").write_text(json.dumps(made))
+    _, kept = run(monkeypatch, lessons, "--only", name, "--reuse", str(answers.parent), "--prompt", "auto")
+    checks = [(ok, what) for ok, what in kept["lessons"][name]["checks"] if what.startswith("note type ")]
+    assert len(checks) == 2 and all(ok for ok, _ in checks), checks
