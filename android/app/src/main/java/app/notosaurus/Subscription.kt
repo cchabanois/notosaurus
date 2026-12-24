@@ -19,6 +19,9 @@ import com.android.billingclient.api.QueryPurchasesParams
 import com.google.android.play.core.integrity.IntegrityManagerFactory
 import com.google.android.play.core.integrity.StandardIntegrityManager.PrepareIntegrityTokenRequest
 import com.google.android.play.core.integrity.StandardIntegrityManager.StandardIntegrityTokenRequest
+import com.google.android.play.core.integrity.StandardIntegrityException
+import com.google.android.play.core.integrity.model.StandardIntegrityErrorCode
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -26,6 +29,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import java.security.MessageDigest
 import kotlin.coroutines.resume
 
@@ -40,6 +45,10 @@ sealed interface Bought {
     /** A payment made later (some ways to pay, cash or a bank transfer): the subscription
      * restored once Google Play has it. */
     data object Pending : Bought
+
+    /** This Google account has the subscription already (bought, its check by the relay failed):
+     * nothing to pay, restored. */
+    data object Owned : Bought
 
     data object GivenUp : Bought
 }
@@ -64,7 +73,9 @@ interface SubscriptionStore {
      * as the app is on it (reinstalled too), never the same in another app. */
     fun device(): String
 
-    /** Play Integrity's token for the free trial, bound to `device`; null without Google Play. */
+    /** Play Integrity's token for the free trial, bound to `device`; null when this phone can't
+     * have one (no Google Play). Offline, or Google Play busy: RelayException relay.unreachable,
+     * to try again later. */
     suspend fun integrity(device: String): String?
 }
 
@@ -84,6 +95,7 @@ class PlayStore(private val context: Context, private val activity: () -> Activi
                 when {
                     ok && paid != null -> Bought.Paid(paid)
                     ok && pending -> Bought.Pending
+                    result.responseCode == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> Bought.Owned
                     else -> Bought.GivenUp
                 },
             )
@@ -121,6 +133,7 @@ class PlayStore(private val context: Context, private val activity: () -> Activi
             val on = activity() ?: return@withContext null
             client.launchBillingFlow(on, params)
         }
+        if (shown?.responseCode == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) return Bought.Owned
         if (shown?.responseCode != BillingClient.BillingResponseCode.OK) return Bought.GivenUp
         return answer.await()
     }
@@ -143,13 +156,22 @@ class PlayStore(private val context: Context, private val activity: () -> Activi
         return digest.joinToString("") { "%02x".format(it) }
     }
 
-    override suspend fun integrity(device: String): String? = runCatching {
+    override suspend fun integrity(device: String): String? = try {
         val manager = IntegrityManagerFactory.createStandard(context)
         val provider = manager.prepareIntegrityToken(
             PrepareIntegrityTokenRequest.builder().setCloudProjectNumber(CLOUD_PROJECT).build(),
         ).await()
         provider.request(StandardIntegrityTokenRequest.builder().setRequestHash(device).build()).await().token()
-    }.getOrNull()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        val code = (e as? StandardIntegrityException)?.errorCode
+        Log.w(TAG, "Play Integrity gave no token: ${code ?: e}")
+        if (code != null && passing(code)) {
+            throw RelayException("relay.unreachable", buildJsonObject { put("detail", "Play Integrity $code") })
+        }
+        null
+    }
 
     override fun manage() {
         val page = Uri.parse("https://play.google.com/store/account/subscriptions?sku=$PRODUCT&package=${context.packageName}")
@@ -202,6 +224,18 @@ class PlayStore(private val context: Context, private val activity: () -> Activi
 
         /** Its base plans in Play Console, as offered: a month, a year (a month's credits each month). */
         val PLANS = listOf("monthly", "yearly")
+
+        /** Play Integrity's errors that pass (no network, Google's servers or the phone busy): the
+         * phone may still have its free trial, asked again. The others say it can't. */
+        internal fun passing(code: Int): Boolean = code in setOf(
+            StandardIntegrityErrorCode.NETWORK_ERROR,
+            StandardIntegrityErrorCode.TOO_MANY_REQUESTS,
+            StandardIntegrityErrorCode.CANNOT_BIND_TO_SERVICE,
+            StandardIntegrityErrorCode.GOOGLE_SERVER_UNAVAILABLE,
+            StandardIntegrityErrorCode.CLIENT_TRANSIENT_ERROR,
+            StandardIntegrityErrorCode.INTEGRITY_TOKEN_PROVIDER_INVALID,
+            StandardIntegrityErrorCode.INTERNAL_ERROR,
+        )
 
         /** "P7D", "P1W", "P1M"… as days. */
         fun days(period: String): Int {

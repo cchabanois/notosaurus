@@ -115,4 +115,55 @@ class SubscriptionRoutesTest : LocalServerTestBase() {
         play.offers = emptyList()
         assertEquals(0, client.get("/api/admin/subscription") { page() }.json().jsonObject["offers"]!!.jsonArray.size)
     }
+
+    private suspend fun HttpClient.subscribe() = post("/api/admin/subscription/subscribe") {
+        page(); contentType(ContentType.Application.Json); setBody("""{"plan": "monthly"}""")
+    }
+
+    private val paid = """{"key": "nts_paid", "account": {"plan": "monthly", "credits_left": 3000, "daily_left": 500}}"""
+
+    /** Bought during the free trial, the relay out of reach as the purchase is checked. */
+    private suspend fun HttpClient.paidButNotChecked() {
+        prefs[LocalServer.keyOf(local.relayUrl())] = "nts_trial"
+        relayAnswers("""{"code": "relay.unavailable", "params": {}}""", 503)
+        assertFalse(subscribe().status == HttpStatusCode.OK)
+        play.owned = listOf("token-1")
+        assertEquals("nts_trial", prefs[LocalServer.keyOf(local.relayUrl())])
+    }
+
+    @Test
+    fun paidDuringTheTrialItsCheckFailedFoundAsTheSettingsOpen() = app { client ->
+        client.paidButNotChecked()
+        relayAnswers(paid)
+        assertEquals("true", client.get("/api/admin/subscription") { page() }.json().jsonObject["restored"]!!.jsonPrimitive.content)
+        assertEquals("nts_paid", prefs[LocalServer.keyOf(local.relayUrl())])
+        assertFalse(local.licensing.purchasePending) // had: no more looked for
+    }
+
+    @Test
+    fun subscribingAgainWhenAlreadyPaidRestoresIt() = app { client ->
+        client.paidButNotChecked()
+        play.buying = Bought.Owned // what Google Play says: nothing more to pay
+        relayAnswers(paid)
+        val again = client.subscribe().json().jsonObject
+        assertEquals("monthly", again.string("plan"))
+        assertEquals("nts_paid", prefs[LocalServer.keyOf(local.relayUrl())])
+    }
+
+    @Test
+    fun aPurchaseGivenUpIsntLookedForButAnEarlierOneStillIs() = app { client ->
+        prefs[LocalServer.keyOf(local.relayUrl())] = "nts_trial"
+        play.buying = Bought.GivenUp
+        client.subscribe()
+        assertFalse(local.licensing.purchasePending)
+        client.paidButNotCheckedBuying()
+        play.buying = Bought.GivenUp
+        client.subscribe()
+        assertTrue(local.licensing.purchasePending)
+    }
+
+    private suspend fun HttpClient.paidButNotCheckedBuying() {
+        play.buying = Bought.Paid("token-1")
+        paidButNotChecked()
+    }
 }

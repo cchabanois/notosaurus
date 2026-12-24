@@ -108,6 +108,23 @@ class PromptRoutesTest : LocalServerTestBase() {
     }
 
     @Test
+    fun aFirstCallMadeOfflineIsntATrialRefused() = app { client ->
+        prefs[LocalServer.keyOf(local.relayUrl())] = ""
+        play.offline = true
+        val said = client.post("/api/prompt/rephrase") { page(); contentType(ContentType.Application.Json); setBody("""{"text": "t"}""") }
+        assertEquals("relay.unreachable", said.json().jsonObject["detail"]!!.jsonObject.string("code"))
+        // Still offered: the next one starts it
+        assertEquals("true", client.get("/api/admin/subscription") { page() }.json().jsonObject["trial"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun playIntegritysPassingErrors() {
+        for (passing in listOf(-3, -8, -9, -12, -18, -19, -100)) assertTrue("$passing", PlayStore.passing(passing))
+        // No Google Play, an app that isn't its own…: refused
+        for (refused in listOf(-1, -2, -5, -6, -7, -14, -15, -16, -17)) assertFalse("$refused", PlayStore.passing(refused))
+    }
+
+    @Test
     fun instructionsTidiedUpByTheRelay() = app { client ->
         relayAnswers("""{"text": "Douze cartes : la famille en espagnol.", "usage": {"credits": 1, "credits_left": 99}}""")
         val res = client.post("/api/prompt/rephrase") {
