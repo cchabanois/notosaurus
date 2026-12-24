@@ -42,6 +42,8 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Fixed
 
+- Android app: a deck written with spaces around "::", or in another case than in AnkiDroid, no longer makes sending fail.
+- Android app: a lesson whose sending failed is no longer shown as sent.
 - Android app: a subscription paid while the network fails is found again when you open the settings or subscribe again, instead of saying "cancelled".
 - Android app: a first lesson made offline no longer says this phone can't have the free trial.
 - Sending a lesson again while its test is being revised no longer takes its cards out of the session (Anki and AnkiDroid).
