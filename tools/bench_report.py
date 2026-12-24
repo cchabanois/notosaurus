@@ -1,6 +1,7 @@
 """The lessons bench's report (tools/bench.py): one page, each lesson's photos beside its cards,
-its checks, what the judge said, and an earlier run's cards. The photos are in it (a single
-file to open or keep): as private as the lessons."""
+its checks, what the judge said, and an earlier run's cards; with --media, each card's picture,
+figure and sounds (bench_media.in_package). All is in it, photos and sounds (a single file to
+open or keep): as private as the lessons."""
 
 import base64
 import html
@@ -18,6 +19,9 @@ img{width:100%;border:1px solid #ddd}table{border-collapse:collapse;width:100%}
 td,th{border-bottom:1px solid #ddd;padding:5px 8px;text-align:left;vertical-align:top}
 .info{color:#666;font-size:13px}.bad{color:#a40000}.good{color:#176117}tr.problem{background:#fff0ee}
 ul{padding-left:18px}summary{cursor:pointer;margin-top:10px}
+td img{width:auto;max-width:220px;max-height:220px;display:block;margin-top:6px}
+td audio{display:block;height:32px;width:220px;margin-top:6px}
+td .notosaurus-diagram{max-width:320px}td .notosaurus-diagram img{width:100%;max-width:none;max-height:none;margin:0}
 @media(max-width:800px){.lesson{grid-template-columns:1fr}}
 """
 
@@ -34,7 +38,8 @@ def _photo(path: Path) -> str:
     return f'<img src="{source}" alt="{html.escape(path.stem)}">'
 
 
-def _cards(cards: list[dict], problems: list[dict]) -> str:
+def _cards(cards: list[dict], problems: list[dict], shown: list[dict] | None = None) -> str:
+    """The cards' table. `shown`: each one's pictures and sounds, by side (HTML), when made."""
     wrong = {p["card"] for p in problems}
     rows = []
     for n, c in enumerate(cards, 1):
@@ -42,6 +47,8 @@ def _cards(cards: list[dict], problems: list[dict]) -> str:
         info += f'<div class="info">✗ {html.escape(" · ".join(c["choices"]))}</div>' if c.get("choices") else ""
         info += f'<div class="info">figure: {html.escape(c["figure"])}</div>' if c.get("figure") else ""
         front, back = html.escape(c.get("front", "")), html.escape(c.get("back", ""))
+        if shown:
+            front, back = front + shown[n - 1]["front"], back + shown[n - 1]["back"]
         rows.append(
             f"<tr{' class=problem' if n in wrong else ''}><td>{n}</td><td>{front}</td><td>{back}{info}</td></tr>"
         )
@@ -64,8 +71,15 @@ def _judged(judged: dict) -> str:
     return said
 
 
-def lesson(name: str, photos: list[Path], kept: dict, cards: list[dict], before: tuple[str, list[dict]] | None) -> str:
-    """One lesson's section. `kept`: what run.json keeps of it."""
+def lesson(
+    name: str,
+    photos: list[Path],
+    kept: dict,
+    cards: list[dict],
+    before: tuple[str, list[dict]] | None,
+    shown: list[dict] | None = None,
+) -> str:
+    """One lesson's section. `kept`: what run.json keeps of it; `shown`: as _cards takes it."""
     if "error" in kept:
         return f"<section><h2>✗ {html.escape(name)}</h2><p class=bad>{html.escape(kept['error'])}</p></section>"
     failed = any(ok is False for ok, _ in kept["checks"])
@@ -84,16 +98,18 @@ def lesson(name: str, photos: list[Path], kept: dict, cards: list[dict], before:
     return (
         f"<section><h2>{'✗' if failed else '✓'} {html.escape(name)}</h2><div class=info>{facts}</div>"
         f"<div class=lesson><div>{''.join(_photo(p) for p in photos)}</div>"
-        f"<div>{_cards(cards, judged.get('problems', []))}{earlier}{_judged(judged) if judged else ''}"
+        f"<div>{_cards(cards, judged.get('problems', []), shown)}{earlier}{_judged(judged) if judged else ''}"
         f"{listed}</div></div></section>"
     )
 
 
 def write(path: Path, title: str, facts: list[str], lessons: list[str]) -> None:
+    from app.note_types.diagram import DIAGRAM_CSS  # a diagram's masks, placed as Anki places them
+
     said = "".join(f"<li>{html.escape(f)}</li>" for f in facts)
     path.write_text(
         f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
-        f"<title>{html.escape(title)}</title><style>{STYLE}</style><h1>{html.escape(title)}</h1><ul>{said}</ul>"
+        f"<title>{html.escape(title)}</title><style>{DIAGRAM_CSS}{STYLE}</style><h1>{html.escape(title)}</h1><ul>{said}</ul>"
         f"{''.join(lessons)}</html>",
         encoding="utf-8",
     )

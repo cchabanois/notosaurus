@@ -12,7 +12,7 @@ lesson's expect.json, if any, says what the general rules can't:
 ("dictation": the page is one to prepare, which Automatic must see: --prompt auto)
 
   .venv/bin/python tools/bench.py [--only espagnol] [--jobs 6] [--bench notes/bench] [--figures]
-      [--local [--app ~/git/notosaurus] [--vertex <project>] [--budget 2]] [--judge [--against <run>]]
+      [--local [--app ~/git/notosaurus] [--vertex <project>] [--budget 2] [--media]] [--judge [--against <run>]]
 
 --figures: the cards' figures drawn too (/v1/figure, as the app) and judged as
 tools/bench_figures.py does, their sheet in the run's figures/ folder.
@@ -22,6 +22,10 @@ its keys in <app>/.env; the checkout by default): a rule judged before it is dep
 cost is said; past --budget (US dollars), the lessons not started yet aren't made, nor judged (their
 figures aren't counted). --vertex: Gemini on Vertex AI in that Google Cloud project instead (your
 `gcloud auth application-default login`, no key), which alone is charged: one with a spend cap.
+
+--media (with --local): the cards' real sounds, and their pictures and figures as the app makes them
+unasked, in the report beside each card, taken from its Anki package (tools/bench_media.py). Kept
+with the run (media/): not made again with --reuse, --figures judging them rather than others.
 
 --judge: the AI looks at the pages and the cards (tools/bench_judge.py): what is wrong in them,
 and whether they are better or worse than those of an earlier run (the latest with that lesson
@@ -42,6 +46,7 @@ import asyncio
 import json
 import os
 import re
+import shutil
 import sys
 import tempfile
 import time
@@ -234,8 +239,9 @@ def got(res) -> dict:
     return res.json()
 
 
-def package(client, folder: Path, made: dict, asked: dict, voice: str, scratch: Path):
-    """The lesson saved as the app saves it (its photos, the new cards), then exported."""
+def package(client, folder: Path, made: dict, asked: dict, voice: str, scratch: Path, media: Path | None = None):
+    """The lesson saved as the app saves it (its photos, the new cards, their pictures: `media`,
+    bench_media.illustrated's folder), then exported."""
     import apkg  # pyright: ignore[reportMissingImports] (tests/, on the path above)
 
     lesson = json.loads((folder / "lesson.json").read_text())
@@ -245,6 +251,10 @@ def package(client, folder: Path, made: dict, asked: dict, voice: str, scratch: 
     for photo in folder.glob("page-*.jpg"):
         (target / photo.name).write_bytes(photo.read_bytes())
     cards = made["deck"]["cards"]
+    if media is not None:
+        cards = json.loads((media / "cards.json").read_text())["cards"]
+        if (media / "images").is_dir():
+            shutil.copytree(media / "images", target / "images", dirs_exist_ok=True)
     frames = made.get("frames") or []
     saved = {
         **{k: lesson.get(k) for k in ("created_at", "updated_at", "prompt", "page_texts") if k in lesson},
@@ -574,11 +584,14 @@ def main() -> int:
     parser.add_argument("--app", default=str(ROOT), help="--local: the checkout whose data/ and .env give the AI")
     parser.add_argument("--vertex", default="", help="--local: Gemini on Vertex AI, in this Google Cloud project")
     parser.add_argument("--budget", type=float, default=2.0, help="--local: US dollars, no lesson started past it")
+    parser.add_argument("--media", action="store_true", help="--local: sounds, pictures and figures in the report")
     parser.add_argument("--judge", action="store_true", help="the cards judged by the AI, against an earlier run's")
     parser.add_argument("--against", default="", help="--judge: the run to compare with (the latest by default)")
     args = parser.parse_args()
     if args.vertex and not args.local:
         parser.error("--vertex: only with --local")
+    if args.media and not args.local:
+        parser.error("--media: only with --local")
     bench = Path(args.bench)
     only = args.only.lower().split(",")
     folders = [
@@ -610,7 +623,8 @@ def main() -> int:
     async def fake_sound(text, voice, path, rate):  # what matters is that it is there
         path.write_bytes(b"ID3bench " + text.encode())
 
-    tts._synthesize = fake_sound
+    if not args.media:
+        tts._synthesize = fake_sound
     from app.main import app
     from app.prompts import list_all
 
@@ -678,6 +692,30 @@ def main() -> int:
     with ThreadPoolExecutor(args.jobs) as pool:
         verdicts = dict(zip((f.name for f in folders), pool.map(look, made), strict=True))
 
+    import bench_media
+
+    media_dir = bench / "runs" / at / "media"
+
+    def illustrate(one) -> dict | None:
+        folder, _, _, result = one
+        if not args.media or local is None or isinstance(result, Exception):
+            return None
+        kept, target = reused.parent / "media" / folder.name if reused else None, media_dir / folder.name
+        if kept and (kept / "cards.json").is_file():
+            shutil.copytree(kept, target)
+            return json.loads((target / "cards.json").read_text())
+        wanted = any((c.get("picture_prompt") or c.get("figure") or "").strip() for c in result["deck"]["cards"])
+        if wanted and cost(calls) >= args.budget:
+            return {"not_made": f"the budget ({args.budget:.2f} $) is reached"}
+        try:
+            return bench_media.illustrated(local, pages(folder), result["deck"]["cards"], target, calls)
+        except Exception as e:  # the cards still checked
+            return {"not_made": f"{type(e).__name__}: {str(e)[:200]}"}
+
+    with ThreadPoolExecutor(args.jobs) as pool:
+        pictured = dict(zip((f.name for f in folders), pool.map(illustrate, made), strict=True))
+    shown: dict[str, list[dict]] = {}  # each lesson's cards as its package shows and says them
+
     from app.routes.generation import _learned
 
     def voice_of(language: str) -> str:
@@ -706,12 +744,24 @@ def main() -> int:
         if voice == "auto":
             voice = voice_of(_learned(result.get("back_language", ""), PAGE, own_language_heard(asked, result)))
         try:
-            body, pack = package(client, folder, result, asked, voice, data / "packages")
+            media = media_dir / name if "cards" in (pictured[name] or {}) else None
+            body, pack = package(client, folder, result, asked, voice, data / "packages", media)
+            if args.media:
+                shown[name] = bench_media.in_package(pack, body["cards"])
             expect_file = folder / "expect.json"
             expect = json.loads(expect_file.read_text()) if expect_file.is_file() else {}
             results = check(lesson, asked, result, voice, body, pack, expect)
+            if kept := pictured[name]:
+                results.append(bench_media.told(kept) if media else (False, f"no pictures: {kept['not_made']}"))
             if args.figures:
-                results.append(figures_judged(drawn, name, result, runs_dir / at / "figures", sheets))
+                figures, draw_one = result, drawn
+                if media:  # those the cards have, not others drawn and paid for
+                    figures = {"deck": {"cards": body["cards"]}}
+
+                    def draw_one(card: dict, media: Path = media) -> dict:
+                        return bench_media.figure_of(card, media)
+
+                results.append(figures_judged(draw_one, name, figures, runs_dir / at / "figures", sheets))
             if verdict := verdicts[name]:
                 results += judge_checks(verdict)
         except Exception as e:  # the bench's own fault: the others still checked
@@ -763,7 +813,11 @@ def main() -> int:
             if name in before and ok_now != ok_was:
                 print(f"  {'now passes' if ok_now else 'NOW FAILS'}: {name}")
     facts = [where, f"{len(folders) - failed}/{len(folders)} lessons pass all their checks"]
-    facts += [f"about {cost(calls):.3f} $ (the figures not counted)"] if calls else []
+    facts += (
+        [f"about {cost(calls):.3f} $" + ("" if args.media or not args.figures else " (the figures not counted)")]
+        if calls
+        else []
+    )
     if args.judge:
         said = [v.get("verdict", "") for v in verdicts.values() if v]
         facts.append(
@@ -778,6 +832,7 @@ def main() -> int:
             run["lessons"][folder.name],
             [] if isinstance(result, Exception) else result["deck"]["cards"],
             before_cards[folder.name],
+            shown.get(folder.name),
         )
         for folder, _, _, result in made
     ]

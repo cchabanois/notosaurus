@@ -4,6 +4,7 @@ here: no key, no cost)."""
 import json
 import os
 import sys
+from datetime import datetime
 
 import pytest
 from helpers import plain_image
@@ -160,3 +161,79 @@ def test_a_long_answer_is_not_typed_in_a_lesson_of_typed_ones(lessons, monkeypat
     _, kept = run(monkeypatch, lessons, "--only", name, "--reuse", str(answers.parent), "--prompt", "auto")
     checks = [(ok, what) for ok, what in kept["lessons"][name]["checks"] if what.startswith("note type ")]
     assert len(checks) == 2 and all(ok for ok, _ in checks), checks
+
+
+def test_media_shows_what_the_package_holds_and_never_pays_it_twice(lessons, monkeypatch, capsys):
+    """--media: each card's sound, picture and figure in the report, on its side; a --reuse
+    takes them from the run it reuses."""
+    from notosaurus_core import pictures
+
+    name = "pc-1-espagnol-famille"
+    answers = lessons / "runs" / "1999-01-01" / "answers"
+    answers.mkdir(parents=True)
+    cards = [
+        {"front": "la girafe", "back": "la jirafa", "picture_prompt": "a giraffe"},
+        {"front": "le triangle", "back": "el triángulo", "figure": "a triangle", "picture_on_back": True},
+        {"front": "(1) ?", "back": "la cabeza", "mask": {"page": 1, "n": 1, "box": [0.1, 0.1, 0.3, 0.2]}},
+        {"front": "l'univers", "back": "el universo", "picture_prompt": "the universe"},
+    ]
+    made = {"deck": {"deck": "x", "cards": cards}, "back_language": "es-ES"}
+    (answers / f"{name}.json").write_text(json.dumps(made))
+    drawn = []
+
+    async def draw_all(s, folder, cards, **options):
+        folder.mkdir(parents=True)
+        for card in cards:
+            if card.figure:
+                drawn.append(card.front)
+                card.picture = f"picture-{card.id}-00000000.svg"
+                (folder / card.picture).write_text(SVG)
+            elif card.front == "la girafe":
+                drawn.append(card.front)
+                card.picture = pictures.save(folder, card, plain_image(60, 80))
+        return pictures.Drawn(0, None, [cards[3].id])
+
+    monkeypatch.setattr(pictures, "draw_all", draw_all)
+    options = ("--only", name, "--prompt", "auto", "--media", "--figures")
+    _, kept = run(monkeypatch, lessons, *options, "--reuse", str(answers.parent))
+    said = "pictures and figures: 2/3 made, 1 only the image model can draw (not asked: it costs)"
+    assert [True, said] in kept["lessons"][name]["checks"], kept
+    first = max((lessons / "runs").glob("2*"))
+    report = (first / "report.html").read_text()
+    rows = [row.split("</td><td>") for row in report.split("<tr><td>")[1:]]  # each: number, front, back
+    assert "image/jpeg" in rows[0][1] and "image/jpeg" not in rows[0][2]
+    assert "svg+xml" in rows[1][2] and "svg+xml" not in rows[1][1]  # with its answer
+    assert "notosaurus-mask target" in rows[2][1] and "notosaurus-mask revealed" in rows[2][2]
+    assert "<img" not in rows[3][1] + rows[3][2]
+    assert all("audio/mpeg" in row[2] and "audio/mpeg" not in row[1] for row in rows)
+    assert drawn == ["la girafe", "le triangle"]  # --figures judged that one, none drawn again
+
+    monkeypatch.setattr(bench, "datetime", Later)
+    run(monkeypatch, lessons, *options, "--reuse", str(first))
+    assert len(drawn) == 2
+    assert "svg+xml" in (max((lessons / "runs").glob("2*")) / "report.html").read_text()
+
+
+def test_a_picture_that_fails_is_told(lessons, monkeypatch, capsys):
+    """The pictures failing leave the cards checked, the lesson failed; past the budget, none is made."""
+    from notosaurus_core import pictures
+
+    async def draw_all(*args, **options):
+        raise RuntimeError("down")
+
+    monkeypatch.setattr(pictures, "draw_all", draw_all)
+    code, kept = run(monkeypatch, lessons, "--media")
+    assert code == 1
+    for lesson in kept["lessons"].values():
+        assert [False, "no pictures: RuntimeError: down"] in lesson["checks"] and lesson["cards"]
+
+
+SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M1 9L9 9L5 1Z"/></svg>'
+
+
+class Later(datetime):
+    """A second run in the same test: another folder, whatever the clock."""
+
+    @classmethod
+    def now(cls, tz=None):
+        return cls(2999, 1, 1)
