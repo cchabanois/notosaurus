@@ -60,6 +60,31 @@ import java.util.concurrent.TimeUnit
 
 /** The local server: PromptRoutes.kt's routes. */
 class PromptRoutesTest : LocalServerTestBase() {
+    /** Left empty by a power cut, or damaged: Notosaurus's prompts still listed, the lessons
+     * exported, a new prompt saved; what a damaged file held set aside. */
+    @Test
+    fun anUnreadablePromptsFileBlocksNothing() = app { client ->
+        val file = File(folder.root, "prompts.json")
+        for (damaged in listOf("", """[{"id": 1, "name": "Mine", "te""")) {
+            file.writeText(damaged)
+            val listed = client.get("/api/prompts") { page() }
+            assertEquals(HttpStatusCode.OK, listed.status)
+            val prompts = json.parseToJsonElement(listed.bodyAsText()).jsonArray
+            assertTrue(prompts.isNotEmpty() && prompts.all { it.jsonObject["builtin"]!!.jsonPrimitive.boolean })
+            assertEquals(HttpStatusCode.OK, client.post("/api/admin/transfer/export") { page() }.status)
+            assertEquals(damaged, file.readText())  // only read: left as it is
+            val saved = client.post("/api/prompts") {
+                page()
+                contentType(ContentType.Application.Json)
+                setBody("""{"name": "New", "text": "One card per word"}""")
+            }
+            assertTrue(saved.status.value in 200..299)
+            assertEquals(listOf("New"), json.parseToJsonElement(file.readText()).jsonArray.map { it.jsonObject.string("name") })
+            val aside = File(folder.root, "prompts.json.unreadable")
+            assertEquals(damaged, if (aside.isFile) aside.readText() else "")
+        }
+    }
+
     @Test
     fun languagesAndPrompts() = app { client ->
         val lang = client.get("/api/lang") { page() }.json().jsonObject
