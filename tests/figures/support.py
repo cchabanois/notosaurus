@@ -3,7 +3,7 @@ family's rule example as it compiles, where a Typst SVG's texts are drawn, a dra
 
 import re
 
-from notosaurus_core import figures_typst
+from notosaurus_core import figures_typst, typst_families
 
 SQUARE = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">'
@@ -23,8 +23,8 @@ TRIANGLE = """#ctz-canvas({
 def rule_example(family):
     """The example a family's rule shows the AI (typst_rules/<family>.typ), as it compiles:
     geometry's "and so on" a triangle drawn, its points alone drawing nothing."""
-    typst = (figures_typst.RULES / f"{family}.typ").read_text(encoding="utf-8")
-    return typst.split(figures_typst.EXAMPLE)[1].replace("  ...\n", '  ctz-draw-polygon("A", "B", "C")\n')
+    typst = (typst_families.RULES / f"{family}.typ").read_text(encoding="utf-8")
+    return typst.split(typst_families.EXAMPLE)[1].replace("  ...\n", '  ctz-draw-polygon("A", "B", "C")\n')
 
 
 def _glyphs(svg: str) -> list[tuple[float, float]]:

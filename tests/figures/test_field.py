@@ -6,15 +6,17 @@ import json
 import pytest
 import typst
 
-from notosaurus_core import figures_typst
+from notosaurus_core import figures_typst, typst_families, typst_packages
 
 
 def _value(tmp_path, expression: str):
     """What the field preamble computes, read back (a Typst value, as JSON)."""
     page = tmp_path / "query.typ"
-    page.write_text(figures_typst.FAMILIES["field"].preamble + f"\n#metadata({expression}) <value>\n", encoding="utf-8")
+    page.write_text(
+        typst_families.FAMILIES["field"].preamble + f"\n#metadata({expression}) <value>\n", encoding="utf-8"
+    )
     found = typst.query(
-        str(page), "<value>", field="value", one=True, format="json", package_path=str(figures_typst.packages())
+        str(page), "<value>", field="value", one=True, format="json", package_path=str(typst_packages.packages())
     )
     return json.loads(found)
 
@@ -23,8 +25,8 @@ def test_field_lines_are_a_family_of_their_own():
     """A bar magnet's field lines were SVG drawn by the AI: loops through the magnet, petals
     crossing one another, lines leaving the south pole (3 drawings in 3 wrong). A family of
     their own, for magnets and charges, never a uniform field between plates."""
-    assert "field" in figures_typst.FAMILIES and "field" in figures_typst.FigureKind.__args__
-    kind = figures_typst.KINDS.split('"field":')[1].split(";")[0]
+    assert "field" in typst_families.FAMILIES and "field" in typst_families.FigureKind.__args__
+    kind = typst_families.KINDS.split('"field":')[1].split(";")[0]
     assert "magnet" in kind and "charges" in kind and "never a uniform field" in kind
 
 

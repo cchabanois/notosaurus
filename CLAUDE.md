@@ -73,7 +73,7 @@ another `port` in its config when 8000 is taken. `NOTOSAURUS_LLM=fake` (or the s
   prompts) is fixed with a general criterion, never with the failing example's specifics.
 - Cards use only the lesson's own examples: never ask the AI to invent some.
 - Figures are drawn in Typst, one family per kind (`core/notosaurus_core/typst_rules/<family>.md`
-  the rule, `<family>.typ` its preamble and example; `figures_typst.FAMILIES`). What can be
+  the rule, `<family>.typ` its preamble and example; `typst_families.FAMILIES`). What can be
   computed (a clock's hands, a solid's hidden edges, a current's arrow) is done by a function
   of the preamble, the AI giving only the values: never placed by the AI's eye.
 - A new family: its `<family>.md` and `<family>.typ` (the example after the `EXAMPLE` marker,

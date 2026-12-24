@@ -1,5 +1,5 @@
 // What every family's preamble shares: written once, here; inlined where a preamble imports it
-// (figures_typst._family), each figure compiled alone, and imported as it is when a family's
+// (typst_families._family), each figure compiled alone, and imported as it is when a family's
 // .typ is compiled whole (by the tests, in an editor).
 
 // Icons: icon("factory"), a pictogram named by an English word (the notosaurus-icons package,

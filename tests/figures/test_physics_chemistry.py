@@ -10,14 +10,14 @@ from itertools import pairwise
 import pytest
 
 from figures.support import _glyphs
-from notosaurus_core import figures, figures_typst
+from notosaurus_core import figures, figures_typst, typst_families, typst_packages
 
 
 def test_the_circuit_rules_current_arrow_compiles():
     """The current's arrow the circuit rule shows (said by where the current goes, whatever way
     a component was drawn: the AI's own, from components' `i:`, went up a branch 2 times in 3),
     in the rule's example."""
-    rules = figures_typst.FAMILIES["circuit"].rules
+    rules = typst_families.FAMILIES["circuit"].rules
     (arrow,) = re.findall(r"`(current-arrow\([^`]*\))`", rules)
     example = re.search(r"exactly so:\n(.*?)\n- ", rules, re.S).group(1)
     body = example.replace("\n})", f"\n  {arrow}\n}})")
@@ -56,7 +56,7 @@ def test_the_circuit_rules_house_installation_compiles():
     """A house installation drawn by hand (a breaker as dots on the wires, a socket a circle,
     a square or cetz's shapes, its earth wired to the neutral 3 times in 4): the rule's
     breaker, socket and earth wire, as it gives them, compile together with a fuse."""
-    rules = figures_typst.FAMILIES["circuit"].rules
+    rules = typst_families.FAMILIES["circuit"].rules
     calls = [re.search(rf"`({name}\([^`]*\))`", rules) for name in ("breaker", "socket", "earth-wire")]
     assert all(calls), "the circuit rule shows a house installation's parts"
     body = (
@@ -71,7 +71,7 @@ def test_the_circuit_rules_two_way_switch_compiles():
     """A va-et-vient (two switches drawn by hand, their travellers missing or crossed): the
     rule's two-way switch, as it gives it, twice, its contacts joined, compiles in a circuit
     with its lamp; its blade goes to the contact `to` names."""
-    rules = figures_typst.FAMILIES["circuit"].rules
+    rules = typst_families.FAMILIES["circuit"].rules
     (call,) = re.findall(r"`(two-way\([^`]*\))`", rules)
     body = (
         "#circuit({\n  wire((0, 0), (0, 3), (1, 3))\n  " + call + "\n"
@@ -90,7 +90,7 @@ def test_the_circuit_rules_two_way_switch_compiles():
 def test_the_circuit_rules_four_terminal_part_compiles(part):
     """A transformer, a relay (two coils, a coil and a switch drawn by hand, their circuits
     joined): the rule's call, as it gives it, compiles with a circuit closed on each side."""
-    rules = figures_typst.FAMILIES["circuit"].rules
+    rules = typst_families.FAMILIES["circuit"].rules
     (call,) = re.findall(rf"`({part}\([^`]*\))`", rules)
     a, b, c, d = re.findall(r"\(\s*-?[\d.]+\s*,\s*-?[\d.]+\s*\)", call)[:4]  # its terminals (then its turns)
     body = f'#circuit({{\n  battery("g1", {b}, {a})\n  {call}\n  lamp("l", {c}, {d})\n}})'
@@ -161,7 +161,7 @@ def test_a_sockets_three_terminals_are_apart():
 def test_a_sockets_terminals_have_english_names_and_keep_their_old_ones():
     """The socket's terminals were named in French ("neutre", "terre"): named "neutral" and
     "earth" now, the old names (an AI or a rule cached before) still the same points."""
-    rules = figures_typst.FAMILIES["circuit"].rules
+    rules = typst_families.FAMILIES["circuit"].rules
     assert '"p.earth"' in rules and "terre" not in rules
     body = """#circuit({
   socket("p", (0, 2), (0, 0))
@@ -313,7 +313,7 @@ def test_a_branchs_names_and_its_currents_are_on_opposite_sides():
 
 def test_the_circuit_rules_branch_compiles():
     """The branch the circuit rule shows, between two rails, compiles."""
-    rules = figures_typst.FAMILIES["circuit"].rules
+    rules = typst_families.FAMILIES["circuit"].rules
     (call,) = re.findall(r"`(branch\([^`]*\))`", rules)
     body = f"#circuit({{ wire((0, 4), (3, 4)); wire((0, 0), (3, 0)); {call} }})"
     assert figures.clean(figures_typst.compile_svg("circuit", body)).startswith("<svg")
@@ -322,7 +322,7 @@ def test_the_circuit_rules_branch_compiles():
 def test_the_chemistry_rule_says_how_to_draw_a_lewis_structures_pairs():
     """Without it the AI drew a Lewis structure's non-bonding pairs as bonds to no atom, or
     left them out (0 of 12 right): the rule's Lewis call, as it gives it, draws them."""
-    rule = figures_typst.FAMILIES["chemistry"].rules
+    rule = typst_families.FAMILIES["chemistry"].rules
     calls = re.findall(r"`(fragment\([^`]*lewis:[^`]*\))`", rule)
     assert calls, "the chemistry rule shows a Lewis structure's pairs"
     for call in calls:
@@ -737,10 +737,10 @@ def test_alchemists_drawing_not_read_said_so(monkeypatch, renamed, said):
     """The marks read the molecule by alchemist's own names in cetz, not its documented API.
     Under a version naming them otherwise, the bonds were silently none (the marks laid out
     as on lone atoms) and the atoms none (the AI told to name atoms it had named): said so."""
-    family = figures_typst.FAMILIES["chemistry"]
+    family = typst_families.FAMILIES["chemistry"]
     assert renamed in family.preamble
     gone = family.preamble.replace(renamed, renamed.replace("ctx.nodes", "()"))
-    monkeypatch.setitem(figures_typst.FAMILIES, "chemistry", figures_typst.Family(gone, family.rules))
+    monkeypatch.setitem(typst_families.FAMILIES, "chemistry", typst_families.Family(gone, family.rules))
     with pytest.raises(figures_typst.Unusable, match=said):
         figures_typst.compile_svg("chemistry", f'#skeletize({{\n  {HCL}\n  charge("H", "δ+")\n}})')
 
@@ -835,7 +835,7 @@ def test_a_charges_value_read_from_its_label():
 
 def test_the_chemistry_rules_polarity_compiles():
     """The polarity calls the rule shows, on a molecule whose atoms they name, draw their labels."""
-    rule = figures_typst.FAMILIES["chemistry"].rules
+    rule = typst_families.FAMILIES["chemistry"].rules
     calls = re.findall(r"`((?:charge|bond-angle|dipole|bond-dipole)\([^`]*\))`", rule)
     assert {c.split("(")[0] for c in calls} == {"charge", "bond-angle", "dipole", "bond-dipole"}
     molecule = """fragment("Cl", name: "Cl1")
@@ -851,7 +851,7 @@ def test_the_chemistry_rules_polarity_compiles():
 def test_a_throws_angle_is_the_descriptions():
     """ "Launched at 45°": the rule never said a throw takes its angle, so the parabola was
     always launched at 60°. The rule says it; the angle given draws another parabola."""
-    rule = figures_typst.FAMILIES["mechanics"].rules
+    rule = typst_families.FAMILIES["mechanics"].rules
     (chrono,) = [line for line in rule.splitlines() if line.startswith("- a chronophotography")]
     assert "`angle`" in chrono and "horizontal" in chrono
     drawn = lambda body: figures_typst.compile_svg("mechanics", f"#chronophotography({body})")  # noqa: E731
@@ -861,7 +861,7 @@ def test_a_throws_angle_is_the_descriptions():
 def test_a_slopes_angle_takes_the_lessons_name():
     """A lesson naming the slope's angle θ: α was always written. `theta` names it, the rule
     says so; without it, α as before."""
-    assert "`theta` the angle's name when the description names it" in figures_typst.FAMILIES["mechanics"].rules
+    assert "`theta` the angle's name when the description names it" in typst_families.FAMILIES["mechanics"].rules
     slope = '#mechanics(support: "slope", angle: 25, vectors: (("P", "down"),){})'
     drawn = lambda more: figures_typst.compile_svg("mechanics", slope.format(more))  # noqa: E731
     assert drawn("") == drawn(", theta: $alpha$")
@@ -907,7 +907,7 @@ def test_a_body_on_a_track_drawn_as_the_rule_says():
     """A skater on a U ramp drawn as SVG by hand: a stick figure at a random tilt, once at B
     instead of A, its texts placed by eye. The rule's own track compiles; a point that isn't
     the track's refused, saying which are."""
-    rule = figures_typst.FAMILIES["mechanics"].rules
+    rule = typst_families.FAMILIES["mechanics"].rules
     (call,) = re.findall(r"`(#track\([^`]*\))`", rule)
     assert figures.clean(figures_typst.compile_svg("mechanics", call)).startswith("<svg")
     with pytest.raises(figures_typst.Unusable, match="no point of the track"):
@@ -1102,7 +1102,7 @@ def test_a_cram_bond_is_narrow_at_the_atom_it_leaves(bond):
     near_c = max(ink[: len(ink) // 4] or [0])
     near_h = max(ink[-len(ink) // 4 :] or [0])
     assert near_c < near_h, (near_c, near_h)
-    rule = (figures_typst.RULES / "chemistry.md").read_text(encoding="utf-8")
+    rule = (typst_families.RULES / "chemistry.md").read_text(encoding="utf-8")
     assert f"`{bond}()`" in rule
 
 
@@ -1112,10 +1112,10 @@ def _chemistry_value(tmp_path, expression: str):
 
     page = tmp_path / "query.typ"
     page.write_text(
-        figures_typst.FAMILIES["chemistry"].preamble + f"\n#metadata({expression}) <value>\n", encoding="utf-8"
+        typst_families.FAMILIES["chemistry"].preamble + f"\n#metadata({expression}) <value>\n", encoding="utf-8"
     )
     found = typst.query(
-        str(page), "<value>", field="value", one=True, format="json", package_path=str(figures_typst.packages())
+        str(page), "<value>", field="value", one=True, format="json", package_path=str(typst_packages.packages())
     )
     return json.loads(found)
 
@@ -1128,7 +1128,7 @@ def test_the_periodic_tables_elements_are_its_own(tmp_path):
     places = _chemistry_value(tmp_path, "(1, 2, 11, 18, 19, 26, 57, 58, 72, 118).map(z => _place(z))")
     assert places == [[1, 1], [1, 18], [3, 1], [3, 18], [4, 1], [4, 8], [6, 3], None, [6, 4], [7, 18]]
     assert _chemistry_value(tmp_path, "_elements.at(10)") == "Na"
-    kinds = dict(re.findall(r'"(\w+)": (.*?)(?=; "\w+": |$)', figures_typst.KINDS))
+    kinds = dict(re.findall(r'"(\w+)": (.*?)(?=; "\w+": |$)', typst_families.KINDS))
     assert "periodic table" in kinds["chemistry"] and "nor the periodic table" in kinds["table"]
     # a family's colour, a hidden element: drawn so; a symbol it lacks refused
     plain = figures_typst.compile_svg("chemistry", "#periodic-table()")
@@ -1143,7 +1143,7 @@ def test_the_periodic_tables_elements_are_its_own(tmp_path):
 def test_the_chemistry_rules_molecules_and_reactions_compile_readable():
     """Every molecule, formula and reaction the rule shows compiles and reads on a card: a
     reaction of three molecules at typed-smiles' own sizes was refused as too small."""
-    rule = figures_typst.FAMILIES["chemistry"].rules
+    rule = typst_families.FAMILIES["chemistry"].rules
     calls = [c for c in re.findall(r"`#?((?:smiles|ce|reaction|grid)\([^`]*\))`", rule) if "..." not in c]
     assert any(c.startswith("reaction(") for c in calls) and any("show-h" in c for c in rule.split("`"))
     for call in calls:

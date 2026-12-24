@@ -6,14 +6,14 @@ import re
 
 import pytest
 
-from notosaurus_core import figures, figures_typst
+from notosaurus_core import figures, figures_typst, typst_families
 
 
 def test_a_package_import_dropped_not_refused():
     """The AI imports its family's package again (the preamble gives it): the line dropped, the
     figure compiled at once, no call lost. A file's import or include still refused."""
-    typst = (figures_typst.RULES / "graph.typ").read_text(encoding="utf-8")
-    example = typst.split(figures_typst.EXAMPLE)[1]
+    typst = (typst_families.RULES / "graph.typ").read_text(encoding="utf-8")
+    example = typst.split(typst_families.EXAMPLE)[1]
     again = '#import "@preview/lilaq:0.7.0" as lq\n' + example
     assert figures_typst.source("graph", again).count('#import "@preview/lilaq') == 1  # the preamble's
     assert figures.clean(figures_typst.compile_svg("graph", again)).startswith("<svg")
@@ -250,8 +250,8 @@ def test_the_common_rule_leaves_a_title_the_description_asks_for():
     """« no title, no caption »: a graph whose description asks for its title (« titre "loi
     d'Ohm U = R × I" ») drawn without it, 5 times out of 6. A title of the AI's own still
     left out, one the description asks for written."""
-    assert "no title, no caption" not in figures_typst.COMMON
-    assert "no title or caption of your own (one the description asks for" in figures_typst.COMMON
+    assert "no title, no caption" not in typst_families.COMMON
+    assert "no title or caption of your own (one the description asks for" in typst_families.COMMON
 
 
 def test_latex_in_a_formula_written_as_typst():

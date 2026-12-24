@@ -12,7 +12,7 @@ import tarfile
 
 import pytest
 
-from notosaurus_core import atlas_lock, figures_typst, files
+from notosaurus_core import atlas_lock, files, typst_packages
 
 REAL = atlas_lock.locked_archive()  # (fetched by conftest), before any test's lock
 REAL_HISTORY = atlas_lock.locked_archive(atlas_lock.HISTORY)
@@ -120,13 +120,13 @@ def test_the_packages_unpacked_with_the_locked_atlas_another_lock_another_folder
     another archive (its sha256), the same version, a folder of its own, that archive's."""
     lock(_repacked("one.txt"))
     version = atlas_lock.locked()[atlas_lock.ATLAS].version
-    first = figures_typst.packages()
+    first = typst_packages.packages()
     assert (first / "preview" / "notosaurus-atlas" / version / "one.txt").is_file()
     assert (first / "preview" / "cetz").is_dir()
     assert (first / "preview" / "notosaurus-atlas-history" / version / "history.cbor").is_file()
     lock(_repacked("two.txt"))
     (files.cache_dir("downloads") / f"notosaurus-atlas-{version}.tar.gz").unlink()  # (the same file name)
-    second = figures_typst.packages()
+    second = typst_packages.packages()
     assert second != first and (second / "preview" / "notosaurus-atlas" / version / "two.txt").is_file()
 
 
@@ -135,10 +135,10 @@ def test_an_older_atlas_beside_the_packages_left_out(lock, tmp_path, monkeypatch
     unpacked with the locked one; the committed archives all are."""
     lock(_repacked("one.txt"))
     archives = tmp_path / "archives"
-    shutil.copytree(figures_typst.ARCHIVES, archives, ignore=shutil.ignore_patterns("notosaurus-atlas*"))
+    shutil.copytree(typst_packages.ARCHIVES, archives, ignore=shutil.ignore_patterns("notosaurus-atlas*"))
     (archives / "notosaurus-atlas-0.1.0.tar.gz").write_bytes(b"old")
     (archives / "notosaurus-atlas-history-0.1.0.tar.gz").write_bytes(b"old")
-    monkeypatch.setattr(figures_typst, "ARCHIVES", archives)
-    names = [a.name for a in figures_typst.archives()]
+    monkeypatch.setattr(typst_packages, "ARCHIVES", archives)
+    names = [a.name for a in typst_packages.archives()]
     assert "notosaurus-atlas-0.1.0.tar.gz" not in names and "notosaurus-atlas-history-0.1.0.tar.gz" not in names
     assert sum(n.startswith("notosaurus-atlas") for n in names) == 2 and any(n.startswith("cetz-") for n in names)

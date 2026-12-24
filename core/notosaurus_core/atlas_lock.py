@@ -5,7 +5,7 @@ release pinned by LOCK (each one's version, its archive's URL and sha256: tools/
 writes it), their archives never committed. Each found
 beside the other packages' archives (typst/) when shipped there (the add-on, the Docker images,
 CI: `python -m notosaurus_core.atlas_lock` when they are built), else in the cache, downloaded
-there once (fetch_locked); nothing downloaded when a figure is compiled (figures_typst.packages).
+there once (fetch_locked); nothing downloaded when a figure is compiled (typst_packages.packages).
 Only the standard library: the add-on's build runs it without the dependencies.
 """
 
@@ -23,7 +23,7 @@ from pathlib import Path
 from . import files
 from .errors import AppError
 
-ARCHIVES = Path(__file__).parent / "typst"  # figures_typst.ARCHIVES
+ARCHIVES = Path(__file__).parent / "typst"  # typst_packages.ARCHIVES
 ATLAS, HISTORY = "notosaurus-atlas", "notosaurus-atlas-history"
 LOCK = ARCHIVES / "atlas.lock.json"
 DOWNLOAD_S = 120

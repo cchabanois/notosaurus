@@ -10,7 +10,7 @@ from typing import Any, Literal, NamedTuple
 
 from pydantic import BaseModel, Field
 
-from . import ai, figure_svg, figures, figures_typst
+from . import ai, figure_svg, figures, figures_typst, typst_credits, typst_families
 from .calls import ExtractionError, Image
 from .config import AIConfig
 from .errors import AppError, loggable
@@ -61,7 +61,7 @@ class MadeFigure(NamedTuple):
     engine: Literal["typst", "svg"]
     family: str
     careful: bool
-    typst: str = ""  # its Typst, what it was drawn with (figures_typst.made_with)
+    typst: str = ""  # its Typst, what it was drawn with (typst_credits.made_with)
     panels: tuple["MadeFigure", ...] = ()  # a figure in panels (family "panels"): each one drawn
     notes: tuple[FigureNote, ...] = ()  # what it couldn't draw as asked, told to the user
 
@@ -115,10 +115,10 @@ def _from_previous(body: str) -> str:
 
 def credits(made: MadeFigure) -> list[str]:
     """What drew a figure, credited where it shows: Typst and the packages its Typst uses
-    (figures_typst.made_with), its panels' together; none for a drawing in SVG."""
+    (typst_credits.made_with), its panels' together; none for a drawing in SVG."""
     if made.panels:
         return list(dict.fromkeys(name for panel in made.panels for name in credits(panel)))
-    return figures_typst.made_with(made.family, made.typst) if made.engine == "typst" else []
+    return typst_credits.made_with(made.family, made.typst) if made.engine == "typst" else []
 
 
 async def draw_figure(
@@ -203,11 +203,11 @@ async def made_figure(
 
 
 async def _panels(s: AIConfig, description: str) -> list:
-    """A figure in panels split into them (figures_typst.Panels), from left to right: [] when
+    """A figure in panels split into them (typst_families.Panels), from left to right: [] when
     the AI's answer can't be used, or gives fewer than two."""
     try:
         split = await ai._ask_provider(
-            s, [], f"Figure: {description.strip()}", figures_typst.Panels, figures_typst.PANELS_RULES, light=True
+            s, [], f"Figure: {description.strip()}", typst_families.Panels, typst_families.PANELS_RULES, light=True
         )
     except ExtractionError as e:
         if e.code not in figures.UNUSABLE:
@@ -286,7 +286,7 @@ async def _figure_family(s: AIConfig, description: str, kind: str = "", problem:
     for nothing, and a correction's figure is drawn again from its own, in its family."""
     if s.llm == "fake" or not s.typst or not figures_typst.available():
         return "other"
-    known = kind in figures_typst.FAMILIES or kind == "other"
+    known = kind in typst_families.FAMILIES or kind == "other"
     if known and not problem.strip():
         return kind
     text = f"Figure: {description.strip()}"
@@ -299,7 +299,7 @@ async def _figure_family(s: AIConfig, description: str, kind: str = "", problem:
             "it, if one does now; other only when none does, or when it is asked."
         )
     try:
-        picked = await ai._ask_provider(s, [], text, figures_typst.Kind, figures_typst.FAMILY_RULES, light=True)
+        picked = await ai._ask_provider(s, [], text, typst_families.Kind, typst_families.FAMILY_RULES, light=True)
     except ExtractionError as e:
         if e.code not in figures.UNUSABLE:
             raise
@@ -311,8 +311,8 @@ async def _drawn(s: AIConfig, text: str, description: str, family: str, light: b
     """A figure drawn once, cleaned: in Typst with its family's package and rule (asked again
     once, told what Typst said, when it doesn't compile), else as SVG (family "other", Typst
     refusing it twice; the demo: figure_svg.drawn)."""
-    if family in figures_typst.FAMILIES:
-        rules = figures_typst.FAMILIES[family].rules + figures_typst.COMMON
+    if family in typst_families.FAMILIES:
+        rules = typst_families.FAMILIES[family].rules + typst_families.COMMON
         asked = text
         small: figures_typst.TooSmall | None = None  # the most readable drawing too small, its body
         small_body = ""

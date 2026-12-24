@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 import typst
 
-from notosaurus_core import figures_typst, text_size
+from notosaurus_core import figures_typst, text_size, typst_families, typst_packages, typst_svg
 from notosaurus_core.figures_typst import Unusable
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -32,7 +32,7 @@ def test_an_icon_chosen_by_an_english_word_in_any_family():
     assert len(text_size.icons_px(figures_typst.compile_svg("timeline", timeline))) == 1
 
 
-@pytest.mark.parametrize("family", sorted(figures_typst.FAMILIES))
+@pytest.mark.parametrize("family", sorted(typst_families.FAMILIES))
 def test_every_family_draws_an_icon(family):
     """common.md tells the AI it may use icon() in any family: each preamble has common.typ's
     functions, a pictogram never an unknown variable (a figure refused, another paid call)."""
@@ -45,11 +45,11 @@ def test_an_unknown_word_draws_the_figure_without_its_icon():
     drawing), no icon in its place, never one guessed, the text beside it kept; the word
     kept for the caller (the bench: what to tag next)."""
     missing: list[str] = []
-    token = figures_typst.icons_missing.set(missing)
+    token = typst_svg.icons_missing.set(missing)
     try:
         svg = figures_typst.compile_svg("diagram", _scheme('#icon("zzyzx") Usine', '#icon("factory") Ferme'))
     finally:
-        figures_typst.icons_missing.reset(token)
+        typst_svg.icons_missing.reset(token)
     assert len(text_size.icons_px(svg)) == 1 and missing == ["zzyzx"]
     assert "notosaurus-icon-missing" not in svg
 
@@ -111,7 +111,7 @@ def test_a_figure_without_icons_never_reads_their_index(tmp_path):
     """The index is read when an icon is drawn, never when common.typ is merely imported: a
     figure without icons compiles with the index unreadable."""
     packages = tmp_path / "packages"
-    shutil.copytree(figures_typst.packages(), packages)
+    shutil.copytree(typst_packages.packages(), packages)
     (index,) = packages.glob("preview/notosaurus-icons/*/index.json")
     index.write_text("not JSON", encoding="utf-8")
 
@@ -173,11 +173,11 @@ def test_a_phrase_is_never_taken_for_its_last_word():
     """A phrase no icon has draws none: its last word isn't its thing (a sperm cell isn't a
     cell, a lab stand isn't a lectern); one the index has gives its own (sperm cell)."""
     missing: list[str] = []
-    token = figures_typst.icons_missing.set(missing)
+    token = typst_svg.icons_missing.set(missing)
     try:
         svg = figures_typst.compile_svg("diagram", _scheme('#icon("lab stand") Support', '#icon("sperm cell") X'))
     finally:
-        figures_typst.icons_missing.reset(token)
+        typst_svg.icons_missing.reset(token)
     assert missing == ["lab stand"] and len(text_size.icons_px(svg)) == 1
     assert _words()["sperm cell"] == "sperm-cell"
 

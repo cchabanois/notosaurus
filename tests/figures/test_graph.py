@@ -6,13 +6,13 @@ import re
 import pytest
 
 from figures.support import _glyphs, drawn_size
-from notosaurus_core import figures, figures_typst
+from notosaurus_core import figures, figures_typst, typst_families
 
 
 def test_a_coordinate_frame_as_the_graph_rule_writes_it():
     """Points in a coordinate frame (reading or placing coordinates), each call as the graph
     rule gives it: drawn, its grid with it (a line per unit: more lines than without it)."""
-    lines = figures_typst.FAMILIES["graph"].rules.splitlines()
+    lines = typst_families.FAMILIES["graph"].rules.splitlines()
     rule = next(line for line in lines if line.startswith("- a coordinate frame"))
     calls = re.findall(r"`((?:#show: lq\.set-grid|named\(lq\.scatter|lq\.place)[^`]*)`", rule)
     assert len(calls) == 3, calls  # the grid, a point named, the origin's name
@@ -27,7 +27,7 @@ def test_a_coordinate_frame_as_the_graph_rule_writes_it():
 def test_the_graph_rules_example_is_orthonormal():
     """The graph rule asks for an orthonormal frame, width / height = xlim's length / ylim's,
     exactly: its example does so (the model copies the example before it reads the rule)."""
-    typst = (figures_typst.RULES / "graph.typ").read_text(encoding="utf-8")
+    typst = (typst_families.RULES / "graph.typ").read_text(encoding="utf-8")
     width, height = (float(n) for n in re.search(r"width: ([\d.]+)cm, height: ([\d.]+)cm", typst).groups())
     x0, x1, y0, y1 = (
         float(n) for n in re.search(r"xlim: \(([-\d.]+), ([-\d.]+)\), ylim: \(([-\d.]+), ([-\d.]+)\)", typst).groups()
@@ -38,7 +38,7 @@ def test_the_graph_rules_example_is_orthonormal():
 def test_the_graph_rules_own_fragments_compile():
     """What the graph rule shows besides its example (the axis's ticks, points, a line)
     compiles too, in that example: a fragment out of step makes every graph with it fail."""
-    rules = figures_typst.FAMILIES["graph"].rules
+    rules = typst_families.FAMILIES["graph"].rules
     example = re.search(r"exactly so:\n(.*?)\n- ", rules, re.S).group(1)
     starts = r"xaxis: |lq\.scatter|lq\.line|lq\.place|named\(|asymptote\(|dimension\("
     fragments = re.findall(rf"`((?:{starts})[^`]*)`", rules)
@@ -53,7 +53,7 @@ def test_a_graphs_surface_filled_as_the_rule_says():
     filling (`lq.area-between`, `lq.polygon`, `lq.area`), refused twice, the figure drawn as
     SVG by eye 8 times in 8. The rule's calls compile and fill between the bounds, computed
     from the functions; the name placed inside, at the surface's centre."""
-    rules = figures_typst.FAMILIES["graph"].rules
+    rules = typst_families.FAMILIES["graph"].rules
     example = re.search(r"exactly so:\n(.*?)\n- ", rules, re.S).group(1)
     calls = re.findall(r"`(area(?:-name)?\([^`]*\))`", rules)
     assert len(calls) == 3
@@ -157,7 +157,7 @@ def test_where_two_curves_meet_computed_and_marked():
     svg = lambda options: figures_typst.compile_svg("graph", drawn.format(options))  # noqa: E731
     # each part kept (a diagram's elements are dictionaries: several merged into the last)
     assert len({svg(""), svg(", lines: true"), svg(", label: auto"), svg(", lines: true, label: auto")}) == 4
-    assert "meet(" in figures_typst.FAMILIES["graph"].rules
+    assert "meet(" in typst_families.FAMILIES["graph"].rules
 
 
 def test_a_data_graphs_axis_at_its_frames_start():
@@ -170,7 +170,7 @@ def test_a_data_graphs_axis_at_its_frames_start():
         "  lq.plot((1800, 1927, 1960, 1999, 2022), (1, 2, 3, 6, 8), mark: none))"
     )
     width = lambda body: drawn_size("graph", body)[0] / 28.35  # noqa: E731  (cm)
-    assert "yaxis: (position: 1780)" in figures_typst.FAMILIES["graph"].rules
+    assert "yaxis: (position: 1780)" in typst_families.FAMILIES["graph"].rules
     assert width(body.format(axis=" yaxis: (position: 1780),")) < 10
     assert width(body.format(axis="")) < 10
 
@@ -250,7 +250,7 @@ def test_an_asymptote_across_the_frame_broken_at_the_axis_numbers():
     assert _dashes(figures_typst.compile_svg("graph", frame.format("asymptote(y: 0, label: none)"))) == []
     # away from the numbers, a line drawn whole
     assert len(_dashes(figures_typst.compile_svg("graph", frame.format("asymptote(y: 2.5, label: none)")))) == 1
-    assert "asymptote(" in figures_typst.FAMILIES["graph"].rules
+    assert "asymptote(" in typst_families.FAMILIES["graph"].rules
 
 
 def test_an_asymptote_named_by_its_equation_where_no_curve_is():
@@ -308,7 +308,7 @@ def test_a_curves_name_set_along_it_clear_of_what_is_drawn():
     # a segment (`lq.line`, its ends kept by line-kept) through it: the name moved too
     segment = f"lq.line(({cx}, {cy - 1}), ({cx}, {cy + 1}))"
     assert abs(name(f"{segment}, {line}")[0] - cx) > 0.3
-    assert "named(" in figures_typst.FAMILIES["graph"].rules
+    assert "named(" in typst_families.FAMILIES["graph"].rules
     assert "line-kept(" in figures_typst.source("graph", "#lq.diagram(lq.line((0, 0), (1, 1)))")
 
 
@@ -383,7 +383,7 @@ def test_a_curve_by_conditions_and_the_point_it_defines():
         figures_typst.compile_svg("graph", "#meet-x(x => x, x => 5, 0, 1)")
     with pytest.raises(figures_typst.Unusable, match="2 times"):
         figures_typst.compile_svg("graph", "#meet-x(x => calc.pow(x, 2) - 1, x => 0, -3, 3)")
-    lines = figures_typst.FAMILIES["graph"].rules.splitlines()
+    lines = typst_families.FAMILIES["graph"].rules.splitlines()
     starts = ("- a curve the description gives by conditions", "- a point the curve defines")
     rule = "\n".join(line for line in lines if line.startswith(starts))
     lets = re.findall(r"`(#let [^`]*)`", rule)
@@ -542,7 +542,7 @@ def test_rectangles_under_a_curve_computed(side, heights):
     body = f"""{check}
 #lq.diagram(width: 4cm, height: 4cm, xlim: (0, 4), ylim: (0, 16), rectangles(x => x * x, 0, 4, 4, side: "{side}"))"""
     assert figures_typst.compile_svg("graph", body).startswith("<svg")
-    rule = figures_typst.FAMILIES["graph"].rules
+    rule = typst_families.FAMILIES["graph"].rules
     (call,) = re.findall(r"`(rectangles\([^`]*\))`", rule)
     assert figures_typst.compile_svg("graph", f"#lq.diagram(width: 4cm, height: 4cm, {call})").startswith("<svg")
 
@@ -569,7 +569,7 @@ def test_an_axis_number_a_curve_runs_over_left_out():
 
 
 def test_the_graph_rule_names_a_point_by_named():
-    rule = figures_typst.FAMILIES["graph"].rules
+    rule = typst_families.FAMILIES["graph"].rules
     (call,) = re.findall(r"`(named\(lq\.scatter\(\(0,\)[^`]*\))`", rule)
     body = f"#lq.diagram(width: 5cm, height: 5cm, xlim: (-2, 2), ylim: (-2, 2), {call})"
     assert figures_typst.compile_svg("graph", body).startswith("<svg")

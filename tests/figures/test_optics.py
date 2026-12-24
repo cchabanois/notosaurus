@@ -9,17 +9,17 @@ import re
 import pytest
 import typst
 
-from notosaurus_core import figures, figures_typst
+from notosaurus_core import figures, figures_typst, typst_families, typst_packages
 
 
 def _value(tmp_path, expression: str):
     """What the optics preamble computes, read back (a Typst value, as JSON)."""
     page = tmp_path / "query.typ"
     page.write_text(
-        figures_typst.FAMILIES["optics"].preamble + f"\n#metadata({expression}) <value>\n", encoding="utf-8"
+        typst_families.FAMILIES["optics"].preamble + f"\n#metadata({expression}) <value>\n", encoding="utf-8"
     )
     found = typst.query(
-        str(page), "<value>", field="value", one=True, format="json", package_path=str(figures_typst.packages())
+        str(page), "<value>", field="value", one=True, format="json", package_path=str(typst_packages.packages())
     )
     return json.loads(found)
 
@@ -28,13 +28,13 @@ def test_light_rays_are_a_family_of_their_own():
     """Refraction and a lens's image were SVG drawn by the AI: an incident ray's arrow pointing
     away from the surface, rays not meeting at B', angles by eye. A family of its own, picked
     for them, never for a diffraction or a shadow."""
-    assert "optics" in figures_typst.FAMILIES and "optics" in figures_typst.FigureKind.__args__
-    kind = figures_typst.KINDS.split('"optics":')[1].split(";")[0]
+    assert "optics" in typst_families.FAMILIES and "optics" in typst_families.FigureKind.__args__
+    kind = typst_families.KINDS.split('"optics":')[1].split(";")[0]
     assert "refracted or reflected" in kind and "converging lens" in kind and "never a diffraction" in kind
 
 
 def test_the_rules_calls_compile():
-    rule = (figures_typst.RULES / "optics.md").read_text(encoding="utf-8")
+    rule = (typst_families.RULES / "optics.md").read_text(encoding="utf-8")
     calls = [c for c in re.findall(r"`(#(?:refraction|lens|telescope)\([^`]*\))`", rule) if "…" not in c]
     assert calls  # its example (a refraction) compiles in test_each_familys_rule_example_compiles
     for call in calls:
@@ -109,7 +109,7 @@ def test_a_telescopes_ray_path_is_computed(tmp_path):
     real = _value(tmp_path, "afocal-path(90, 10, 3)")
     assert (real["f2"], real["angle"]) == (pytest.approx(18), pytest.approx(5))
     assert real["t2"] == pytest.approx(5 * math.tan(math.radians(5)))
-    kind = figures_typst.KINDS.split('"optics":')[1].split(";")[0]
+    kind = typst_families.KINDS.split('"optics":')[1].split(";")[0]
     assert "telescope" in kind
     asked = figures_typst.compile_svg("optics", '#telescope(focal1: 5, focal2: 1, angle: 8, hidden: ("alpha2",))')
     assert asked != figures_typst.compile_svg("optics", "#telescope(focal1: 5, focal2: 1, angle: 8)")

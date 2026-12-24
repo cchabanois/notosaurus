@@ -51,7 +51,15 @@ sys.path[:0] = [str(ROOT), str(ROOT / "core"), str(ROOT / "tools")]
 
 from bench import CLIENT, relay  # noqa: E402
 
-from notosaurus_core import ai, figure_labels, figure_making, figure_svg, figures, figures_typst  # noqa: E402
+from notosaurus_core import (  # noqa: E402
+    ai,
+    figure_labels,
+    figure_making,
+    figure_svg,
+    figures,
+    figures_typst,
+    typst_svg,
+)
 from notosaurus_core.calls import Image  # noqa: E402
 from notosaurus_core.config import AIConfig  # noqa: E402
 
@@ -88,7 +96,7 @@ def draw_local(case: dict) -> dict:
     refused: list[dict] = []
     token = figure_making.refusals.set(refused)
     missing: list[str] = []  # the icons asked for that no icon gives (drawn without them)
-    icons = figures_typst.icons_missing.set(missing)
+    icons = typst_svg.icons_missing.set(missing)
     answered: list[dict] = []  # the AI's SVG drawings, the one kept saved with its labels
     answers = figure_svg.answers.set(answered)
     try:
@@ -108,7 +116,7 @@ def draw_local(case: dict) -> dict:
         }
     finally:
         figure_making.refusals.reset(token)
-        figures_typst.icons_missing.reset(icons)
+        typst_svg.icons_missing.reset(icons)
         figure_svg.answers.reset(answers)
     seconds = round(time.monotonic() - start, 1)
     # a figure in panels: its panels' families and Typst, each said (its SVG kept as drawn)

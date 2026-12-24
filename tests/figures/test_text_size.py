@@ -5,7 +5,7 @@ import re
 
 import pytest
 
-from notosaurus_core import figures, figures_typst, text_size
+from notosaurus_core import figures, figures_typst, text_size, typst_families
 
 MARGIN = 12  # a Typst figure's page: 6 pt each side
 
@@ -20,7 +20,7 @@ def _width_for(px: float) -> float:
     return 11 * text_size.CARD_PX[0] / px - MARGIN
 
 
-@pytest.mark.parametrize("family", sorted(figures_typst.FAMILIES))
+@pytest.mark.parametrize("family", sorted(typst_families.FAMILIES))
 def test_every_familys_text_too_small_to_read_refused(family):
     """A figure so wide that its text, fitted to a phone's card, is under its family's least
     (MIN_TEXT_PX, or MIN_TEXT_PX_SET: a timeline's, set by its preamble): refused, told the

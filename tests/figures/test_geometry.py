@@ -12,7 +12,7 @@ import pytest
 import typst
 
 from figures.support import _glyphs, drawn_size
-from notosaurus_core import figures, figures_typst
+from notosaurus_core import figures, figures_typst, typst_families, typst_packages
 
 
 def test_a_number_lines_points_and_numbers_placed_from_their_values():
@@ -39,7 +39,7 @@ def test_a_number_lines_points_and_numbers_placed_from_their_values():
 
 def test_the_geometry_rules_number_lines_compile():
     """Every number line the geometry rule shows compiles in a canvas, as the AI copies them."""
-    rules = figures_typst.FAMILIES["geometry"].rules
+    rules = typst_families.FAMILIES["geometry"].rules
     rule = next(line for line in rules.splitlines() if line.startswith("- a number line"))
     calls = re.findall(r"`(ctz-draw-number-line\([^`]*\))`", rule)
     assert calls
@@ -49,12 +49,12 @@ def test_the_geometry_rules_number_lines_compile():
 
 def _measured(expression: str):
     """What a Typst expression of the geometry preamble gives (its functions' arithmetic)."""
-    document = figures_typst.FAMILIES["geometry"].preamble.split(figures_typst.EXAMPLE)[0]
+    document = typst_families.FAMILIES["geometry"].preamble.split(typst_families.EXAMPLE)[0]
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "measure.typ"
         path.write_text(f"{document}\n#metadata({expression}) <measured>\n", encoding="utf-8")
         found = typst.query(
-            str(path), "<measured>", field="value", one=True, root=folder, package_path=str(figures_typst.packages())
+            str(path), "<measured>", field="value", one=True, root=folder, package_path=str(typst_packages.packages())
         )
     return json.loads(found)
 
@@ -239,7 +239,7 @@ def test_a_length_written_beside_its_segment_never_on_it():
     # the dimension line: farther from [AB] than [AM]'s label reaches, whatever the label
     longer = both.replace("[2 cm]", "[2,25 cm]")
     assert svg("geometry", longer) != svg("geometry", both)
-    assert "ctz-draw-length" in figures_typst.FAMILIES["geometry"].rules
+    assert "ctz-draw-length" in typst_families.FAMILIES["geometry"].rules
 
 
 @pytest.mark.parametrize(
@@ -268,14 +268,14 @@ def test_a_vector_drawn_with_its_arrow():
     assert vector.count("<path") > segment.count("<path")  # the head
     named = figure.format('ctz-draw-vector("A", "B", label: $arrow(A B)$, away: "C")')
     assert figures_typst.compile_svg("geometry", named) != vector
-    assert "ctz-draw-vector" in figures_typst.FAMILIES["geometry"].rules
+    assert "ctz-draw-vector" in typst_families.FAMILIES["geometry"].rules
 
 
 def test_a_coordinate_frame_drawn_as_the_geometry_rule_says():
     """A circle or a line in a coordinate frame: the rule's own calls compile (the AI wrote
     ctz-draw-axes(-2, 6, -3, 5), positional, refused by Typst 3 times in 3: no frame was
     described), the axes' arrows past the grid's last numbers."""
-    rule = (figures_typst.RULES / "geometry.md").read_text(encoding="utf-8")
+    rule = (typst_families.RULES / "geometry.md").read_text(encoding="utf-8")
     calls = re.findall(r"`(ctz-draw-(?:grid|axes)\(xmin:[^`]*\))`", rule)
     assert len(calls) == 2
     body = '#ctz-canvas({{\n  ctz-init()\n  {}\n  {}\n  ctz-def-points(Ω: (2, 1))\n  ctz-draw-circle-r("Ω", 3)\n}})'
@@ -307,7 +307,7 @@ def test_points_on_the_unit_circle_joined_and_named_as_the_rule_says():
     circle = "#ctz-canvas({{ ctz-init()\n ctz-draw-unit-circle(angles: ((0, $1$), (120, $j$), (240, $j^2$)){}) }})"
     joined = figures_typst.compile_svg("geometry", circle.format(", join: true"))
     assert joined != figures_typst.compile_svg("geometry", circle.format(""))
-    rule = (figures_typst.RULES / "geometry.md").read_text(encoding="utf-8")
+    rule = (typst_families.RULES / "geometry.md").read_text(encoding="utf-8")
     call = re.search(r"`(ctz-draw-labels\(B: \(pos: [^`]*label: [^`]*\)\))`", rule)
     assert call
     body = f"#ctz-canvas({{ ctz-init()\n ctz-def-points(A: (0, 0), B: (2, 1))\n {call[1]} }})"
@@ -320,7 +320,7 @@ def test_the_rule_says_where_a_perpendiculars_points_are():
     a line 13 units long on a circle of 6, the circle shrunk (1 drawing in 3). They are at the
     reference segment's length on each side of the point: a tangent at A to a circle of radius
     3, drawn through them, as high as the circle."""
-    rule = (figures_typst.RULES / "geometry.md").read_text(encoding="utf-8")
+    rule = (typst_families.RULES / "geometry.md").read_text(encoding="utf-8")
     assert "ctz-def-perp, ctz-def-para and ctz-def-mediator give are near" in rule
     tangent = """#ctz-canvas({
   ctz-init()
@@ -375,7 +375,7 @@ def test_a_translations_image_placed_clear_of_its_figure():
   ctz-draw-vector("A", "A'")
 })"""
     figures_typst.compile_svg("geometry", body)
-    rule = figures_typst.FAMILIES["geometry"].rules
+    rule = typst_families.FAMILIES["geometry"].rules
     (call,) = re.findall(r"`(ctz-def-translation-image\([^`]*\))`", rule)
     points = "ctz-def-points(A: (0, 0), B: (3, 0.5), C: (1, 2.5))"
     example = f'#ctz-canvas({{ ctz-init(); {points}; {call}; ctz-draw-vector("A", "A\'") }})'
@@ -401,7 +401,7 @@ def test_a_lottery_wheel_drawn_from_its_counts():
     assert figures_typst.compile_svg("geometry", body).startswith("<svg")
     with pytest.raises(figures_typst.Unusable, match="sectors"):
         figures_typst.compile_svg("geometry", "#wheel(sectors: ((0.5, red),))")
-    rule = figures_typst.FAMILIES["geometry"].rules
+    rule = typst_families.FAMILIES["geometry"].rules
     (call,) = re.findall(r"`(#wheel\([^`]*\))`", rule)
     assert figures_typst.compile_svg("geometry", call).startswith("<svg")
 
@@ -432,7 +432,7 @@ def test_a_triangle_built_from_its_sides():
             "#ctz-canvas({ ctz-init(); ctz-def-points(A: (0, 0), B: (9, 0)); "
             'ctz-def-triangle-sss("C", "A", "B", 3, 4) })',
         )
-    rule = figures_typst.FAMILIES["geometry"].rules
+    rule = typst_families.FAMILIES["geometry"].rules
     calls = "; ".join(re.findall(r"`(ctz-def-triangle-sss\([^`]*\)|ctz-draw-compass-arc\([^`]*\))`", rule))
     body = f"#ctz-canvas({{ ctz-init(); ctz-def-points(A: (0, 0), B: (6, 0)); {calls} }})"
     assert figures_typst.compile_svg("geometry", body).startswith("<svg")
@@ -453,7 +453,7 @@ def test_a_protractor_laid_on_its_angle():
         "geometry", draw.format(x="(0, 4)", opts="")
     )
     assert figures_typst.compile_svg("geometry", draw.format(x="(4, 0)", opts=", clockwise: true")).startswith("<svg")
-    rule = figures_typst.FAMILIES["geometry"].rules
+    rule = typst_families.FAMILIES["geometry"].rules
     (call,) = re.findall(r"`(ctz-draw-protractor\([^`]*\))`", rule)
     body = f"#ctz-canvas({{ ctz-init(); ctz-def-points(O: (0, 0), X: (4, 0)); {call} }})"
     assert figures_typst.compile_svg("geometry", body).startswith("<svg")
@@ -462,7 +462,7 @@ def test_a_protractor_laid_on_its_angle():
 def test_the_rule_writes_an_angles_name_under_its_hat():
     """An angle's name was written (BAC) once in 3, not at all once: the rule shows it under
     its hat, the vertex in the middle, and the call compiles."""
-    rule = figures_typst.FAMILIES["geometry"].rules
+    rule = typst_families.FAMILIES["geometry"].rules
     assert "name: true" in rule and "never (BAC)" in rule
     body = (
         "#ctz-canvas({ ctz-init(); ctz-def-points(A: (0, 0), B: (4, 0), C: (3, 2.5)); "
@@ -620,7 +620,7 @@ def test_an_angles_name_written_by_its_function():
         "assert(_name-chars($hat(B A C)$) == 3, message: repr(_name-chars($hat(B A C)$))) }) })"
     )
     assert figures_typst.compile_svg("geometry", width).startswith("<svg")
-    rule = figures_typst.FAMILIES["geometry"].rules
+    rule = typst_families.FAMILIES["geometry"].rules
     assert "never (BAC)" in rule
     (call,) = re.findall(r"`(ctz-draw-angle\([^`]*name: true\))`", rule)
     body = f"#ctz-canvas({{ ctz-init(); ctz-def-points(A: (0, 0), B: (4, 0), C: (3, 2.5)); {call} }})"
@@ -667,7 +667,7 @@ def test_a_relation_written_under_the_whole_figure():
   }), ())
 })"""
     assert figures_typst.compile_svg("geometry", body).startswith("<svg")
-    rule = figures_typst.FAMILIES["geometry"].rules
+    rule = typst_families.FAMILIES["geometry"].rules
     (call,) = re.findall(r"`(ctz-draw-caption\([^`]*\))`", rule)
     example = f'#ctz-canvas({{ ctz-init(); ctz-def-points(A: (0, 0), B: (3, 2)); ctz-draw-segment("A", "B"); {call} }})'
     assert figures_typst.compile_svg("geometry", example).startswith("<svg")
@@ -700,7 +700,7 @@ def test_a_lines_name_off_the_axes_of_its_frame():
 def test_the_rule_names_a_line_by_its_function():
     """The rule shows a line's name by ctz-draw-line-name, never by ctz-draw-text at
     coordinates: its call compiles."""
-    rule = figures_typst.FAMILIES["geometry"].rules
+    rule = typst_families.FAMILIES["geometry"].rules
     assert "ctz-draw-text(2.2, 2" not in rule
     (call,) = set(re.findall(r"`(ctz-draw-line-name\([^`]*\))`", rule))
     body = f'#ctz-canvas({{ ctz-init(); ctz-def-points(A: (0, 0), B: (3, 1)); ctz-draw-line-add("A", "B"); {call} }})'
@@ -743,7 +743,7 @@ def test_a_symmetry_centre_placed_clear_of_its_figure():
   ctz-draw-segment("A", "A'")
 })"""
     figures_typst.compile_svg("geometry", body)
-    rule = figures_typst.FAMILIES["geometry"].rules
+    rule = typst_families.FAMILIES["geometry"].rules
     (call,) = re.findall(r"`(ctz-def-symmetry-centre\([^`]*\))`", rule)
     points = "ctz-def-points(A: (0, 0), B: (3, 0.5), C: (1, 2.5))"
     image = 'ctz-def-symmetry("A\'", "A", "O"); ctz-draw-segment("A", "A\'")'
@@ -755,7 +755,7 @@ def test_a_figures_axis_drawn_through_its_own_points():
     """An axis of symmetry with ends at coordinates of the AI's own missed an equilateral
     triangle's centre 1 drawing in 3: the rule has it through two points of the figure,
     computed (a vertex and the opposite side's midpoint)."""
-    rule = figures_typst.FAMILIES["geometry"].rules
+    rule = typst_families.FAMILIES["geometry"].rules
     assert "axis of symmetry" in rule and "never ends at coordinates of your own" in rule
 
 
@@ -781,7 +781,7 @@ def test_a_tiling_computed_edge_to_edge(shape, rings, tiles):
 
 
 def test_the_rule_shows_a_tiling_that_compiles():
-    rule = figures_typst.FAMILIES["geometry"].rules
+    rule = typst_families.FAMILIES["geometry"].rules
     (call,) = re.findall(r"`(#tiling\([^`]*\))`", rule)
     assert figures_typst.compile_svg("geometry", call).startswith("<svg")
 
@@ -799,7 +799,7 @@ def test_an_intervals_centre_and_its_distances():
         figures_typst.compile_svg(
             "geometry", draw.format(", centre: true").replace("ctz-draw-interval(1, 5", "ctz-draw-interval(1, none")
         )
-    rule = figures_typst.FAMILIES["geometry"].rules
+    rule = typst_families.FAMILIES["geometry"].rules
     (call,) = re.findall(r"`(ctz-draw-interval\([^`]*centre: true\))`", rule)
     body = f"#ctz-canvas({{ ctz-init(); ctz-draw-number-line(-2, 8); {call} }})"
     assert figures_typst.compile_svg("geometry", body).startswith("<svg")
@@ -818,7 +818,7 @@ def test_the_real_line_wound_round_the_circle():
     _, h_half = drawn_size("geometry", draw.format(numbers="((calc.pi / 2, $pi/2$),)"))
     _, h_whole = drawn_size("geometry", draw.format(numbers="((calc.pi, $pi$),)"))
     assert h_whole - h_half == pytest.approx(2 * math.pi / 2 * 28.35, rel=0.1)  # π r − π r / 2, in pt
-    rule = figures_typst.FAMILIES["geometry"].rules
+    rule = typst_families.FAMILIES["geometry"].rules
     (call,) = re.findall(r"`(ctz-draw-wrapping\([^`]*\))`", rule)
     assert figures_typst.compile_svg("geometry", f"#ctz-canvas({{ ctz-init(); {call} }})").startswith("<svg")
 
@@ -839,7 +839,7 @@ def test_a_rotations_arrowed_arc_drawn_from_its_points():
     assert arc("") != arc(", label: [90°]")
     with pytest.raises(figures_typst.Unusable, match="apart from it"):
         figures_typst.compile_svg("geometry", draw.format('ctz-draw-rotation-arc("A", "O", "A")'))
-    rule = figures_typst.FAMILIES["geometry"].rules
+    rule = typst_families.FAMILIES["geometry"].rules
     (call,) = re.findall(r"`(ctz-draw-rotation-arc\([^`]*\))`", rule)
     assert figures_typst.compile_svg("geometry", draw.format(call)).startswith("<svg")
 
@@ -875,7 +875,7 @@ def test_a_whole_line_goes_little_past_its_points(add):
     assert height <= (6 + 2 * 0.9) * 28.35 + 1
     # nor does the rule show an `add` carrying a line farther (it did, beside its own bullet
     # saying never)
-    assert "add: (0.5, 0.5)" not in (figures_typst.RULES / "geometry.md").read_text(encoding="utf-8")
+    assert "add: (0.5, 0.5)" not in (typst_families.RULES / "geometry.md").read_text(encoding="utf-8")
 
 
 def test_a_half_line_stays_one():
@@ -997,7 +997,7 @@ def test_a_body_inside_the_shadow_fits_its_cone():
 def test_the_geometry_rules_shadows_compile():
     """Every shadow the geometry rule shows compiles, as the AI copies it, and draws its own
     shadow and its penumbra when asked."""
-    rules = figures_typst.FAMILIES["geometry"].rules
+    rules = typst_families.FAMILIES["geometry"].rules
     rule = next(line for line in rules.splitlines() if line.startswith("- a shadow"))
     calls = re.findall(r"`(ctz-draw-shadow\([^`]*\))`", rule)
     assert calls

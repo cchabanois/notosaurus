@@ -29,10 +29,10 @@ def test_every_figure_package_shipped_is_credited():
     list, core's: the relay gives it to the phone (/v1/credits), the computer to its page
     (/api/credits), so that a package added is credited without a new app; the page lists
     none of its own."""
-    from notosaurus_core.figures_typst import CREDITS
+    from notosaurus_core.typst_credits import CREDITS
 
     listed = {(c["name"], c["version"]) for c in CREDITS}
-    from notosaurus_core.figures_typst import archives
+    from notosaurus_core.typst_packages import archives
 
     shipped = {re.fullmatch(r"(.+)-([\d.]+)\.tar\.gz", a.name).groups() for a in archives()}
     assert shipped <= listed, shipped - listed
@@ -45,7 +45,7 @@ def test_every_figure_package_shipped_is_credited():
 
 def test_the_computer_gives_its_page_the_figures_credits(client):
     """The computer draws its figures itself: its own credits, core's, as the relay gives the phone."""
-    from notosaurus_core.figures_typst import CREDITS
+    from notosaurus_core.typst_credits import CREDITS
 
     res = client.get("/api/credits")
     assert res.status_code == 200 and res.json() == CREDITS
@@ -56,7 +56,7 @@ def test_the_atlas_ships_cldrs_licence():
     with every copy of them (as it asks), in the archive the add-on and the app ship."""
     import tarfile
 
-    from notosaurus_core.figures_typst import locked_archive
+    from notosaurus_core.atlas_lock import locked_archive
 
     archive = locked_archive()
     with tarfile.open(archive) as tar:
@@ -75,7 +75,8 @@ def test_the_atlas_ships_the_past_borders_licence():
     since 0.24.0 (historical-basemaps, its release candidates')."""
     import tarfile
 
-    from notosaurus_core.figures_typst import CREDITS, HISTORY, locked_archive
+    from notosaurus_core.atlas_lock import HISTORY, locked_archive
+    from notosaurus_core.typst_credits import CREDITS
 
     assert any(c["name"] == "OpenHistoricalMap" and c["licence"] == "CC0-1.0" for c in CREDITS)
     assert {"CC-BY-4.0", "CC-BY-3.0-IGO"} <= {c["licence"] for c in CREDITS}

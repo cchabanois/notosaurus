@@ -9,7 +9,7 @@ import re
 import pytest
 
 from figures.support import _glyphs, drawn_size
-from notosaurus_core import figures, figures_typst
+from notosaurus_core import figures, figures_typst, typst_families
 
 
 @pytest.mark.parametrize(
@@ -73,7 +73,7 @@ def test_a_frame_of_space_computes_what_is_hidden(body, hidden):
 def test_a_frame_of_space_drawn_as_the_rule_says():
     """The rule's own call compiles; a point's coordinates other than three numbers, or a
     point named but not given, refused saying which."""
-    rule = (figures_typst.RULES / "solid.md").read_text(encoding="utf-8")
+    rule = (typst_families.RULES / "solid.md").read_text(encoding="utf-8")
     call = re.search(r"`(space\(points: [^`]*\))`", rule)
     assert call
     assert figures.clean(figures_typst.compile_svg("solid", "#" + call[1])).startswith("<svg")
@@ -320,7 +320,7 @@ def test_a_crystal_refused_saying_why():
 
 def test_a_crystal_drawn_as_the_rule_says():
     """The rule's own crystal call compiles."""
-    rule = (figures_typst.RULES / "solid.md").read_text(encoding="utf-8")
+    rule = (typst_families.RULES / "solid.md").read_text(encoding="utf-8")
     call = re.search(r"`(crystal\([^`]*\))`", rule)
     assert call
     assert _ball_fills(figures_typst.compile_svg("solid", "#" + call[1]))
@@ -366,7 +366,7 @@ def test_a_cuboid_of_unit_cubes_shows_every_cube():
     assert cubes.count("<path") - (plain.count("<path") - 3) == 3 + 1 + 3 + 2 + 2 + 1
     with pytest.raises(figures_typst.Unusable, match="counts of cubes"):
         figures_typst.compile_svg("solid", "#cuboid(4, 2.5, 2, cubes: true)")
-    rule = figures_typst.FAMILIES["solid"].rules
+    rule = typst_families.FAMILIES["solid"].rules
     (call,) = re.findall(r"`(cuboid\([^`]*cubes: true\))`", rule)
     assert figures_typst.compile_svg("solid", "#" + call).startswith("<svg")
 
@@ -386,7 +386,7 @@ def test_the_earth_drawn_from_latitudes_and_longitudes():
     )
     with pytest.raises(figures_typst.Unusable, match="latitude, longitude"):
         figures_typst.compile_svg("solid", "#globe(points: (M: (120, 30)))")
-    rule = figures_typst.FAMILIES["solid"].rules
+    rule = typst_families.FAMILIES["solid"].rules
     (call,) = re.findall(r"`(globe\([^`]*\))`", rule)
     assert figures_typst.compile_svg("solid", "#" + call).startswith("<svg")
 
@@ -403,7 +403,7 @@ def test_a_points_coordinates_written_in_a_frame_of_space():
     assert len(_glyphs(written)) > len(_glyphs(plain))
     with pytest.raises(figures_typst.Unusable, match="not in points"):
         figures_typst.compile_svg("solid", f'#space(origin: "A", points: ({points}), coordinates: ("K",))')
-    rule = figures_typst.FAMILIES["solid"].rules
+    rule = typst_families.FAMILIES["solid"].rules
     assert "a frame with a unit of its own" in rule and 'coordinates: ("G",)' in rule
 
 

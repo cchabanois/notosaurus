@@ -5,7 +5,7 @@ import re
 
 import pytest
 
-from notosaurus_core import figures, figures_typst
+from notosaurus_core import figures, figures_typst, typst_families
 
 
 def test_nested_sets_elements_each_in_its_own_ring():
@@ -40,7 +40,7 @@ def test_a_venn_parts_name_wider_than_it_goes_outside():
     height = lambda s: float(re.search(r'height="([\d.]+)', s).group(1))  # noqa: E731
     assert height(short) == height(bare)  # in the lens
     assert height(long) > height(bare) + 10  # under the diagram
-    assert "part-label" in figures_typst.FAMILIES["sets"].rules
+    assert "part-label" in typst_families.FAMILIES["sets"].rules
 
 
 def test_a_styled_parts_name_measured_by_its_text():
@@ -183,7 +183,7 @@ def test_groups_side_by_side_in_a_group_named_whole():
 
 def test_groups_the_rule_writes_compile_and_wrong_ones_refused():
     """The rule's own call compiles; a group inside one that isn't there, refused saying so."""
-    rule = (figures_typst.RULES / "sets.md").read_text(encoding="utf-8")
+    rule = (typst_families.RULES / "sets.md").read_text(encoding="utf-8")
     call = re.search(r"`(#nested-groups\(.*?\)\))`", rule)
     assert call
     assert figures_typst.compile_svg("sets", call[1]).startswith("<svg")

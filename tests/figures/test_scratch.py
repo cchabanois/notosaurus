@@ -5,7 +5,7 @@ import re
 
 import pytest
 
-from notosaurus_core import figures, figures_typst
+from notosaurus_core import figures, figures_typst, typst_families, typst_packages
 
 
 def _script(code: str, language: str = "fr") -> str:
@@ -16,9 +16,9 @@ def test_a_scratch_script_is_a_family_of_its_own():
     """Scratch scripts were drawn as SVG by the AI, each block's width guessed: its words cut
     ("quand le drapeau vert es") or glued ("définircarrécôté"). A family of its own, picked for
     a Scratch script, not for a flowchart."""
-    assert "scratch" in figures_typst.FAMILIES and "scratch" in figures_typst.FigureKind.__args__
-    assert '"scratch": a Scratch script' in figures_typst.KINDS
-    assert "never a Scratch script" in figures_typst.KINDS.split('"diagram":')[1].split(";")[0]
+    assert "scratch" in typst_families.FAMILIES and "scratch" in typst_families.FigureKind.__args__
+    assert '"scratch": a Scratch script' in typst_families.KINDS
+    assert "never a Scratch script" in typst_families.KINDS.split('"diagram":')[1].split(";")[0]
 
 
 @pytest.mark.parametrize(
@@ -94,5 +94,5 @@ def test_an_if_blocks_foot_drawn_whole_without_a_loops_arrow():
 def test_blockst_shipped_without_the_cetz_of_its_stage():
     """Blockst's stage (`scratch-run`, never called by the figures) imports a cetz of its own,
     0.4.2: shipped, it was a third cetz for nothing. Not shipped, the blocks drawn as before."""
-    assert not (figures_typst.ARCHIVES / "cetz-0.4.2.tar.gz").exists()
+    assert not (typst_packages.ARCHIVES / "cetz-0.4.2.tar.gz").exists()
     assert "<svg" in _script("quand le drapeau vert est cliqué\nrépéter (4) fois\navancer de (100) pas\nfin")
