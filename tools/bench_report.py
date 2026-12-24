@@ -71,6 +71,26 @@ def _judged(judged: dict) -> str:
     return said
 
 
+def _tries(over: dict | None, others: list[tuple[dict, list[dict]]]) -> str:
+    """A lesson made several times: the answers not in every try, then each other try."""
+    if not over:
+        return ""
+    missed = "".join(
+        f"<li>{html.escape(said)}: {n} of {over['made']}</li>" for said, n in over["answers"] if n < over["made"]
+    )
+    told = f"<h3>Over {over['made']} tries: {over['passed']} pass</h3>"
+    told += f"<p>Answers not always there:</p><ul>{missed}</ul>" if missed else "<p>The same answers every time.</p>"
+    for n, (kept, cards) in enumerate(others, 2):
+        if "error" in kept:
+            told += f"<p class=bad>Try {n}: {html.escape(kept['error'])}</p>"
+            continue
+        bad = "".join(f"<li class=bad>✗ {html.escape(what)}</li>" for ok, what in kept["checks"] if ok is False)
+        judged = kept.get("judged", {})
+        told += f"<details><summary>{'✗' if bad else '✓'} Try {n}, {len(cards)} cards</summary><ul>{bad}</ul>"
+        told += f"{_cards(cards, judged.get('problems', []))}{_judged(judged) if judged else ''}</details>"
+    return told
+
+
 def lesson(
     name: str,
     photos: list[Path],
@@ -78,10 +98,14 @@ def lesson(
     cards: list[dict],
     before: tuple[str, list[dict]] | None,
     shown: list[dict] | None = None,
+    others: list[tuple[dict, list[dict]]] | None = None,
 ) -> str:
-    """One lesson's section. `kept`: what run.json keeps of it; `shown`: as _cards takes it."""
+    """One lesson's section. `kept`: what run.json keeps of it; `shown`: as _cards takes it;
+    `others`: its other tries (--times), what is kept of each and its cards."""
+    again = _tries(kept.get("tries"), others or [])
     if "error" in kept:
-        return f"<section><h2>✗ {html.escape(name)}</h2><p class=bad>{html.escape(kept['error'])}</p></section>"
+        error = f"<p class=bad>{html.escape(kept['error'])}</p>"
+        return f"<section><h2>✗ {html.escape(name)}</h2>{error}{again}</section>"
     failed = any(ok is False for ok, _ in kept["checks"])
     judged = kept.get("judged", {})
     checks = "".join(
@@ -99,7 +123,7 @@ def lesson(
         f"<section><h2>{'✗' if failed else '✓'} {html.escape(name)}</h2><div class=info>{facts}</div>"
         f"<div class=lesson><div>{''.join(_photo(p) for p in photos)}</div>"
         f"<div>{_cards(cards, judged.get('problems', []), shown)}{earlier}{_judged(judged) if judged else ''}"
-        f"{listed}</div></div></section>"
+        f"{listed}{again}</div></div></section>"
     )
 
 

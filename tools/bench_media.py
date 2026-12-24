@@ -40,7 +40,7 @@ def illustrated(s: "AIConfig", photos: list[Path], cards: list[dict], folder: Pa
         "to_draw": drawn.to_draw,
     }
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / "cards.json").write_text(json.dumps(kept, ensure_ascii=False))
+    (folder / "cards.json").write_text(json.dumps(kept, ensure_ascii=False), encoding="utf-8")
     return kept
 
 
@@ -62,7 +62,7 @@ def figure_of(card: dict, folder: Path) -> dict:
     """A card's figure already drawn (illustrated), as bench_figures.draw answers it."""
     if not card.get("picture", "").endswith(".svg"):
         return {"error": "not drawn"}
-    return {"svg": (folder / "images" / card["picture"]).read_text(), "seconds": 0}
+    return {"svg": (folder / "images" / card["picture"]).read_text(encoding="utf-8"), "seconds": 0}
 
 
 def _embedded(package, name: str) -> str:

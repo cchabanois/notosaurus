@@ -12,7 +12,8 @@ lesson's expect.json, if any, says what the general rules can't:
 ("dictation": the page is one to prepare, which Automatic must see: --prompt auto)
 
   .venv/bin/python tools/bench.py [--only espagnol] [--jobs 6] [--bench notes/bench] [--figures]
-      [--local [--app ~/git/notosaurus] [--vertex <project>] [--budget 2] [--media]] [--judge [--against <run>]]
+      [--local [--app ~/git/notosaurus] [--vertex <project>] [--budget 2] [--media]]
+      [--times 3] [--judge [--against <run>]]
 
 --figures: the cards' figures drawn too (/v1/figure, as the app) and judged as
 tools/bench_figures.py does, their sheet in the run's figures/ folder.
@@ -26,6 +27,10 @@ figures aren't counted). --vertex: Gemini on Vertex AI in that Google Cloud proj
 --media (with --local): the cards' real sounds, and their pictures and figures as the app makes them
 unasked, in the report beside each card, taken from its Anki package (tools/bench_media.py). Kept
 with the run (media/): not made again with --reuse, --figures judging them rather than others.
+
+--times: each lesson made that many times (the budget cutting the last tries first): the AI doesn't
+make the same cards twice, so what a rule changes is told from chance by how often a card is
+there, not by one try. The pictures and figures are the first try's.
 
 --judge: the AI looks at the pages and the cards (tools/bench_judge.py): what is wrong in them,
 and whether they are better or worse than those of an earlier run (the latest with that lesson
@@ -94,7 +99,7 @@ def kept_key(cloud: Path) -> str:
     """The first test licence's key found in the private repository (`cloud`), "" none."""
     for name in KEY_FILES:
         path = cloud / name
-        found = re.search(r"nts_[A-Za-z0-9_-]+", path.read_text()) if path.is_file() else None
+        found = re.search(r"nts_[A-Za-z0-9_-]+", path.read_text(encoding="utf-8")) if path.is_file() else None
         if found:
             return found.group()
     return ""
@@ -244,7 +249,7 @@ def package(client, folder: Path, made: dict, asked: dict, voice: str, scratch: 
     bench_media.illustrated's folder), then exported."""
     import apkg  # pyright: ignore[reportMissingImports] (tests/, on the path above)
 
-    lesson = json.loads((folder / "lesson.json").read_text())
+    lesson = json.loads((folder / "lesson.json").read_text(encoding="utf-8"))
     lesson_id = lesson.get("id") or folder.name.split("-", 1)[1]  # the computer's: its folder's name
     target = Path(os.environ["NOTOSAURUS_DATA"]) / "lessons" / lesson_id
     target.mkdir(parents=True, exist_ok=True)
@@ -252,7 +257,7 @@ def package(client, folder: Path, made: dict, asked: dict, voice: str, scratch: 
         (target / photo.name).write_bytes(photo.read_bytes())
     cards = made["deck"]["cards"]
     if media is not None:
-        cards = json.loads((media / "cards.json").read_text())["cards"]
+        cards = json.loads((media / "cards.json").read_text(encoding="utf-8"))["cards"]
         if (media / "images").is_dir():
             shutil.copytree(media / "images", target / "images", dirs_exist_ok=True)
     frames = made.get("frames") or []
@@ -263,7 +268,7 @@ def package(client, folder: Path, made: dict, asked: dict, voice: str, scratch: 
         "frames": frames,
         "voice": voice,
     }
-    (target / "lesson.json").write_text(json.dumps(saved, ensure_ascii=False))
+    (target / "lesson.json").write_text(json.dumps(saved, ensure_ascii=False), encoding="utf-8")
     body = {
         "deck": made["deck"]["deck"],
         "cards": got(client.get(f"/api/lessons/{lesson_id}"))["cards"],  # with the ids the app gives
@@ -480,9 +485,9 @@ def earlier(runs: Path, name: str, at: str, prompt: str, against: str = "") -> t
         kept, answer = run / "run.json", run / "answers" / f"{name}.json"
         if not (kept.is_file() and answer.is_file()):
             continue
-        if not against and json.loads(kept.read_text()).get("prompt", prompt) != prompt:
+        if not against and json.loads(kept.read_text(encoding="utf-8")).get("prompt", prompt) != prompt:
             continue
-        return run.name, json.loads(answer.read_text())["deck"]["cards"]
+        return run.name, json.loads(answer.read_text(encoding="utf-8"))["deck"]["cards"]
     return None
 
 
@@ -491,7 +496,7 @@ def problems_before(runs: Path, name: str, at: str, last: int = 5) -> list[int]:
     counts = []
     for path in sorted(runs.glob("*/run.json")):
         if path.parent.name != at and not path.parent.name.endswith("-figures"):
-            judged = json.loads(path.read_text())["lessons"].get(name, {}).get("judged", {})
+            judged = json.loads(path.read_text(encoding="utf-8"))["lessons"].get(name, {}).get("judged", {})
             counts += [len(judged["problems"])] if "problems" in judged else []
     return counts[-last:]
 
@@ -505,7 +510,7 @@ def judged_lesson(
     from notosaurus_core.llm import recording
 
     reference = folder / "reference.md"
-    text = reference.read_text() if reference.is_file() else ""
+    text = reference.read_text(encoding="utf-8") if reference.is_file() else ""
     photos = photos_of(pages(folder))
 
     async def both():
@@ -523,6 +528,26 @@ def judged_lesson(
     if before and compared:
         said |= {"against": before[0], **compared[0].model_dump()}
     return said
+
+
+def over_tries(tries: list[tuple[dict, dict | Exception]]) -> dict:
+    """A lesson made several times (what run.json keeps of each try, the AI's answer): how many
+    were made, how many pass, and in how many each answer is, the rarest last."""
+    made = [(kept, answer) for kept, answer in tries if not isinstance(answer, Exception)]
+    groups: list[dict] = []  # an answer, its words, the tries it is in
+    for n, (_, answer) in enumerate(made):
+        for card in answer["deck"]["cards"]:
+            said = (card.get("back") or "").strip() or card.get("front", "")
+            words = set(re.findall(r"\w+|-?\d+", plain(said))) or {said}
+            # the same but for a word in four ("Mi nombre es…", "Mi nombre es Julie")
+            same = (g for g in groups if len(words & g["words"]) / len(words | g["words"]) >= 0.7)
+            group = next(same, None)
+            if group is None:
+                groups.append(group := {"said": said, "words": words, "in": set()})
+            group["in"].add(n)
+    passed = sum("checks" in kept and all(ok is not False for ok, _ in kept["checks"]) for kept, _ in made)
+    answers = sorted(([g["said"], len(g["in"])] for g in groups), key=lambda a: -a[1])
+    return {"made": len(made), "passed": passed, "answers": answers}
 
 
 def judge_checks(judged: dict) -> list[tuple[bool | None, str]]:
@@ -564,7 +589,7 @@ def figures_judged(
             verdict.pop(unsaid, None)
         if "svg" in verdict:
             verdict["file"] = f"{name}-{n}.svg"
-            (out / verdict["file"]).write_text(verdict.pop("svg"))
+            (out / verdict["file"]).write_text(verdict.pop("svg"), encoding="utf-8")
         sheets.append((f"{name} · {card['front'][:60]}", card["figure"], [verdict]))
         if verdict.get("right") is False:
             wrong.append(verdict.get("problem", ""))
@@ -577,6 +602,7 @@ def main() -> int:
     parser.add_argument("--bench", default=str(ROOT / "notes/bench"))
     parser.add_argument("--only", default="", help="lessons whose folder name holds this (or one of these: a,b)")
     parser.add_argument("--jobs", type=int, default=3)
+    parser.add_argument("--times", type=int, default=1, help="how many times each lesson is made")
     parser.add_argument("--reuse", default="", help="a run's folder (runs/<at>): its AI answers, not asked again")
     parser.add_argument("--prompt", default="", help='a built-in prompt for every lesson ("auto": its choices checked)')
     parser.add_argument("--figures", action="store_true", help="the cards' figures drawn and judged too")
@@ -645,16 +671,20 @@ def main() -> int:
     reused = Path(args.reuse) / "answers" if args.reuse else None
     stop = []
 
-    def make(folder: Path):
-        lesson = json.loads((folder / "lesson.json").read_text())
+    # Every lesson's first try, then the second ones…: the budget cuts the last
+    work = [(f, f.name if n == 1 else f"{f.name}~{n}") for n in range(1, max(1, args.times) + 1) for f in folders]
+
+    def make(one: tuple[Path, str]):
+        folder, name = one  # the try's name: the lesson's, "~2" after it for the second
+        lesson = json.loads((folder / "lesson.json").read_text(encoding="utf-8"))
         asked = options(lesson, builtins, args.prompt)
-        kept = reused / f"{folder.name}.json" if reused else None
+        kept = reused / f"{name}.json" if reused else None
         if kept and kept.is_file():
-            made = json.loads(kept.read_text())
+            made = json.loads(kept.read_text(encoding="utf-8"))
         elif stop:
-            return folder, lesson, asked, Limit("not tried: " + stop[0])
+            return folder, name, lesson, asked, Limit("not tried: " + stop[0])
         elif local and cost(calls) >= args.budget:
-            return folder, lesson, asked, Limit(f"not tried: the budget ({args.budget:.2f} $) is reached")
+            return folder, name, lesson, asked, Limit(f"not tried: the budget ({args.budget:.2f} $) is reached")
         else:
             try:
                 if local:
@@ -663,25 +693,28 @@ def main() -> int:
                         made = extract_local(local, folder, asked, lesson, own)
                     finally:
                         calls.extend(own)
-                        costs[folder.name] = cost(own)
+                        costs[name] = cost(own)
                 else:
                     made = extract(url, key, folder, asked, lesson)
             except Limit as e:
                 stop.append(str(e))
-                return folder, lesson, asked, e
+                return folder, name, lesson, asked, e
             except Exception as e:  # one lesson failing leaves the others
-                return folder, lesson, asked, e
-        (answers / f"{folder.name}.json").write_text(json.dumps(made, ensure_ascii=False))  # never paid twice
-        return folder, lesson, asked, made
+                return folder, name, lesson, asked, e
+        (answers / f"{name}.json").write_text(
+            json.dumps(made, ensure_ascii=False), encoding="utf-8"
+        )  # never paid twice
+        return folder, name, lesson, asked, made
 
-    print(f"{len(folders)} lessons, the AI: {where}…", flush=True)
+    times = f", {args.times} times each" if args.times > 1 else ""
+    print(f"{len(folders)} lessons{times}, the AI: {where}…", flush=True)
     with ThreadPoolExecutor(args.jobs) as pool:
-        made = list(pool.map(make, folders))
+        made = list(pool.map(make, work))
 
     before_cards = {f.name: earlier(bench / "runs", f.name, at, args.prompt, args.against) for f in folders}
 
     def look(one) -> dict | None:
-        folder, _, asked, result = one
+        folder, _, _, asked, result = one
         if judge is None or isinstance(result, Exception):
             return None
         if cost(calls) >= args.budget:
@@ -690,20 +723,20 @@ def main() -> int:
         return judged_lesson(judge, folder, asked["prompt"], cards, before_cards[folder.name], calls)
 
     with ThreadPoolExecutor(args.jobs) as pool:
-        verdicts = dict(zip((f.name for f in folders), pool.map(look, made), strict=True))
+        verdicts = dict(zip((name for _, name in work), pool.map(look, made), strict=True))
 
     import bench_media
 
     media_dir = bench / "runs" / at / "media"
 
     def illustrate(one) -> dict | None:
-        folder, _, _, result = one
-        if not args.media or local is None or isinstance(result, Exception):
+        folder, name, _, _, result = one
+        if not args.media or local is None or name != folder.name or isinstance(result, Exception):
             return None
         kept, target = reused.parent / "media" / folder.name if reused else None, media_dir / folder.name
         if kept and (kept / "cards.json").is_file():
             shutil.copytree(kept, target)
-            return json.loads((target / "cards.json").read_text())
+            return json.loads((target / "cards.json").read_text(encoding="utf-8"))
         wanted = any((c.get("picture_prompt") or c.get("figure") or "").strip() for c in result["deck"]["cards"])
         if wanted and cost(calls) >= args.budget:
             return {"not_made": f"the budget ({args.budget:.2f} $) is reached"}
@@ -713,7 +746,7 @@ def main() -> int:
             return {"not_made": f"{type(e).__name__}: {str(e)[:200]}"}
 
     with ThreadPoolExecutor(args.jobs) as pool:
-        pictured = dict(zip((f.name for f in folders), pool.map(illustrate, made), strict=True))
+        pictured = dict(zip((name for _, name in work), pool.map(illustrate, made), strict=True))
     shown: dict[str, list[dict]] = {}  # each lesson's cards as its package shows and says them
 
     from app.routes.generation import _learned
@@ -731,8 +764,8 @@ def main() -> int:
     run = {"at": at, "ai": where, "prompt": args.prompt, "lessons": {}}
     runs_dir, sheets = bench / "runs", []
     failed = 0
-    for folder, lesson, asked, result in made:
-        name = folder.name
+    for folder, name, lesson, asked, result in made:
+        first = name == folder.name  # its first try
         if isinstance(result, Exception):
             print(f"\n✗ {name}: the AI failed: {result}")
             run["lessons"][name] = {"error": str(result)}
@@ -746,14 +779,14 @@ def main() -> int:
         try:
             media = media_dir / name if "cards" in (pictured[name] or {}) else None
             body, pack = package(client, folder, result, asked, voice, data / "packages", media)
-            if args.media:
+            if args.media and first:
                 shown[name] = bench_media.in_package(pack, body["cards"])
             expect_file = folder / "expect.json"
-            expect = json.loads(expect_file.read_text()) if expect_file.is_file() else {}
+            expect = json.loads(expect_file.read_text(encoding="utf-8")) if expect_file.is_file() else {}
             results = check(lesson, asked, result, voice, body, pack, expect)
             if kept := pictured[name]:
                 results.append(bench_media.told(kept) if media else (False, f"no pictures: {kept['not_made']}"))
-            if args.figures:
+            if args.figures and first:
                 figures, draw_one = result, drawn
                 if media:  # those the cards have, not others drawn and paid for
                     figures = {"deck": {"cards": body["cards"]}}
@@ -782,9 +815,16 @@ def main() -> int:
         if name in costs:
             run["lessons"][name]["cost"] = round(costs[name], 4)
         if verdict:
-            history = problems_before(bench / "runs", name, at)
+            history = problems_before(bench / "runs", folder.name, at)
             run["lessons"][name]["judged"] = {**verdict, "history": history}
 
+    tries = {f.name: over_tries([(run["lessons"][n], r) for g, n, _, _, r in made if g == f]) for f in folders}
+    if args.times > 1:
+        print("\nOver the tries:")
+        for name, over in tries.items():
+            run["lessons"][name]["tries"] = over
+            missed = ", ".join(f"{said!r} {n}/{over['made']}" for said, n in over["answers"] if n < over["made"])
+            print(f"  {name}: {over['passed']}/{over['made']} pass; not always there: {missed or 'nothing'}")
     if sheets:
         from bench_figures import sheet
 
@@ -796,14 +836,15 @@ def main() -> int:
     )
     if calls:
         run["cost"] = round(cost(calls), 4)
-    (runs / at / "run.json").write_text(json.dumps(run, ensure_ascii=False, indent=1))
-    print(f"\n{len(folders) - failed}/{len(folders)} lessons pass all their checks.")
+    (runs / at / "run.json").write_text(json.dumps(run, ensure_ascii=False, indent=1), encoding="utf-8")
+    passed = f"{len(work) - failed}/{len(work)} {'tries' if args.times > 1 else 'lessons'} pass all their checks"
+    print(f"\n{passed}.")
     if calls:
         unknown = sum(c.cost is None for c in calls)
         said = f" (and {unknown} calls of unknown cost)" if unknown else ""
         print(f"{len(calls)} AI calls, about {cost(calls):.3f} ${said}.")
     if previous:
-        was_run = json.loads(previous[-1].read_text())
+        was_run = json.loads(previous[-1].read_text(encoding="utf-8"))
         before = was_run["lessons"]
         print(f"Before: {previous[-1].parent.name} ({was_run.get('ai', 'the relay')})")
         for name, now in run["lessons"].items():
@@ -812,7 +853,7 @@ def main() -> int:
             ok_was = "checks" in was and all(ok is not False for ok, _ in was["checks"])
             if name in before and ok_now != ok_was:
                 print(f"  {'now passes' if ok_now else 'NOW FAILS'}: {name}")
-    facts = [where, f"{len(folders) - failed}/{len(folders)} lessons pass all their checks"]
+    facts = [where, passed]
     facts += (
         [f"about {cost(calls):.3f} $" + ("" if args.media or not args.figures else " (the figures not counted)")]
         if calls
@@ -825,16 +866,18 @@ def main() -> int:
             + ", ".join(f"{said.count(w)} {w}" for w in ("better", "worse", "same", "undecided"))
         )
         print(facts[-1][0].upper() + facts[-1][1:])
+    cards_of = {name: [] if isinstance(res, Exception) else res["deck"]["cards"] for _, name, _, _, res in made}
     sections = [
         bench_report.lesson(
             folder.name,
             pages(folder),
             run["lessons"][folder.name],
-            [] if isinstance(result, Exception) else result["deck"]["cards"],
+            cards_of[folder.name],
             before_cards[folder.name],
             shown.get(folder.name),
+            [(run["lessons"][n], cards_of[n]) for f, n in work if f == folder and n != f.name],
         )
-        for folder, _, _, result in made
+        for folder in folders
     ]
     bench_report.write(runs / at / "report.html", f"Lessons bench, {at}", facts, sections)
     print(f"The report: {runs / at / 'report.html'}")

@@ -140,18 +140,23 @@ def recompiled(run: Path, drawing: dict) -> dict:
     drawn as SVG, the AI's drawing labelled again by this checkout (as it was without it)."""
     family = drawing.get("family", "")
     if drawing.get("drawing_file"):
-        answer = json.loads((run / drawing["drawing_file"]).read_text())
+        answer = json.loads((run / drawing["drawing_file"]).read_text(encoding="utf-8"))
         svg = figure_svg._labelled(figure_labels.Drawing(**answer["drawing"]), answer["clamp"])
         return {"svg": svg, "seconds": 0, "engine": "svg", "family": family, "drawing": answer}
     if drawing.get("typst_file") and not family.startswith("panels"):
-        body = (run / drawing["typst_file"]).read_text()
+        body = (run / drawing["typst_file"]).read_text(encoding="utf-8")
         try:
             svg = figures.clean(figures_typst.compile_svg(family, body))
         except Exception as e:
             return {"error": f"{type(e).__name__}: {str(e)[:200]}", "family": family, "typst": body}
         return {"svg": svg, "seconds": 0, "engine": "typst", "family": family, "typst": body}
     if drawing.get("file"):
-        return {"svg": (run / drawing["file"]).read_text(), "seconds": 0, "engine": "svg", "family": family}
+        return {
+            "svg": (run / drawing["file"]).read_text(encoding="utf-8"),
+            "seconds": 0,
+            "engine": "svg",
+            "family": family,
+        }
     return {"error": drawing.get("problem", "not drawn")}
 
 
@@ -275,7 +280,10 @@ def sheet(path: Path, rows: list[tuple[str, str, list[dict]]]) -> None:
         "img{width:250px;height:190px;object-fit:contain;border:1px solid #ddd;background:#fff}"
         "figcaption{font-size:12px;color:#444}h2{margin:8px 0 2px;font-size:16px}p{margin:0 0 6px;color:#666}"
     )
-    path.write_text(f"<!doctype html><meta charset=utf-8><title>Figures</title><style>{style}</style>{''.join(parts)}")
+    path.write_text(
+        f"<!doctype html><meta charset=utf-8><title>Figures</title><style>{style}</style>{''.join(parts)}",
+        encoding="utf-8",
+    )
 
 
 def judge_config() -> AIConfig | None:
@@ -312,7 +320,7 @@ def main() -> int:
     at = datetime.now().isoformat(timespec="seconds").replace(":", "-")
     if args.recompile:
         old = Path(args.recompile)
-        before = json.loads((old / "run.json").read_text())
+        before = json.loads((old / "run.json").read_text(encoding="utf-8"))
         descriptions = before.get("descriptions", {})
         cases = [{"id": i, "description": descriptions.get(i, "")} for i in before["cases"] if args.only in i]
         jobs = [(c, n, d) for c in cases for n, d in enumerate(before["cases"][c["id"]], 1)]
@@ -320,7 +328,7 @@ def main() -> int:
         where = f"compiled again from {old}"
     else:
         listed = Path(args.cases) if args.cases else bench / "figures.json"
-        cases = [c for c in json.loads(listed.read_text()) if args.only in c["id"]]
+        cases = [c for c in json.loads(listed.read_text(encoding="utf-8")) if args.only in c["id"]]
         jobs = [(c, n, {}) for c in cases for n in range(1, args.times + 1)]
         if args.local:
             from dotenv import load_dotenv
@@ -343,16 +351,16 @@ def main() -> int:
         verdict = judged(judge, case["description"], drawing(case, earlier))
         if "svg" in verdict:
             name = f"{case['id']}-{n}.svg"
-            (out / name).write_text(verdict.pop("svg"))
+            (out / name).write_text(verdict.pop("svg"), encoding="utf-8")
             verdict["file"] = name
         if verdict.get("typst"):
             name = f"{case['id']}-{n}.typ"
-            (out / name).write_text(verdict.pop("typst"))
+            (out / name).write_text(verdict.pop("typst"), encoding="utf-8")
             verdict["typst_file"] = name
         verdict.pop("typst", None)
         if verdict.get("drawing"):
             name = f"{case['id']}-{n}.drawing.json"
-            (out / name).write_text(json.dumps(verdict.pop("drawing"), ensure_ascii=False, indent=1))
+            (out / name).write_text(json.dumps(verdict.pop("drawing"), ensure_ascii=False, indent=1), encoding="utf-8")
             verdict["drawing_file"] = name
         verdict.pop("drawing", None)
         verdict.pop("png", None)
@@ -361,7 +369,7 @@ def main() -> int:
         for k, r in enumerate(verdict.pop("refused", None) or [], 1):
             name = f"{case['id']}-{n}.refused-{k}.typ"
             said = "".join(f"// {line}\n" for line in r["said"].splitlines())
-            (out / name).write_text(f"// refused ({r['family']}), Typst said:\n{said}\n{r['typst']}")
+            (out / name).write_text(f"// refused ({r['family']}), Typst said:\n{said}\n{r['typst']}", encoding="utf-8")
             kept.append({"file": name, "said": r["said"][:300]})
         if kept:
             verdict["refused"] = kept
@@ -377,7 +385,7 @@ def main() -> int:
         "cases": {c["id"]: [v for i, v in done if i == c["id"]] for c in cases},
     }
     sheet(out / "sheet.html", [(c["id"], c["description"], run["cases"][c["id"]]) for c in cases])
-    (out / "run.json").write_text(json.dumps(run, ensure_ascii=False, indent=1))
+    (out / "run.json").write_text(json.dumps(run, ensure_ascii=False, indent=1), encoding="utf-8")
 
     everything = [d for drawings in run["cases"].values() for d in drawings]
     for case in cases:
@@ -399,7 +407,7 @@ def main() -> int:
     )
     previous = sorted(p for p in (bench / "runs").glob("*-figures/run.json") if p.parent != out)
     if previous:
-        before = json.loads(previous[-1].read_text())["cases"]
+        before = json.loads(previous[-1].read_text(encoding="utf-8"))["cases"]
         was = summary([d for drawings in before.values() for d in drawings])
         print(
             f"Before ({previous[-1].parent.name}): {was['right']}/{was['judged']} right, median {was['median_s']} s, "
