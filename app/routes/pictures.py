@@ -29,7 +29,8 @@ async def draw_pictures(id: str, req: DrawPictures | None = None, accept: str | 
     """The pictures the cards ask for and don't have yet (after a generation or a
     correction): figures drawn, free pictures found; those no free one fits drawn by the
     image model only when asked (`draw`: the user said yes), else listed in to_draw. A
-    picture that fails leaves its card without one: said, not fatal. Asked as
+    picture that fails leaves its card without one: said, not fatal. Each is saved as soon as
+    it is made (lessons.keep_picture). Asked as
     application/x-ndjson: each card's steps as they begin ({"card", "step", "problem",
     "first"}: what the page shows on it meanwhile), then the answer (common.streamed)."""
     await access.editable(id)
@@ -39,6 +40,15 @@ async def draw_pictures(id: str, req: DrawPictures | None = None, accept: str | 
 
     async def drawn(step: Step | None = None) -> dict:
         async def draw(draft: Lesson) -> pictures.Drawn:
+            asked = {c.id: c.model_copy(deep=True) for c in draft.cards}
+
+            def told(said: dict) -> None:
+                if said["step"] == "ready":  # saved, then shown
+                    card = next(c for c in draft.cards if c.id == said["card"])
+                    lessons.keep_picture(id, asked[card.id], card)
+                if step is not None:
+                    step(said)
+
             async with usage.metered("picture", id, draft.deck):
                 folder = lessons.existing_folder(id) / "images"
                 # The lesson's own drawings first: its photos by their page number (pictures.lesson_drawings)
@@ -48,7 +58,7 @@ async def draw_pictures(id: str, req: DrawPictures | None = None, accept: str | 
                     folder,
                     draft.cards,
                     draw=allowed,
-                    step=step,
+                    step=told,
                     photos=photos,
                     not_from_lesson=not_from_lesson,
                     previous=previous,

@@ -1,5 +1,6 @@
 """Pictures on cards ("front: the picture of the word"), drawn by an image model."""
 
+import asyncio
 import base64
 import io
 import json
@@ -10,6 +11,7 @@ from helpers import bomb_png, plain_image, run
 from PIL import Image
 
 from app import lessons, storage
+from app.models import LessonIn
 from app.settings import Settings
 from notosaurus_core import correction, diagrams, llm, pictures, stock, tts
 from notosaurus_core.config import AIConfig
@@ -68,6 +70,46 @@ def test_pictures_drawn_and_kept(client, drawn):
     drawn.clear()
     client.post(f"/api/lessons/{lesson['id']}/pictures", json={"draw": True})
     assert drawn == ["an umbrella"]
+
+
+def test_each_picture_saved_as_soon_as_it_is_drawn(client, monkeypatch):
+    """Shown by the page at once, it is the lesson's: checked while the others are drawn. The
+    drawing stopped by an error: those made are kept, with what the page saved meanwhile."""
+    lesson = lesson_with_pictures(client)
+    apple, dog, *_ = lesson["cards"]
+    meanwhile = []
+
+    async def draw(s, subject):
+        if subject == "an apple":
+            return png()
+        for _ in range(100):  # until the apple's is the lesson's
+            cards = lessons.get(lesson["id"]).cards
+            if cards[0].picture:
+                break
+            await asyncio.sleep(0.02)
+        if subject == "a dog":
+            checked = await asyncio.to_thread(
+                client.post, f"/api/lessons/{lesson['id']}/cards/{apple['id']}/picture/check"
+            )
+            meanwhile.append(checked.status_code)
+            edited = [{**c.model_dump(mode="json"), "back": "edited"} if c.id == dog["id"] else c for c in cards]
+            lessons.update(lesson["id"], LessonIn(deck=lesson["deck"], cards=edited))
+            raise RuntimeError("stopped")
+        await asyncio.sleep(0.1)
+        return png()
+
+    async def check(*args):
+        return ""
+
+    monkeypatch.setattr(pictures, "draw", draw)
+    monkeypatch.setattr(llm, "check_picture", check)
+    with pytest.raises(RuntimeError):
+        client.post(f"/api/lessons/{lesson['id']}/pictures", json={"draw": True})
+    assert meanwhile == [200]
+    saved = client.get(f"/api/lessons/{lesson['id']}").json()["cards"]
+    assert [c["id"] for c in saved] == [c["id"] for c in lesson["cards"]]
+    assert saved[0]["picture"] and saved[1]["back"] == "edited" and not saved[1]["picture"]
+    assert client.get(f"/api/lessons/{lesson['id']}/pictures/{saved[0]['picture']}").status_code == 200
 
 
 def test_pictures_drawn_drop_no_card_added_meanwhile(client, drawn, monkeypatch):
