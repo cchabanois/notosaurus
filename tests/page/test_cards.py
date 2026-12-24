@@ -376,6 +376,7 @@ def test_cancel_while_the_cards_are_being_made(page):
     sync_api.expect(cancel).to_have_text("Annulation…")
     (route,) = held
     job = re.search(r'name="job"\r\n\r\n(\w+)', route.request.post_data).group(1)
+    eventually(page, lambda: cancelled, "the server asked to stop")  # after the button says so
     assert cancelled == [f"{page.url.rstrip('/')}/api/generations/{job}/cancel"]
     lines = '{"card": {"front": "a", "back": "b"}}\n{"cancelled": true}\n'
     route.fulfill(content_type="application/x-ndjson", body=lines)
@@ -407,6 +408,7 @@ def test_cancel_while_the_lesson_is_corrected(page):
     sync_api.expect(cancel).to_have_text("Annulation…")
     (route,) = held
     job = re.search(r"[?&]job=(\w+)", route.request.url).group(1)
+    eventually(page, lambda: cancelled, "the server asked to stop")  # after the button says so
     assert cancelled == [f"{page.url.split('#')[0].rstrip('/')}/api/generations/{job}/cancel"]
     route.fulfill(content_type="application/x-ndjson", body='{"cancelled": true}\n')
     sync_api.expect(page.locator(".loading-card")).to_be_hidden()
@@ -442,6 +444,7 @@ def test_cancel_while_a_card_is_corrected(page):
     sync_api.expect(cancel).to_be_hidden()
     (route,) = held
     job = re.search(r"[?&]job=(\w+)", route.request.url).group(1)
+    eventually(page, lambda: cancelled, "the server asked to stop")  # after the button says so
     assert cancelled == [f"{page.url.split('#')[0].rstrip('/')}/api/generations/{job}/cancel"]
     card = {"front": "la mère", "back": "la mamá"}
     route.fulfill(json={"card": card, "summary": "Corrigée."})  # done just before it was stopped
