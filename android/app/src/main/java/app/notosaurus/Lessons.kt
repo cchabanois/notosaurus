@@ -220,20 +220,29 @@ class Lessons(private val root: File) {
 
     /** The page's changes (LessonIn): null fields leave the lesson's as they are. Nothing
      * changed: not written, its date kept (a lesson saved anew reads as changed since its send). */
-    fun update(id: String, changes: JsonObject, exported: Boolean = false): JsonObject? = locked {
+    fun update(id: String, changes: JsonObject): JsonObject? = locked {
         val lesson = get(id) ?: return@locked null
         val kept = changes.filterKeys { it in EDITABLE }.filterValues { it !is JsonNull }
-        if (!exported && kept.all { (field, value) -> lesson[field] == value }) return@locked lesson
+        if (kept.all { (field, value) -> lesson[field] == value }) return@locked lesson
         val updated = JsonObject(
             lesson + kept + buildMap {
                 if ("cards" in kept) put("cards", withIds(kept["cards"]))
-                val now = if (exported) now() else changedAt(lesson)
-                put("updated_at", JsonPrimitive(now))
-                if (exported) put("exported_at", JsonPrimitive(now))
+                put("updated_at", JsonPrimitive(changedAt(lesson)))
             },
         )
         write(updated)
         updated
+    }
+
+    /** The lesson marked as sent to AnkiDroid as it was in `sent`, saved before the send began;
+     * edited while it was being sent, the edit stays and the lesson reads as changed since. As
+     * app/lessons.py's exported. */
+    fun exported(id: String, sent: JsonObject): Unit = locked {
+        val lesson = get(id) ?: return@locked
+        val now = now()
+        val changed = EDITABLE.any { lesson[it] != sent[it] }
+        val marked = JsonObject(lesson + ("exported_at" to JsonPrimitive(now)))
+        write(JsonObject(marked + ("updated_at" to JsonPrimitive(if (changed) changedAt(marked) else now))))
     }
 
     /** A correction the AI made of the cards `before` (`changes`: the lesson corrected), merged card

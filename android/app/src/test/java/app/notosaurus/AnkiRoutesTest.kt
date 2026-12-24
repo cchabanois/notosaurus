@@ -105,6 +105,27 @@ class AnkiRoutesTest : LocalServerTestBase() {
 
 
     @Test
+    fun aLessonWhoseSendFailedIsntMarkedAsSent() = app { client ->
+        val id = client.extract().string("id")
+        suspend fun saved() = client.get("/api/lessons/$id") { page() }.json().jsonObject
+        suspend fun send() = client.post("/api/anki/send") {
+            page(); contentType(ContentType.Application.Json)
+            setBody("""{"deck": "Changed", "cards": ${saved()["cards"]}, "voice": "", "lesson_id": "$id"}""")
+        }
+        anki.installed = false
+        send()
+        anki.installed = true
+        anki.broken = true // e.g. never opened
+        send()
+        assertEquals(JsonNull, saved()["exported_at"])
+        assertEquals("Changed", saved().string("deck")) // the page's edits saved all the same
+        anki.broken = false
+        send()
+        assertEquals(saved().string("updated_at"), saved().string("exported_at"))
+        assertTrue(saved().string("exported_at").isNotEmpty())
+    }
+
+    @Test
     fun aReviewAskedForOnceASecondLessonIsSent() = app { client ->
         suspend fun send(lesson: JsonObject) = client.post("/api/anki/send") {
             page(); contentType(ContentType.Application.Json)

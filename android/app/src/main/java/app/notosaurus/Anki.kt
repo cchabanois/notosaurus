@@ -16,6 +16,7 @@ import java.io.File
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.security.MessageDigest
+import java.text.Normalizer
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
@@ -141,7 +142,7 @@ class Anki(private val context: Context) : AnkiTarget {
      * shortcuts open it; AnkiDroid's home on that deck if the reviewer won't open. */
     override fun review(deck: String): Review {
         val package_ = AddContentApi.getAnkiDroidPackageName(context) ?: return Review.NO_DECK
-        val did = firstUse { api.deckList?.entries?.firstOrNull { it.value == deck.ifBlank { "Notosaurus" } }?.key } ?: return Review.NO_DECK
+        val did = firstUse { api.deckList?.entries?.firstOrNull { sameDeck(it.value, deck.ifBlank { "Notosaurus" }) }?.key } ?: return Review.NO_DECK
         runCatching {
             context.contentResolver.update(
                 FlashCardsContract.Deck.CONTENT_SELECTED_URI, ContentValues().apply { put(FlashCardsContract.Deck.DECK_ID, did) }, null, null,
@@ -555,8 +556,9 @@ class Anki(private val context: Context) : AnkiTarget {
         resolver.update(model, ContentValues().apply { put(FlashCardsContract.Model.CSS, type.signedCss) }, null, null)
     }
 
+    // Found as Anki tells decks apart: else made anew, which AnkiDroid refuses ("already exists")
     private fun deckId(name: String): Long? =
-        api.deckList?.entries?.firstOrNull { it.value == name }?.key ?: api.addNewDeck(name)
+        api.deckList?.entries?.firstOrNull { sameDeck(it.value, name) }?.key ?: api.addNewDeck(name)
 
     companion object {
         private const val TAG = "Notosaurus"
@@ -566,12 +568,21 @@ class Anki(private val context: Context) : AnkiTarget {
 
         /** The card's deck: the lesson's, then its part; a part named as the deck's last level
          * (the lesson's own title, often as the deck was chosen) isn't added again, as on the
-         * computer (app/anki.py: _deck_name). Anki doesn't tell decks apart by case. */
+         * computer (app/anki.py: _deck_name). Each level without the spaces around it, as Anki
+         * keeps it ("Espagnol :: Leçon 5"). Anki doesn't tell decks apart by case. */
         internal fun deckName(deck: String, subdeck: String): String {
-            val base = deck.trim().ifBlank { "Notosaurus" }
+            val base = deck.trim().ifBlank { "Notosaurus" }.split("::").joinToString("::") { it.trim() }
             val part = subdeck.trim()
             val last = base.substringAfterLast("::").trim()
             return if (part.isEmpty() || last.equals(part, ignoreCase = true)) base else "$base::$part"
+        }
+
+        /** The same deck for Anki: its levels without the spaces around them, whatever their case
+         * and the way their accents are written. */
+        internal fun sameDeck(a: String, b: String): Boolean = asAnkiTells(a) == asAnkiTells(b)
+
+        private fun asAnkiTells(deck: String): String = deck.split("::").joinToString("::") { level ->
+            Normalizer.normalize(level, Normalizer.Form.NFC).trim().ifEmpty { "blank" }.casefold()
         }
 
         const val PERMISSION = AddContentApi.READ_WRITE_PERMISSION

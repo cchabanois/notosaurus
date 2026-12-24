@@ -932,6 +932,16 @@
    "deck": " Histoire::La Révolution ",
    "subdeck": " Dates ",
    "out": "Histoire::La Révolution::Dates"
+  },
+  {
+   "deck": "Espagnol :: Leçon 5",
+   "subdeck": "",
+   "out": "Espagnol::Leçon 5"
+  },
+  {
+   "deck": "Espagnol :: Leçon 5",
+   "subdeck": "Dates",
+   "out": "Espagnol::Leçon 5::Dates"
   }
  ],
  "fix_photos": [

@@ -56,6 +56,16 @@ class AnkiTest {
     }
 
     @Test
+    fun aDeckFoundAsAnkiTellsThemApart() {
+        assertTrue(Anki.sameDeck("Espagnol::Leçon 5", " Espagnol :: Leçon 5"))
+        assertTrue(Anki.sameDeck("Anglais", "anglais"))
+        assertTrue(Anki.sameDeck("Le\u00e7on", "Lec\u0327on")) // its ç written as one letter or two
+        assertTrue(Anki.sameDeck("A::blank::B", "A::::B")) // what Anki names a level left empty
+        assertFalse(Anki.sameDeck("Espagnol::Leçon 5", "Espagnol::Leçon 50"))
+        assertFalse(Anki.sameDeck("Espagnol::Leçon 5", "Espagnol"))
+    }
+
+    @Test
     fun theSameNoteTypesAsTheComputers() {
         // Each note type made here is the computer's to the letter (name, fields in their order,
         // card templates, style): the same signature, so neither device brings the other's "up
