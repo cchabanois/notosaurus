@@ -35,7 +35,8 @@ internal fun Route.ankiRoutes(server: LocalServer) {
             // written to AnkiDroid ("In Anki: sounds…", the screen off: cards left mute)
             kept {
                 switches.check("anki.send")
-                req.string("lesson_id").takeIf { it.isNotEmpty() }?.let { lessons.update(it, req, exported = true) }
+                // As sent, before the send; marked as sent once AnkiDroid has it
+                val saved = req.string("lesson_id").takeIf { it.isNotEmpty() }?.let { lessons.update(it, req) }
                 val deck = json.decodeFromJsonElement(Deck.serializer(), buildJsonObject {
                     put("deck", req["deck"]!!)
                     put("cards", req["cards"]!!)
@@ -59,6 +60,7 @@ internal fun Route.ankiRoutes(server: LocalServer) {
                 } catch (e: Exception) { // e.g. AnkiDroid never opened: no collection yet
                     throw BadRequest("anki.android_failed", buildJsonObject { put("detail", e.message ?: e.javaClass.simpleName) })
                 }
+                if (saved != null) lessons.exported(lessonId, saved)
                 if (lessonId.isNotEmpty()) lessons.setAnkiNotes(lessonId, sent.notes)
                 speech.prune(lessonId, sounds.values.toSet()) // the sounds no card says any more (AnkiDroid has its own copy)
                 // No picture pruned: one no card sent has may be one a correction replaced, that ↩ Undo

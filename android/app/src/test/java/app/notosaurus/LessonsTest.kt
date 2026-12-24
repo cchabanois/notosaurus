@@ -152,7 +152,7 @@ class LessonsTest {
             put("photo_count", 99) // not the page's to change
             put("id", "other")
         }
-        val updated = lessons.update(id, changes, exported = true)!!
+        val updated = lessons.update(id, changes)!!
         assertEquals("D2", updated.string("deck"))
         assertEquals(id, updated.string("id"))
         assertEquals(0, updated["photo_count"]!!.jsonPrimitive.int)
@@ -160,8 +160,26 @@ class LessonsTest {
         val ids = updated["cards"]!!.jsonArray.map { it.jsonObject.string("id") }
         assertEquals(first.string("id"), ids[0]) // kept: Anki knows the note by it
         assertEquals(12, ids[1].length) // the added card gets one
-        assertTrue(updated.string("exported_at").isNotEmpty())
+        assertEquals(JsonNull, updated["exported_at"]) // saved, not sent
         assertNull(lessons.update("nope", changes))
+    }
+
+    @Test
+    fun sentAsItWasOrChangedSince() {
+        val lessons = lessons()
+        val id = lessons.create(mapOf("deck" to JsonPrimitive("D"), "cards" to cards("a")), emptyList()).string("id")
+        // Edited while it was being sent: the edit kept, still to send
+        val sent = lessons.get(id)!!
+        lessons.update(id, buildJsonObject { put("deck", "D2") })
+        lessons.exported(id, sent)
+        val edited = lessons.get(id)!!
+        assertEquals("D2", edited.string("deck"))
+        assertTrue(java.time.LocalDateTime.parse(edited.string("updated_at")) > java.time.LocalDateTime.parse(edited.string("exported_at")))
+        // Sent as it is
+        lessons.exported(id, edited)
+        val marked = lessons.get(id)!!
+        assertTrue(marked.string("exported_at").isNotEmpty())
+        assertEquals(marked.string("exported_at"), marked.string("updated_at"))
     }
 
     @Test
