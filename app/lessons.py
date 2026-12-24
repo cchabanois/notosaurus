@@ -459,6 +459,18 @@ async def edit[T](id: str, change: Callable[[Lesson], T | Awaitable[T]]) -> tupl
     return saved, result
 
 
+def keep_picture(id: str, before: Card, after: Card) -> None:
+    """The picture an edit just gave a card (`before` → `after`), saved at once, not with the
+    edit's end: the page shows it already (checked, drawn again, it must be the lesson's), and an
+    edit stopped later (an error, the app closed) keeps those made. That card alone merged into
+    the lesson as saved now (merged_cards). Cards without ids to go by: with the edit's end."""
+    with storage.lock:
+        lesson = get(id)
+        ids = [c.id for c in lesson.cards] if lesson else []
+        if after.id and after.id in ids and all(ids) and len(set(ids)) == len(ids):
+            _save(id, {}, cards=([before], [after]))
+
+
 def _changed_at(old: Lesson) -> str:
     """Now, as a change's date: after its last send, even in the same second (the dates are
     to the second): the page says "Update in Anki" for a lesson changed since it was sent."""
