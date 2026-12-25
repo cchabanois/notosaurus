@@ -72,12 +72,12 @@ def test_refused_by_the_ai_and_still_counted(monkeypatch):
 def test_gemini_filters_stricter_and_their_blocks_refused(monkeypatch):
     fake = FakeGemini(json.dumps({"deck": "D", "cards": []}))
     extract(fake, monkeypatch)
-    settings = {(s.category, s.threshold) for s in fake.configs[0].safety_settings}
-    assert (
-        types.HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT,
-        types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-    ) in settings
-    assert len(settings) == 4
+    medium, high = types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE, types.HarmBlockThreshold.BLOCK_ONLY_HIGH
+    settings = {s.category: s.threshold for s in fake.configs[0].safety_settings}
+    # Hate: "high" alone, a history lesson defining a genocide being "medium" (refused every time)
+    assert settings.pop(types.HarmCategory.HARM_CATEGORY_HATE_SPEECH) == high
+    assert len(settings) == 3 and set(settings.values()) == {medium}
+    assert {s.threshold for s in gemini.gemini_safety()} == {medium}  # a picture drawn: every filter
 
     for blocked in (FakeGemini(finish_reason=types.FinishReason.SAFETY), FakeGemini(block_reason="SAFETY")):
         error, _ = extract(blocked, monkeypatch)
