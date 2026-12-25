@@ -331,6 +331,22 @@ def test_the_automatic_prompt_has_the_same_cases_in_every_language():
     assert len(cases) == 6 and len(set(cases.values())) == 1, cases
 
 
+def test_the_automatic_prompt_redraws_a_diagram_that_only_illustrates_a_definition():
+    """A chromosome drawn beside "gene: a portion of a chromosome" was left out of the lesson, its
+    only case a diagram to complete: it goes on the back of the definition's card."""
+    folder = Path(__file__).resolve().parent.parent / "static/prompts"
+    said = {
+        "fr": "illustrer une définition",
+        "en": "illustrates a definition",
+        "de": "Definition oder einen Begriff veranschaulicht",
+        "es": "ilustra una definición",
+        "it": "illustra soltanto una definizione",
+        "pt": "ilustra uma definição",
+    }
+    for lang, words in said.items():
+        assert words in (folder / lang / "auto.md").read_text(encoding="utf-8"), lang
+
+
 def test_the_automatic_prompt_knows_a_dictation():
     from pathlib import Path
 
