@@ -183,8 +183,8 @@ def test_the_android_app_has_the_same_prompts():
 
 
 def test_a_dictation_in_the_pupils_own_language_has_their_voice():
-    """For their own language the AI gives none: a dictation (or typed answers) still needs
-    a voice, the page's language."""
+    """For their own language the AI gives none: a dictation still needs a voice, the page's
+    language."""
     from app.routes.generation import _learned
 
     assert _learned("", "fr", spelling=True) == "fr"
@@ -256,6 +256,34 @@ def test_a_text_read_aloud_is_heard_in_the_pupils_own_language(client, monkeypat
     assert lesson["voice"].startswith("fr-") and lesson["rate"] == "+0%"  # heard, at normal speed
     read_aloud["read_aloud"] = False
     assert client.post("/api/extract", data={"prompt": "Q/R", "voice": "auto"}, headers=page).json()["voice"] == ""
+
+
+def test_a_typed_answer_in_the_pupils_own_language_has_no_sound(client, monkeypatch):
+    """A French conjugation table made of typed answers was read aloud to a French pupil: the
+    sound comes with the answer, once written, and helps no one. A language learned is still
+    heard, and so is a dictation."""
+    from app.routes import generation
+    from notosaurus_core.llm import Extracted
+    from notosaurus_core.models import Card, Deck
+
+    found = {}
+
+    async def extract(*_, **__):
+        cards = [Card(front="Prendre (imparfait, je)", back="je prenais")]
+        return Extracted(deck=Deck(deck="Conjugaison", cards=cards), turns=[], frames=[], typing=True, **found)
+
+    def made(**options):
+        data = {"prompt": "Automatique", "voice": "auto", **options}
+        return client.post("/api/extract", data=data, headers={"X-Notosaurus-Lang": "fr"}).json()
+
+    monkeypatch.setattr(generation, "extract_cards", extract)
+    lesson = made()
+    assert lesson["typing"] is True and lesson["voice"] == ""
+    assert made(typing="true")["voice"] == ""  # the prompt's own option
+    found["dictation_card"] = True
+    assert made()["voice"].startswith("fr-")
+    found.update(dictation_card=False, back_language="es-ES")
+    assert made()["voice"].startswith("es-ES")
 
 
 def test_the_backs_speed():

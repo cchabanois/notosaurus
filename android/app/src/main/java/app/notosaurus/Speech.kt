@@ -370,8 +370,8 @@ class Speech(
         const val PARALLEL = 4 // sounds read at once
 
         /** The backs' language when it is one being learned: not the pupil's own (the page's,
-         * its case and region aside), unless the cards are for writing what is heard (a
-         * dictation): then theirs when the AI gave none (it doesn't for their own language). As
+         * its case and region aside), unless they are to be heard all the same (a
+         * dictation, a text read aloud): then theirs when the AI gave none (it doesn't for their own language). As
          * the computer's (generation._learned, core/shared-cases.json). */
         fun learned(language: String, pupil: String, spelling: Boolean): String {
             val own = pupil.substringBefore('-').lowercase()

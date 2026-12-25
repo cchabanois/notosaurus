@@ -83,7 +83,8 @@ class Generation(
         val dictation = form.on("dictation") || said("dictation_card") || dictationOnly
         val voice = fields["voice"].orEmpty().let {
             if (!it.equals("auto", ignoreCase = true)) it
-            else speech.voiceFor(Speech.learned(found.string("back_language"), form.lang, typing || dictation || said("read_aloud"))) // heard in their own language too
+            // Heard in their own language too when the sound is the exercise: not a typed answer's, which comes once it is written
+            else speech.voiceFor(Speech.learned(found.string("back_language"), form.lang, dictation || said("read_aloud")))
         }
         // The photos as taken: one sideways is turned with ↻ (no turn guessed: the AI named a
         // line's direction wrongly, a photo turned upside down)

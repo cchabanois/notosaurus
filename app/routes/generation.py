@@ -157,7 +157,9 @@ async def _content(
     foreign = bool(_learned(found.back_language, lang, spelling=False))
     voice = form.voice
     if voice.strip().lower() == "auto":  # the voice of the language the backs are in
-        heard = typing or dictation or found.read_aloud  # in the pupil's own language too
+        # In the pupil's own language too, when the sound is the exercise. Not for a typed answer:
+        # its sound comes once it is written (a French conjugation read to a French pupil)
+        heard = dictation or found.read_aloud
         voice = await tts.voice_for(_learned(found.back_language, lang, heard), s.voices)
     return LessonIn(
         **found.deck.model_dump(),
@@ -183,7 +185,7 @@ def _rate(slowed: str, speed: str, foreign: bool, dictation: bool) -> str:
 def _learned(back_language: str, lang: str, spelling: bool) -> str:
     """The backs' language when it is one being learned: not the pupil's own (the page's)
     for a lesson in their language ("Français" is no foreign language to a French pupil),
-    unless the cards are for writing what is heard (a dictation): then theirs when the AI
+    unless they are to be heard all the same (a dictation, a text read aloud): then theirs when the AI
     gave none (it doesn't for their own language)."""
     own = lang.split("-")[0].lower()
     if spelling:

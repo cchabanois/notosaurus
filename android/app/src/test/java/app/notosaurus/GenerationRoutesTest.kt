@@ -803,6 +803,15 @@ class GenerationRoutesTest : LocalServerTestBase() {
         }) { page("fr") }.json().jsonObject
         assertEquals("fr-FR-Chirp3-HD-Aoede", dictation.string("voice"))
 
+        // Answers typed in their own language (a conjugation table): no sound, it would come once they are written
+        relayAnswers("""{"deck": {"deck": "Français", "cards": [{"front": "Prendre (imparfait, je)", "back": "je prenais"}]}, "turns": [], "back_language": "", "typing": true, "usage": {"credits": 1, "credits_left": 299}}""")
+        val typed = client.submitFormWithBinaryData("/api/extract", formData {
+            append("prompt", "Automatique")
+            append("voice", "auto")
+        }) { page("fr") }.json().jsonObject
+        assertEquals("true", typed["typing"].toString())
+        assertEquals("", typed.string("voice"))
+
         // "en" alone: its usual variety, not the first by name (en-AU)
         relayAnswers("""{"deck": {"deck": "Anglais", "cards": [{"front": "le chat", "back": "the cat"}]}, "turns": [], "back_language": "en", "usage": {"credits": 1, "credits_left": 96}}""")
         val english = client.submitFormWithBinaryData("/api/extract", formData {
