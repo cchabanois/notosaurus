@@ -12,8 +12,8 @@ lesson's expect.json, if any, says what the general rules can't:
 ("dictation": the page is one to prepare, which Automatic must see: --prompt auto)
 
   .venv/bin/python tools/bench.py [--only espagnol] [--jobs 6] [--bench notes/bench] [--figures]
-      [--local [--app ~/git/notosaurus] [--vertex <project>] [--budget 2] [--media]]
-      [--times 3] [--judge [--against <run>]]
+      [--local [--app ~/git/notosaurus] [--vertex <project>] [--model <model>] [--budget 2] [--media]]
+      [--quick] [--times 3] [--judge [--against <run>]]
 
 --figures: the cards' figures drawn too (/v1/figure, as the app) and judged as
 tools/bench_figures.py does, their sheet in the run's figures/ folder.
@@ -23,6 +23,12 @@ its keys in <app>/.env; the checkout by default): a rule judged before it is dep
 cost is said; past --budget (US dollars), the lessons not started yet aren't made, nor judged (their
 figures aren't counted). --vertex: Gemini on Vertex AI in that Google Cloud project instead (your
 `gcloud auth application-default login`, no key), which alone is charged: one with a spend cap.
+
+--model (with --local): the cards made by that model of the same service rather than the settings'
+(the judge stays theirs), no other model answering in its place: two models compared, a run each.
+Each lesson's seconds (its first card's, as the app shows it, and the whole) and tokens are kept: runs
+to compare are made at the same time, with few --jobs. --quick: the AI thinking little, as the
+page's "Quick".
 
 --media (with --local): the cards' real sounds, and their pictures and figures as the app makes them
 unasked, in the report beside each card, taken from its Anki package (tools/bench_media.py). Kept
@@ -34,7 +40,7 @@ there, not by one try. The pictures and figures are the first try's.
 
 --judge: the AI looks at the pages and the cards (tools/bench_judge.py): what is wrong in them,
 and whether they are better or worse than those of an earlier run (the latest with that lesson
-made with the same --prompt, or --against). The AI: Gemini on Vertex AI (BENCH_JUDGE_PROJECT, as
+made with the same --prompt, --model and --quick, or --against). The AI: Gemini on Vertex AI (BENCH_JUDGE_PROJECT, as
 bench_figures.py), else --local's. A lesson's reference.md, if any, says what its pages say.
 
 Every run writes its report.html: the pages beside their cards, the checks, the judge, the cards before.
@@ -52,6 +58,7 @@ import json
 import os
 import re
 import shutil
+import statistics
 import sys
 import tempfile
 import time
@@ -147,10 +154,11 @@ def pages(folder: Path) -> list[Path]:
     return sorted(folder.glob("page-*.jpg"), key=lambda p: int(p.stem.split("-")[1]))
 
 
-def made_as(asked: dict, lesson: dict) -> dict:
+def made_as(asked: dict, lesson: dict, quick: bool = False) -> dict:
     """How the lesson is made (prompts.ExtractOptions): the fun facts, helps and pictures
     asked, as the app's settings do at first."""
     wanted = {"deck": asked["deck"], "fun_facts": True, "helps": True, "pictures": True}
+    wanted |= {"quick": True} if quick else {}
     texts = lesson.get("page_texts") or []
     return {**wanted, "page_texts": texts} if any(texts) else wanted
 
@@ -177,15 +185,28 @@ def on_vertex(s: "Settings", project: str) -> "Settings":
     )
 
 
-def extract_local(s: "AIConfig", folder: Path, asked: dict, lesson: dict, calls: "list[AiCall]") -> dict:
+def extract_local(
+    s: "AIConfig", folder: Path, asked: dict, lesson: dict, calls: "list[AiCall]", took: dict, quick: bool = False
+) -> dict:
     """The lesson made here, with this checkout's rules, as the relay answers it; its AI calls
-    added to `calls`, those of a lesson that failed too (paid for)."""
+    added to `calls`, those of a lesson that failed too (paid for). `took`: filled with the seconds
+    to its "first" card (streamed, as the app asks for it) and to its last ("total")."""
     from notosaurus_core.llm import ExtractOptions, Image, extract_cards, recording
 
     photos = [Image(p.read_bytes(), "image/jpeg") for p in pages(folder)]
+    options = ExtractOptions(**made_as(asked, lesson, quick))
+    started = time.monotonic()
+
+    async def on_card(card: dict | None) -> None:
+        if card is None:  # those told so far dropped, the lesson started again
+            took.pop("first", None)
+        else:
+            took.setdefault("first", round(time.monotonic() - started, 1))
+
     with recording("extract") as made:
         try:
-            found = asyncio.run(extract_cards(s, photos, asked["prompt"], ExtractOptions(**made_as(asked, lesson))))
+            found = asyncio.run(extract_cards(s, photos, asked["prompt"], options, on_card))
+            took["total"] = round(time.monotonic() - started, 1)
         finally:
             calls.extend(made)
     return found.model_dump()
@@ -195,9 +216,9 @@ def cost(calls: "list[AiCall]") -> float:
     return sum(c.cost or 0 for c in calls)
 
 
-def extract(url: str, key: str, folder: Path, asked: dict, lesson: dict) -> dict:
+def extract(url: str, key: str, folder: Path, asked: dict, lesson: dict, quick: bool = False) -> dict:
     photos = pages(folder)
-    request = {"prompt": asked["prompt"], **made_as(asked, lesson)}
+    request = {"prompt": asked["prompt"], **made_as(asked, lesson, quick)}
     files = [("request", (None, json.dumps(request), "application/json"))]
     files += [("images", (p.name, p.read_bytes(), "image/jpeg")) for p in photos]
     headers = {"Authorization": f"Bearer {key}", "X-Notosaurus-Version": CLIENT}
@@ -475,9 +496,10 @@ def check(
 # --- The judge ---------------------------------------------------------------------------
 
 
-def earlier(runs: Path, name: str, at: str, prompt: str, against: str = "") -> tuple[str, list[dict]] | None:
-    """The cards of the lesson in an earlier run: `against`, else the latest that has them,
-    its lessons made with the same --prompt (not said by the runs before 2026-12-24)."""
+def earlier(runs: Path, name: str, at: str, asked: dict, against: str = "") -> tuple[str, list[dict]] | None:
+    """The cards of the lesson in an earlier run: `against`, else the latest that has them, its
+    lessons made as `asked` ("prompt", "model", "quick": the options of those names; "prompt" not
+    said by the runs before 2026-12-24, the others by those before 2026-12-25)."""
     tried = (
         [runs / Path(against).name] if against else sorted((r for r in runs.glob("*") if r.name != at), reverse=True)
     )
@@ -485,8 +507,15 @@ def earlier(runs: Path, name: str, at: str, prompt: str, against: str = "") -> t
         kept, answer = run / "run.json", run / "answers" / f"{name}.json"
         if not (kept.is_file() and answer.is_file()):
             continue
-        if not against and json.loads(kept.read_text(encoding="utf-8")).get("prompt", prompt) != prompt:
-            continue
+        if not against:
+            was = {
+                "prompt": asked["prompt"],
+                "model": "",
+                "quick": False,
+                **json.loads(kept.read_text(encoding="utf-8")),
+            }
+            if any(was[option] != wanted for option, wanted in asked.items()):
+                continue
         return run.name, json.loads(answer.read_text(encoding="utf-8"))["deck"]["cards"]
     return None
 
@@ -609,6 +638,8 @@ def main() -> int:
     parser.add_argument("--local", action="store_true", help="made here, by the app's AI, not by the relay")
     parser.add_argument("--app", default=str(ROOT), help="--local: the checkout whose data/ and .env give the AI")
     parser.add_argument("--vertex", default="", help="--local: Gemini on Vertex AI, in this Google Cloud project")
+    parser.add_argument("--model", default="", help="--local: the model making the cards, not the settings'")
+    parser.add_argument("--quick", action="store_true", help='the AI thinking little (the page\'s "Quick")')
     parser.add_argument("--budget", type=float, default=2.0, help="--local: US dollars, no lesson started past it")
     parser.add_argument("--media", action="store_true", help="--local: sounds, pictures and figures in the report")
     parser.add_argument("--judge", action="store_true", help="the cards judged by the AI, against an earlier run's")
@@ -616,6 +647,8 @@ def main() -> int:
     args = parser.parse_args()
     if args.vertex and not args.local:
         parser.error("--vertex: only with --local")
+    if args.model and not args.local:
+        parser.error("--model: only with --local")
     if args.media and not args.local:
         parser.error("--media: only with --local")
     bench = Path(args.bench)
@@ -639,6 +672,8 @@ def main() -> int:
         judge = judge_config() or local
         if judge is None:
             parser.error("--judge: needs --local's AI, or BENCH_JUDGE_PROJECT")
+    if local is not None and args.model:  # its own answers only, never a fallback model's
+        local = local.model_copy(update={"model": args.model, "fallback_models": ""})
     data = Path(tempfile.mkdtemp(prefix="notosaurus-bench-"))
     os.environ["NOTOSAURUS_DATA"] = str(data / "data")
     os.environ["NOTOSAURUS_LLM"] = "fake"  # the app's own AI never called: the cards are made by `make`, below
@@ -657,13 +692,15 @@ def main() -> int:
     client = TestClient(app, client=("127.0.0.1", 50000), base_url="http://127.0.0.1:8000")  # the computer itself
     builtins = list_all(PAGE)
     url, key = ("", "") if local else relay()
-    where = (
-        f"{local.llm} {local.model_for_provider()}{' on Vertex AI' if args.vertex else ''}, this checkout's rules"
-        if local
-        else url
-    )
+    where = url
+    if local:
+        how = (", quick" if args.quick else "") + (" on Vertex AI" if args.vertex else "")
+        where = f"{local.llm} {local.model_for_provider()}{how}, this checkout's rules"
     calls: list[AiCall] = []  # every AI call made here (--local's, the judge's), for what the run cost
-    costs: dict[str, float] = {}  # each lesson's cards, --local
+    # What each lesson's cards took, --local
+    costs: dict[str, float] = {}
+    seconds: dict[str, dict] = {}
+    tokens: dict[str, list[int]] = {}  # in, out
 
     at = datetime.now().isoformat(timespec="seconds").replace(":", "-")
     answers = bench / "runs" / at / "answers"
@@ -690,12 +727,15 @@ def main() -> int:
                 if local:
                     own: list[AiCall] = []
                     try:
-                        made = extract_local(local, folder, asked, lesson, own)
+                        made = extract_local(
+                            local, folder, asked, lesson, own, seconds.setdefault(name, {}), args.quick
+                        )
                     finally:
                         calls.extend(own)
                         costs[name] = cost(own)
+                        tokens[name] = [sum(c.input_tokens or 0 for c in own), sum(c.output_tokens or 0 for c in own)]
                 else:
-                    made = extract(url, key, folder, asked, lesson)
+                    made = extract(url, key, folder, asked, lesson, args.quick)
             except Limit as e:
                 stop.append(str(e))
                 return folder, name, lesson, asked, e
@@ -711,7 +751,8 @@ def main() -> int:
     with ThreadPoolExecutor(args.jobs) as pool:
         made = list(pool.map(make, work))
 
-    before_cards = {f.name: earlier(bench / "runs", f.name, at, args.prompt, args.against) for f in folders}
+    as_asked = {"prompt": args.prompt, "model": args.model, "quick": args.quick}
+    before_cards = {f.name: earlier(bench / "runs", f.name, at, as_asked, args.against) for f in folders}
 
     def look(one) -> dict | None:
         folder, _, _, asked, result = one
@@ -761,7 +802,7 @@ def main() -> int:
             return draw_local({"description": card["figure"], "kind": card.get("figure_kind", "")}, local)
         return draw(url, key, card["figure"])
 
-    run = {"at": at, "ai": where, "prompt": args.prompt, "lessons": {}}
+    run = {"at": at, "ai": where, **as_asked, "lessons": {}}
     runs_dir, sheets = bench / "runs", []
     failed = 0
     for folder, name, lesson, asked, result in made:
@@ -814,6 +855,7 @@ def main() -> int:
         }
         if name in costs:
             run["lessons"][name]["cost"] = round(costs[name], 4)
+            run["lessons"][name] |= {"seconds": seconds[name], "tokens": tokens[name]}
         if verdict:
             history = problems_before(bench / "runs", folder.name, at)
             run["lessons"][name]["judged"] = {**verdict, "history": history}
@@ -859,6 +901,11 @@ def main() -> int:
         if calls
         else []
     )
+    timed = [took for took in seconds.values() if "first" in took and "total" in took]
+    if timed:
+        first, total = (statistics.median(took[of] for took in timed) for of in ("first", "total"))
+        facts.append(f"the first card after {first:.0f} s, the lesson after {total:.0f} s (medians of {len(timed)})")
+        print(facts[-1][0].upper() + facts[-1][1:] + ".")
     if args.judge:
         said = [v.get("verdict", "") for v in verdicts.values() if v]
         facts.append(

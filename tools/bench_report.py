@@ -114,6 +114,10 @@ def lesson(
         for ok, what in kept["checks"]
     )
     facts = f"{len(cards)} cards" + (f" · about {kept['cost']:.3f} $" if "cost" in kept else "")
+    if "total" in (took := kept.get("seconds", {})):
+        facts += f" · {took['total']:.0f} s" + (
+            f", the first card after {took['first']:.0f} s" if "first" in took else ""
+        )
     earlier = ""
     if before:
         earlier = f"<details><summary>Before: {html.escape(before[0])}, {len(before[1])} cards</summary>"
