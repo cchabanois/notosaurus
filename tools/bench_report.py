@@ -6,7 +6,11 @@ open or keep): as private as the lessons."""
 import base64
 import html
 import io
+import statistics
+from collections.abc import Callable
 from pathlib import Path
+
+from bench_score import FAILED_CHECK
 
 WIDTH = 1100  # the photos made smaller: enough to read a page's handwriting
 
@@ -17,6 +21,8 @@ section{border:1px solid #ccc;border-radius:8px;padding:14px;margin:18px 0}
 .lesson{display:grid;grid-template-columns:minmax(240px,2fr) 3fr;gap:16px;margin-top:10px}
 img{width:100%;border:1px solid #ddd}table{border-collapse:collapse;width:100%}
 td,th{border-bottom:1px solid #ddd;padding:5px 8px;text-align:left;vertical-align:top}
+.summary td,.summary th{text-align:right;white-space:nowrap}
+.summary :is(td,th):first-child{text-align:left;white-space:normal}
 .info{color:#666;font-size:13px}.bad{color:#a40000}.good{color:#176117}tr.problem{background:#fff0ee}
 ul{padding-left:18px}summary{cursor:pointer;margin-top:10px}
 td img{width:auto;max-width:220px;max-height:220px;display:block;margin-top:6px}
@@ -24,6 +30,54 @@ td audio{display:block;height:32px;width:220px;margin-top:6px}
 td .notosaurus-diagram{max-width:320px}td .notosaurus-diagram img{width:100%;max-width:none;max-height:none;margin:0}
 @media(max-width:800px){.lesson{grid-template-columns:1fr}}
 """
+
+
+def summary(tries: dict[str, list[dict]], scores: dict[str, int], before: dict[str, int]) -> str:
+    """The lessons in one table, each a link to its section: its score and the one before
+    (bench_score), its cards, its seconds, its cost. `tries`: what run.json keeps of each; several:
+    the first's cards, the medians of the others' figures."""
+
+    def middle(tried: list[dict], of: Callable[[dict], float | None]) -> float | None:
+        known = [value for kept in tried if (value := of(kept)) is not None]
+        return statistics.median(known) if known else None
+
+    def cell(value: float | None, form: str) -> str:
+        return f"<td>{'' if value is None else form.format(value)}</td>"
+
+    rows = []
+    for name, tried in tries.items():
+        failed = any("error" in kept or any(ok is False for ok, _ in kept["checks"]) for kept in tried)
+        took = {
+            key: middle(tried, lambda kept, key=key: kept.get("seconds", {}).get(key))
+            for key in ("first", "total", "pictures")
+        }
+        link = f'<a href="#{html.escape(name)}">{html.escape(name)}</a>'
+        rows.append(
+            f"<tr{' class=problem' if failed else ''}><td>{'✗' if failed else '✓'} {link}</td>"
+            + cell(scores.get(name), "<b>{:.0f}</b>")
+            + cell(before.get(name), "{:.0f}")
+            + cell(tried[0].get("cards"), "{:.0f}")
+            + "".join(cell(took[key], "{:.0f} s") for key in ("first", "total", "pictures"))
+            + cell(middle(tried, lambda kept: kept.get("cost")), "{:.3f} $")
+            + "</tr>"
+        )
+    heads = ("Lesson", "Score", "Before", "Cards", "First card", "All cards", "Then pictures", "Cards' cost")
+    head = "".join(f"<th>{h}</th>" for h in heads)
+    how = (
+        "Score, out of 100: the share of cards the judge finds right (an unclear one counts half, something "
+        f"missing as one more bad card), less {FAILED_CHECK} for each check failed; 0 when the AI made no cards. "
+        "A few points between two runs mean nothing."
+    )
+    told = f"<p class=info>{how}</p>" if scores else ""
+    return f"<section class=summary><table><tr>{head}</tr>{''.join(rows)}</table>{told}</section>"
+
+
+def _took(kept: dict) -> str:
+    """Its seconds, said."""
+    took = kept.get("seconds", {})
+    said = f" · {took['total']:.0f} s" if "total" in took else ""
+    said += f", the first card after {took['first']:.0f} s" if "total" in took and "first" in took else ""
+    return said + (f" · then {took['pictures']:.0f} s for its pictures" if "pictures" in took else "")
 
 
 def _photo(path: Path) -> str:
@@ -115,7 +169,8 @@ def _tries(over: dict | None, others: list[tuple[dict, list[dict]]]) -> str:
             continue
         bad = "".join(f"<li class=bad>✗ {html.escape(what)}</li>" for ok, what in kept["checks"] if ok is False)
         judged = kept.get("judged", {})
-        told += f"<details><summary>{'✗' if bad else '✓'} Try {n}, {len(cards)} cards</summary><ul>{bad}</ul>"
+        told += f"<details><summary>{'✗' if bad else '✓'} Try {n}, {len(cards)} cards{_took(kept)}</summary>"
+        told += f"<ul>{bad}</ul>"
         told += f"{_cards(cards, judged.get('problems', []))}{_judged(judged) if judged else ''}</details>"
     return told
 
@@ -135,7 +190,7 @@ def lesson(
     again = _tries(kept.get("tries"), others or [])
     if "error" in kept:
         error = f"<p class=bad>{html.escape(kept['error'])}</p>"
-        return f"<section><h2>✗ {html.escape(name)}</h2>{error}{again}</section>"
+        return f"<section id='{html.escape(name)}'><h2>✗ {html.escape(name)}</h2>{error}{again}</section>"
     failed = any(ok is False for ok, _ in kept["checks"])
     judged = kept.get("judged", {})
     checks = "".join(
@@ -144,17 +199,15 @@ def lesson(
         for ok, what in kept["checks"]
     )
     facts = f"{len(cards)} cards" + (f" · about {kept['cost']:.3f} $" if "cost" in kept else "")
-    if "total" in (took := kept.get("seconds", {})):
-        facts += f" · {took['total']:.0f} s" + (
-            f", the first card after {took['first']:.0f} s" if "first" in took else ""
-        )
+    facts += _took(kept)
     earlier = ""
     if before:
         earlier = f"<details><summary>Before: {html.escape(before[0])}, {len(before[1])} cards</summary>"
         earlier += f"{_cards(before[1], [])}</details>"
     listed = f"<details{' open' if failed else ''}><summary>Checks</summary><ul>{checks}</ul></details>"
     return (
-        f"<section><h2>{'✗' if failed else '✓'} {html.escape(name)}</h2><div class=info>{facts}</div>"
+        f"<section id='{html.escape(name)}'><h2>{'✗' if failed else '✓'} {html.escape(name)}</h2>"
+        f"<div class=info>{facts}</div>"
         f"{_options(made, kept) if made else ''}"
         f"<div class=lesson><div>{''.join(_photo(p) for p in photos)}</div>"
         f"<div>{_cards(cards, judged.get('problems', []), shown)}{earlier}{_judged(judged) if judged else ''}"

@@ -11,7 +11,7 @@ from helpers import plain_image
 
 from notosaurus_core import llm
 from notosaurus_core.models import AiCall
-from tools import bench, bench_judge
+from tools import bench, bench_judge, bench_score
 
 
 @pytest.fixture
@@ -118,6 +118,38 @@ def test_the_judge_fails_a_card_misread_and_compares_with_the_run_before(lessons
     report = max((lessons / "runs").glob("2*/report.html")).read_text(encoding="utf-8")
     assert "data:image/jpeg" in report and "avant" in report and "la madre" in report
     assert "<b>non" not in report and "&lt;b&gt;non" in report
+    # The table at the top: each lesson's score and a link to it, the run's mean
+    cards = first["cards"]
+    marks = [round(100 * (cards - 1) / cards), round(100 * cards / (cards + 1))]
+    assert list(kept["scores"].values()) == marks and f"score: {round(sum(marks) / 2)}/100" in report
+    assert 'href="#pc-1-espagnol-famille"' in report and "id='pc-1-espagnol-famille'" in report
+    assert all(f"<b>{mark}</b>" in report for mark in marks)
+
+
+def test_the_score_is_counted_not_asked():
+    """The share of good cards, less the checks failed; a refused lesson counts 0, one not tried or
+    not judged isn't counted, a lesson's tries give their mean."""
+
+    def kept(cards: int, *problems: tuple[str, int], failed: int = 0) -> dict:
+        checks = [[False, "judge: misread: x"], *[[False, "voice none"]] * failed, [None, "told"]]
+        return {"cards": cards, "checks": checks, "judged": {"problems": [{"kind": k, "card": n} for k, n in problems]}}
+
+    run = {
+        "right": kept(10),
+        "wrong": kept(10, ("misread", 2), ("wrong", 2), ("unclear", 3)),  # card 2 lost once
+        "missing": kept(4, ("missing", 0)),
+        "checks": kept(10, failed=2),
+        "none left": kept(2, ("wrong", 1), ("invented", 2), failed=3),
+        "refused": {"error": "llm.refused"},
+        "tries": kept(10),
+        "tries~2": {"error": "llm.truncated"},
+        "late": {"error": "not tried: the budget (1.00 $) is reached"},
+        "limit": {"error": "slow down", "fault": True},
+        "unjudged": {"cards": 3, "checks": []},
+    }
+    expected = {"right": 100, "wrong": 85, "missing": 80, "checks": 80, "none left": 0, "refused": 0, "tries": 50}
+    assert bench_score.scores(run) == expected and bench_score.mean(expected) == 56
+    assert bench_score.scores({"refused": run["refused"], "unjudged": run["unjudged"]}) == {}  # a run not judged
 
 
 @pytest.mark.parametrize(
@@ -213,6 +245,7 @@ def test_media_shows_what_the_package_holds_and_never_pays_it_twice(lessons, mon
     first = max((lessons / "runs").glob("2*"))
     report = (first / "report.html").read_text(encoding="utf-8")
     rows = [row.split("</td><td>") for row in report.split("<tr><td>")[1:]]  # each: number, front, back
+    assert "pictures" in kept["lessons"][name]["seconds"] and "s for its pictures" in report
     assert "image/jpeg" in rows[0][1] and "image/jpeg" not in rows[0][2]
     assert "svg+xml" in rows[1][2] and "svg+xml" not in rows[1][1]  # with its answer
     assert "Drawn by gemini-x with Typst 0.15.0, ctz-euclide 0.3.0<" in rows[1][2]  # as in Anki
@@ -316,7 +349,9 @@ def test_a_model_compared_answers_alone_and_is_timed(lessons, monkeypatch, capsy
     for at, options in (("1999-01-01", {"model": "new", "quick": True}), ("1999-01-02", {})):
         answers = lessons / "runs" / at / "answers"
         answers.mkdir(parents=True)
-        (answers.parent / "run.json").write_text(json.dumps({"prompt": "", "lessons": {}, **options}), encoding="utf-8")
+        was = {"cards": 2, "checks": [], "judged": {"problems": [{"kind": "wrong", "card": 1}]}}
+        then = {"prompt": "", "lessons": {"pc-1-espagnol-famille": was}, **options}
+        (answers.parent / "run.json").write_text(json.dumps(then), encoding="utf-8")
         (answers / "pc-1-espagnol-famille.json").write_text(
             json.dumps({"deck": {"deck": "x", "cards": []}}), encoding="utf-8"
         )
@@ -348,4 +383,8 @@ def test_a_model_compared_answers_alone_and_is_timed(lessons, monkeypatch, capsy
     assert asked == [("new", "", True)] and judges == [""]
     assert lesson["seconds"] == {"first": 7.0, "total": 12.0} and lesson["tokens"] == [1000, 200]
     assert lesson["judged"]["against"] == "1999-01-01"  # not the latest, made by another model
-    assert "first card after 7 s, the lesson after 12 s" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "first card after 7 s, the lesson after 12 s" in out
+    assert "against 50 before for the 1 judged then too" in out
+    report = max((lessons / "runs").glob("2*/report.html")).read_text(encoding="utf-8")
+    assert "<td>50</td><td>1</td><td>7 s</td><td>12 s</td><td></td><td>0.100 $</td>" in report
