@@ -322,6 +322,15 @@ def test_a_lesson_keeps_its_speed(client, monkeypatch):
     assert client.post("/api/extract", data={"prompt": "p"}, headers=page).json()["rate"] == "+0%"
 
 
+def test_the_automatic_prompt_has_the_same_cases_in_every_language():
+    """A case added to one language only (a map for countries sorted into groups, say) would give
+    the others' pupils other cards."""
+    folder = Path(__file__).resolve().parent.parent / "static/prompts"
+    texts = {f.parent.name: f.read_text(encoding="utf-8") for f in folder.glob("*/auto.md")}
+    cases = {lang: text.count("\n- ") for lang, text in texts.items()}
+    assert len(cases) == 6 and len(set(cases.values())) == 1, cases
+
+
 def test_the_automatic_prompt_knows_a_dictation():
     from pathlib import Path
 
