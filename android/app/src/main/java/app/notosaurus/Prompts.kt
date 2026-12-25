@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import java.io.File
+import java.util.logging.Logger
 
 /** The prompts, as the computer's (app/prompts.py): Notosaurus's (from the page's
  * languages), then the user's (kept in `file`). */
@@ -45,14 +46,27 @@ class Prompts(private val file: File, private val texts: PageTexts) {
         }
     }
 
-    /** The user's own prompts, as they are kept. */
-    fun mine(): List<JsonElement> = if (file.isFile) json.parseToJsonElement(file.readText()).jsonArray else emptyList()
+    /** The user's own prompts, as they are kept. Their file unreadable (left empty by a power cut):
+     * none, so Notosaurus's are still listed and new ones can be saved. */
+    fun mine(): List<JsonElement> = kept() ?: emptyList()
 
-    // Written whole then put in place, as the lessons: a crash meanwhile leaves the old list
+    /** The list in `file`: empty without a file, null when it is unreadable. */
+    private fun kept(): List<JsonElement>? {
+        if (!file.isFile) return emptyList()
+        val text = file.readText()  // (a disk's error isn't a damaged file: thrown)
+        return try {
+            json.parseToJsonElement(text).jsonArray
+        } catch (e: IllegalArgumentException) {  // not JSON (SerializationException), or no list
+            Logger.getLogger("Notosaurus").warning("${file.name} unreadable (${text.length} characters): ${e.javaClass.simpleName}")
+            null
+        }
+    }
+
+    // Written whole or not at all, as the lessons. An unreadable file with something in it is set
+    // aside first, never written over: what the user wrote may still be read in it
     private fun write(list: List<JsonElement>) {
-        val tmp = file.resolveSibling(file.name + ".tmp")
-        tmp.writeText(JsonArray(list).toString())
-        moved(tmp, file)
+        if (file.length() > 0 && kept() == null) moved(file, file.resolveSibling("${file.name}.unreadable"))
+        file.writeTextSafely(JsonArray(list).toString())
     }
 
     companion object {
