@@ -25,20 +25,23 @@ if TYPE_CHECKING:
 log = logging.getLogger("notosaurus")
 
 
-def gemini_safety() -> list:
+def gemini_safety(text: bool = False) -> list:
     """Gemini's own filters, stricter than its defaults (off for the latest models):
     what is made is for pupils. "Medium" and above: lessons on hard topics (history,
-    biology) still pass."""
+    biology) still pass. But for hate in what is written (`text`, no picture drawn), "high"
+    alone: a history lesson defining a genocide was "medium", stopped every time. The rules
+    the AI is given (prompts.SAFETY) come first, and refuse hate by themselves."""
     from google.genai import types
 
+    hate = types.HarmCategory.HARM_CATEGORY_HATE_SPEECH
     categories = (
         types.HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT,
         types.HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT,
-        types.HarmCategory.HARM_CATEGORY_HATE_SPEECH,
+        hate,
         types.HarmCategory.HARM_CATEGORY_HARASSMENT,
     )
-    threshold = types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE
-    return [types.SafetySetting(category=c, threshold=threshold) for c in categories]
+    medium, high = types.HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE, types.HarmBlockThreshold.BLOCK_ONLY_HIGH
+    return [types.SafetySetting(category=c, threshold=high if text and c == hate else medium) for c in categories]
 
 
 # Gemini's answer stopped by its filters
@@ -285,7 +288,7 @@ async def _gemini[T: BaseModel](
         response_mime_type="application/json",
         response_json_schema=schema.model_json_schema(),
         automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
-        safety_settings=gemini_safety(),
+        safety_settings=gemini_safety(text=True),
     )
     models = [s.model_for_provider()]
     models += [m.strip() for m in s.fallback_models.split(",") if m.strip()]
