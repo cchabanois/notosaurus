@@ -170,6 +170,7 @@ def test_media_shows_what_the_package_holds_and_never_pays_it_twice(lessons, mon
     """--media: each card's sound, picture and figure in the report, on its side; a --reuse
     takes them from the run it reuses."""
     from notosaurus_core import pictures
+    from notosaurus_core.models import PictureSource
 
     name = "pc-1-espagnol-famille"
     answers = lessons / "runs" / "1999-01-01" / "answers"
@@ -179,6 +180,7 @@ def test_media_shows_what_the_package_holds_and_never_pays_it_twice(lessons, mon
         {"front": "le triangle", "back": "el triángulo", "figure": "a triangle", "picture_on_back": True},
         {"front": "(1) ?", "back": "la cabeza", "mask": {"page": 1, "n": 1, "box": [0.1, 0.1, 0.3, 0.2]}},
         {"front": "l'univers", "back": "el universo", "picture_prompt": "the universe"},
+        {"front": "la feuille", "back": "la hoja", "figure": "a leaf"},
     ]
     made = {"deck": {"deck": "x", "cards": cards}, "back_language": "es-ES"}
     (answers / f"{name}.json").write_text(json.dumps(made), encoding="utf-8")
@@ -191,6 +193,13 @@ def test_media_shows_what_the_package_holds_and_never_pays_it_twice(lessons, mon
                 drawn.append(card.front)
                 card.picture = f"picture-{card.id}-00000000.svg"
                 (folder / card.picture).write_text(SVG, encoding="utf-8")
+                typst = card.front == "le triangle"
+                card.picture_source = PictureSource(
+                    source="drawn",
+                    model="gemini-x",
+                    engine="typst" if typst else "svg",
+                    made_with=["Typst 0.15.0", "ctz-euclide 0.3.0"] if typst else [],
+                )
             elif card.front == "la girafe":
                 drawn.append(card.front)
                 card.picture = pictures.save(folder, card, plain_image(60, 80))
@@ -199,22 +208,60 @@ def test_media_shows_what_the_package_holds_and_never_pays_it_twice(lessons, mon
     monkeypatch.setattr(pictures, "draw_all", draw_all)
     options = ("--only", name, "--prompt", "auto", "--media", "--figures")
     _, kept = run(monkeypatch, lessons, *options, "--reuse", str(answers.parent))
-    said = "pictures and figures: 2/3 made, 1 only the image model can draw (not asked: it costs)"
+    said = "pictures and figures: 3/4 made, 1 only the image model can draw (not asked: it costs)"
     assert [True, said] in kept["lessons"][name]["checks"], kept
     first = max((lessons / "runs").glob("2*"))
     report = (first / "report.html").read_text(encoding="utf-8")
     rows = [row.split("</td><td>") for row in report.split("<tr><td>")[1:]]  # each: number, front, back
     assert "image/jpeg" in rows[0][1] and "image/jpeg" not in rows[0][2]
     assert "svg+xml" in rows[1][2] and "svg+xml" not in rows[1][1]  # with its answer
+    assert "Drawn by gemini-x with Typst 0.15.0, ctz-euclide 0.3.0<" in rows[1][2]  # as in Anki
+    assert "Drawn by gemini-x, in SVG<" in rows[4][1]
     assert "notosaurus-mask target" in rows[2][1] and "notosaurus-mask revealed" in rows[2][2]
     assert "<img" not in rows[3][1] + rows[3][2]
     assert all("audio/mpeg" in row[2] and "audio/mpeg" not in row[1] for row in rows)
-    assert drawn == ["la girafe", "le triangle"]  # --figures judged that one, none drawn again
+    assert drawn == ["la girafe", "le triangle", "la feuille"]  # --figures judged them, none drawn again
 
     monkeypatch.setattr(bench, "datetime", Later)
     run(monkeypatch, lessons, *options, "--reuse", str(first))
-    assert len(drawn) == 2
+    assert len(drawn) == 3
     assert "svg+xml" in (max((lessons / "runs").glob("2*")) / "report.html").read_text(encoding="utf-8")
+
+
+def test_the_report_shows_every_field_of_the_cards_and_how_the_lesson_was_made(lessons, monkeypatch, capsys):
+    """What the pupil reads under the back, and why a lesson has a sound or typed answers, was in
+    the AI's answer but not in the report."""
+    name = "pc-1-espagnol-famille"
+    answers = lessons / "runs" / "1999-01-01" / "answers"
+    answers.mkdir(parents=True)
+    full = {
+        "front": "la mère",
+        "back": "la madre",
+        "info": "féminin",
+        "explanation": "from <mater>",
+        "mnemonic": "like maternal",
+        "fun_fact": "said by all",
+        "subdeck": "Famille",
+        "tags": ["parents"],
+        "doubt": {"reason": "It says el madre.", "front": "la mère", "back": "la madre"},
+        "picture_prompt": "a mother",
+        "picture_search": "mother",
+    }
+    figure = {"front": "le triangle", "back": "el triángulo", "figure": "a triangle", "figure_kind": "geometry"}
+    made = {
+        "deck": {"deck": "Espagnol::Famille", "cards": [full, figure]},
+        "back_language": "es-ES",
+        "typing": True,
+        "choice": "One card a word.",
+    }
+    (answers / f"{name}.json").write_text(json.dumps(made), encoding="utf-8")
+    run(monkeypatch, lessons, "--only", name, "--reuse", str(answers.parent), "--prompt", "auto")
+    report = (max((lessons / "runs").glob("2*")) / "report.html").read_text(encoding="utf-8")
+    shown = ["féminin", "💬 from &lt;mater&gt;", "🧠 like maternal", "💡 said by all", "sub-deck: Famille"]
+    shown += ["tags: parents", "⚠️ It says el madre. Corrected: la mère → la madre"]
+    shown += ["picture: a mother (searched: mother)", "figure (geometry): a triangle"]
+    shown += ["Deck: Espagnol::Famille", "One card a word.", "Options: typed answers, voice es-ES"]
+    assert [s for s in shown if s not in report] == []
 
 
 def test_a_picture_that_fails_is_told(lessons, monkeypatch, capsys):

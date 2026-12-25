@@ -38,19 +38,48 @@ def _photo(path: Path) -> str:
     return f'<img src="{source}" alt="{html.escape(path.stem)}">'
 
 
+def _fields(card: dict) -> str:
+    """The card's fields but its front and back, as its Anki note marks them; then what the AI
+    said of the lesson (a doubt), of its figure and of its picture."""
+    figure, picture = card.get("figure"), card.get("picture_prompt")
+    kind, search = card.get("figure_kind"), card.get("picture_search")
+    doubt = card.get("doubt") or {}
+    said = [
+        card.get("info"),
+        card.get("fun_fact") and f"💡 {card['fun_fact']}",
+        card.get("choices") and f"✗ {' · '.join(card['choices'])}",
+        card.get("explanation") and f"💬 {card['explanation']}",
+        card.get("mnemonic") and f"🧠 {card['mnemonic']}",
+        doubt and f"⚠️ {doubt['reason']} Corrected: {doubt['front']} → {doubt['back']}",
+        card.get("subdeck") and f"sub-deck: {card['subdeck']}",
+        card.get("tags") and f"tags: {', '.join(card['tags'])}",
+        figure and f"figure{f' ({kind})' if kind else ''}: {figure}",
+        picture and f"picture: {picture}{f' (searched: {search})' if search else ''}",
+    ]
+    return "".join(f'<div class="info">{html.escape(s)}</div>' for s in said if s)
+
+
+def _options(made: dict, kept: dict) -> str:
+    """How the lesson was made: its deck, what the AI chose, the options kept, its voice."""
+    options = kept.get("options", {})
+    names = {"typing": "typed answers", "reverse": "both ways", "dictation": "dictation"}
+    said = [name for key, name in names.items() if options.get(key)]
+    said += ["read aloud"] if made.get("read_aloud") else []
+    said.append(f"voice {kept['voice']}" if kept.get("voice") else "no sound")
+    lines = [f"Deck: {made['deck']['deck']}", made.get("choice"), f"Options: {', '.join(said)}"]
+    return "".join(f"<div class=info>{html.escape(line)}</div>" for line in lines if line)
+
+
 def _cards(cards: list[dict], problems: list[dict], shown: list[dict] | None = None) -> str:
     """The cards' table. `shown`: each one's pictures and sounds, by side (HTML), when made."""
     wrong = {p["card"] for p in problems}
     rows = []
     for n, c in enumerate(cards, 1):
-        info = f'<div class="info">{html.escape(c["info"])}</div>' if c.get("info") else ""
-        info += f'<div class="info">✗ {html.escape(" · ".join(c["choices"]))}</div>' if c.get("choices") else ""
-        info += f'<div class="info">figure: {html.escape(c["figure"])}</div>' if c.get("figure") else ""
         front, back = html.escape(c.get("front", "")), html.escape(c.get("back", ""))
         if shown:
             front, back = front + shown[n - 1]["front"], back + shown[n - 1]["back"]
         rows.append(
-            f"<tr{' class=problem' if n in wrong else ''}><td>{n}</td><td>{front}</td><td>{back}{info}</td></tr>"
+            f"<tr{' class=problem' if n in wrong else ''}><td>{n}</td><td>{front}</td><td>{back}{_fields(c)}</td></tr>"
         )
     return f"<table><tr><th></th><th>Front</th><th>Back</th></tr>{''.join(rows)}</table>"
 
@@ -99,9 +128,10 @@ def lesson(
     before: tuple[str, list[dict]] | None,
     shown: list[dict] | None = None,
     others: list[tuple[dict, list[dict]]] | None = None,
+    made: dict | None = None,
 ) -> str:
     """One lesson's section. `kept`: what run.json keeps of it; `shown`: as _cards takes it;
-    `others`: its other tries (--times), what is kept of each and its cards."""
+    `others`: its other tries (--times), what is kept of each and its cards; `made`: the AI's answer."""
     again = _tries(kept.get("tries"), others or [])
     if "error" in kept:
         error = f"<p class=bad>{html.escape(kept['error'])}</p>"
@@ -125,6 +155,7 @@ def lesson(
     listed = f"<details{' open' if failed else ''}><summary>Checks</summary><ul>{checks}</ul></details>"
     return (
         f"<section><h2>{'✗' if failed else '✓'} {html.escape(name)}</h2><div class=info>{facts}</div>"
+        f"{_options(made, kept) if made else ''}"
         f"<div class=lesson><div>{''.join(_photo(p) for p in photos)}</div>"
         f"<div>{_cards(cards, judged.get('problems', []), shown)}{earlier}{_judged(judged) if judged else ''}"
         f"{listed}{again}</div></div></section>"
