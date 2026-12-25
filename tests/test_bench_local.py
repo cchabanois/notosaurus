@@ -163,6 +163,7 @@ def test_a_long_answer_is_not_typed_in_a_lesson_of_typed_ones(lessons, monkeypat
     _, kept = run(monkeypatch, lessons, "--only", name, "--reuse", str(answers.parent), "--prompt", "auto")
     checks = [(ok, what) for ok, what in kept["lessons"][name]["checks"] if what.startswith("note type ")]
     assert len(checks) == 2 and all(ok for ok, _ in checks), checks
+    assert kept["lessons"][name]["voice"] == ""  # typed in the pupil's own language: not heard, as in the app
 
 
 def test_media_shows_what_the_package_holds_and_never_pays_it_twice(lessons, monkeypatch, capsys):

@@ -311,9 +311,9 @@ def package(client, folder: Path, made: dict, asked: dict, voice: str, scratch: 
 
 def own_language_heard(asked: dict, made: dict) -> bool:
     """Whether the backs are heard in the pupil's own language too, as the app tells it: the
-    prompt's options, or what the AI read (a typed answer, a dictation, "read aloud")."""
-    said = ("typing", "dictation_card", "read_aloud")
-    return asked["typing"] or asked["dictation"] or asked["dictation_only"] or any(made.get(k) for k in said)
+    prompt's options, or what the AI read (a dictation, "read aloud"; not a typed answer)."""
+    said = ("dictation_card", "read_aloud")
+    return asked["dictation"] or asked["dictation_only"] or any(made.get(k) for k in said)
 
 
 def plain(text: str) -> str:
