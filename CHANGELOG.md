@@ -42,6 +42,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Fixed
 
+- A history lesson about a genocide or a war is no longer refused by mistake.
 - Android app: a card with only a picture on its question is now sent to AnkiDroid, and is in the package you share, instead of being left out.
 - Android app: your prompts are no longer at risk if the phone switches off just as they are saved, and a damaged prompts file no longer blocks the prompts and the export of the lessons.
 - A figure can be checked while the lesson's other pictures are still being drawn, instead of "This card no longer exists"; pictures already made are kept when the drawing stops midway.
