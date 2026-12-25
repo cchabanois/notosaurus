@@ -394,7 +394,8 @@ class Anki(private val context: Context) : AnkiTarget {
                 // No lesson (cards not saved): the same first field in that note type is there already
                 val firsts = rest.map { type.values(names(model, type), it.values)[0] }
                 val known = api.findDuplicateNotes(model, firsts)
-                rest.forEachIndexed { i, note -> if (known?.get(i).isNullOrEmpty()) fresh += note else duplicates++ }
+                // (no text on its question, only a picture: that field says nothing of which card it is)
+                rest.forEachIndexed { i, note -> if (firsts[i].isEmpty() || known?.get(i).isNullOrEmpty()) fresh += note else duplicates++ }
             }
             // AnkiDroid can't change a note's type: the card's note of an older Notosaurus type (a
             // version before, the computer's 1.0.0) updated in its own type, its history kept, no
@@ -755,11 +756,13 @@ class Anki(private val context: Context) : AnkiTarget {
         ): List<Built> {
             val own = listOfNotNull(media.lesson.takeIf { it.isNotEmpty() }?.let(::lessonTag)) // to find the lesson's notes again
             // A dictation alone's card with no front (the AI wrote none: ANK-08) gets its blank, the word
-            // heard to write: else no note (AnkiDroid adds none whose first field is empty)
+            // heard to write: else no note (nothing on its question)
             val cards = if (!options.dictationOnly) deck.cards else deck.cards.map {
                 if (it.front.isBlank() && it.back.isNotBlank()) it.copy(front = DICTATION_FRONT) else it
             }
-            val notes = cards.withIndex().filter { it.value.front.isNotBlank() }.mapNotNull { (i, card) ->
+            // Something to ask: a text, or a picture on the question (a picture card may have no text)
+            fun asks(card: Card) = card.front.isNotBlank() || (card.picture in media.pictures && !card.pictureOnBack)
+            val notes = cards.withIndex().filter { asks(it.value) }.mapNotNull { (i, card) ->
                 val name = deckName(deck.deck, card.subdeck)
                 val tags = (card.tags.map { it.trim().replace(' ', '_') }.filter { it.isNotEmpty() } + "notosaurus" + own + media.extraTags[card.id].orEmpty()).toSet()
                 val common = mapOf("Info" to info(card), "Explanation" to html(card.explanation), "Mnemonic" to html(card.mnemonic))
@@ -813,6 +816,7 @@ class Anki(private val context: Context) : AnkiTarget {
                         )
                     }
                     card.back.isBlank() -> null
+                    card.front.isBlank() && picture.isEmpty() -> null // its picture refused by AnkiDroid: nothing to ask
                     // Text, its picture if any on the question or with the answer: still the card it is
                     // (typed, reversed, heard: a dictation with its picture stays one)
                     else -> {
