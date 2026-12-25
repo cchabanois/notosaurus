@@ -3,7 +3,6 @@ app makes them, then read back from the Anki package, so the report shows what A
 
 import asyncio
 import base64
-import html
 import json
 import re
 from pathlib import Path
@@ -70,6 +69,17 @@ def _embedded(package, name: str) -> str:
     return f"data:{kind};base64,{base64.b64encode(package.media_bytes(name)).decode()}"
 
 
+def _origin(card: dict) -> str:
+    """Where the card's picture comes from, as its Anki note says it (HTML): a figure's Typst and
+    packages; "in SVG" when the AI drew it by hand (no family for it, or Typst refused it twice)."""
+    from app.note_types.picture import source
+    from notosaurus_core.models import Card
+
+    made = Card.model_validate(card)
+    by_hand = made.picture_source is not None and made.picture_source.engine == "svg"
+    return source(made) + (", in SVG" if by_hand else "")
+
+
 def in_package(package, cards: list[dict]) -> list[dict]:
     """What each card shows and says on each side in the package: {"front", "back"}, HTML to put in the report."""
     notes = {(fields := package.fields_by_name(note)).get("Id", ""): fields for note in package.notes}
@@ -102,9 +112,8 @@ def in_package(package, cards: list[dict]) -> list[dict]:
             shown = images(fields["Image"])
             front = f'<div class="notosaurus-diagram">{shown}{fields["Masks"]}</div>'
             back = f'<div class="notosaurus-diagram">{shown}{fields["AnswerMasks"]}</div>'
-        origin = card.get("picture_source") or {}
-        said = " · ".join(origin[k] for k in ("source", "model", "title", "author", "licence") if origin.get(k))
-        credit = f'<div class="info">{html.escape(said)}</div>' if said else ""
+        said = _origin(card)
+        credit = f'<div class="info">{said}</div>' if said else ""
         sides.append(
             {
                 "front": front + (credit if front else "") + sounds(fields.get("FrontAudio", "")),
