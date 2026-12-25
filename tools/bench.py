@@ -1,18 +1,43 @@
 """A bench of real lessons: each made again by the AI (the test relay, as the Android app
-does), its Anki package then built as the app builds it, and checked: each card's note
+does, or this checkout with --local), its Anki package then built as the app builds it, and checked: each card's note
 type (its family, the lesson's options), the voice (its language, the side it is heard
 on), the diagrams' masks, and the cards against the lesson's own.
 
 The lessons are private (children's notebooks): a folder of lesson folders, each its
 lesson.json and its page-N.jpg, never committed (notes/bench/lessons by default). A
 lesson's expect.json, if any, says what the general rules can't:
-  {"voice": "any" | "none" | "en", "cards": [3, 8], "contains": ["vendredi"], "dictation": true, "why": "…"}
+  {"voice": "any" | "none" | "en", "cards": [3, 8], "contains": ["vendredi"], "excludes": ["witch"],
+   "dictation": true, "why": "…"}
+("excludes": what no card may say, a mistake corrected on the page say)
 ("dictation": the page is one to prepare, which Automatic must see: --prompt auto)
 
   .venv/bin/python tools/bench.py [--only espagnol] [--jobs 6] [--bench notes/bench] [--figures]
+      [--local [--app ~/git/notosaurus] [--vertex <project>] [--budget 2] [--media]]
+      [--times 3] [--judge [--against <run>]]
 
 --figures: the cards' figures drawn too (/v1/figure, as the app) and judged as
 tools/bench_figures.py does, their sheet in the run's figures/ folder.
+
+--local: made here, with this checkout's rules, by the AI of the app's settings (<app>/data,
+its keys in <app>/.env; the checkout by default): a rule judged before it is deployed. What it
+cost is said; past --budget (US dollars), the lessons not started yet aren't made, nor judged (their
+figures aren't counted). --vertex: Gemini on Vertex AI in that Google Cloud project instead (your
+`gcloud auth application-default login`, no key), which alone is charged: one with a spend cap.
+
+--media (with --local): the cards' real sounds, and their pictures and figures as the app makes them
+unasked, in the report beside each card, taken from its Anki package (tools/bench_media.py). Kept
+with the run (media/): not made again with --reuse, --figures judging them rather than others.
+
+--times: each lesson made that many times (the budget cutting the last tries first): the AI doesn't
+make the same cards twice, so what a rule changes is told from chance by how often a card is
+there, not by one try. The pictures and figures are the first try's.
+
+--judge: the AI looks at the pages and the cards (tools/bench_judge.py): what is wrong in them,
+and whether they are better or worse than those of an earlier run (the latest with that lesson
+made with the same --prompt, or --against). The AI: Gemini on Vertex AI (BENCH_JUDGE_PROJECT, as
+bench_figures.py), else --local's. A lesson's reference.md, if any, says what its pages say.
+
+Every run writes its report.html: the pages beside their cards, the checks, the judge, the cards before.
 
 The test relay's licence: RELAY_KEY, else ~/git/notosaurus-cloud/licences/test-licence-bench
 (its own: 5,000 credits a day), else licences/test-licence-dev (before 2026-11-29: at the
@@ -22,21 +47,32 @@ with the one before.
 """
 
 import argparse
+import asyncio
 import json
 import os
 import re
+import shutil
 import sys
 import tempfile
 import time
 import unicodedata
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import httpx
 
+if TYPE_CHECKING:
+    from app.settings import Settings
+    from notosaurus_core.config import AIConfig
+    from notosaurus_core.models import AiCall
+
 ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT), str(ROOT / "core"), str(ROOT / "tests")]
+sys.path[:0] = [str(ROOT), str(ROOT / "core"), str(ROOT / "tests"), str(ROOT / "tools")]
+
+import bench_report  # noqa: E402
 
 DIRECTORY = "https://cchabanois.github.io/notosaurus/relay.json"
 CLIENT = "9.9.9"  # never refused as outdated
@@ -63,7 +99,7 @@ def kept_key(cloud: Path) -> str:
     """The first test licence's key found in the private repository (`cloud`), "" none."""
     for name in KEY_FILES:
         path = cloud / name
-        found = re.search(r"nts_[A-Za-z0-9_-]+", path.read_text()) if path.is_file() else None
+        found = re.search(r"nts_[A-Za-z0-9_-]+", path.read_text(encoding="utf-8")) if path.is_file() else None
         if found:
             return found.group()
     return ""
@@ -104,16 +140,64 @@ def options(lesson: dict, builtins: list, forced: str = "") -> dict:
 
 
 class Limit(RuntimeError):
-    """The licence's credits or today's limit reached: the other lessons not tried."""
+    """The licence's credits, today's limit or the budget reached: the other lessons not tried."""
+
+
+def pages(folder: Path) -> list[Path]:
+    return sorted(folder.glob("page-*.jpg"), key=lambda p: int(p.stem.split("-")[1]))
+
+
+def made_as(asked: dict, lesson: dict) -> dict:
+    """How the lesson is made (prompts.ExtractOptions): the fun facts, helps and pictures
+    asked, as the app's settings do at first."""
+    wanted = {"deck": asked["deck"], "fun_facts": True, "helps": True, "pictures": True}
+    texts = lesson.get("page_texts") or []
+    return {**wanted, "page_texts": texts} if any(texts) else wanted
+
+
+def app_config(app: Path) -> "Settings":
+    """The AI of the app's settings (--local): read before the bench gives the app data of its own."""
+    from dotenv import load_dotenv
+
+    load_dotenv(app / ".env")
+    os.environ.setdefault("NOTOSAURUS_DATA", str(app / "data"))
+    from app import settings
+
+    return settings.current()
+
+
+def on_vertex(s: "Settings", project: str) -> "Settings":
+    """The same AI through Vertex AI in `project` (--vertex), never through the settings' key."""
+    # gcloud's own login may name another project to charge the calls to (its quota project):
+    # they would escape this one's spend cap
+    os.environ["GOOGLE_CLOUD_QUOTA_PROJECT"] = project
+    model = s.model if s.llm == "gemini" else ""
+    return s.model_copy(
+        update={"llm": "gemini", "model": model, "gemini_api_key": "", "gemini_vertex_project": project}
+    )
+
+
+def extract_local(s: "AIConfig", folder: Path, asked: dict, lesson: dict, calls: "list[AiCall]") -> dict:
+    """The lesson made here, with this checkout's rules, as the relay answers it; its AI calls
+    added to `calls`, those of a lesson that failed too (paid for)."""
+    from notosaurus_core.llm import ExtractOptions, Image, extract_cards, recording
+
+    photos = [Image(p.read_bytes(), "image/jpeg") for p in pages(folder)]
+    with recording("extract") as made:
+        try:
+            found = asyncio.run(extract_cards(s, photos, asked["prompt"], ExtractOptions(**made_as(asked, lesson))))
+        finally:
+            calls.extend(made)
+    return found.model_dump()
+
+
+def cost(calls: "list[AiCall]") -> float:
+    return sum(c.cost or 0 for c in calls)
 
 
 def extract(url: str, key: str, folder: Path, asked: dict, lesson: dict) -> dict:
-    photos = sorted(folder.glob("page-*.jpg"), key=lambda p: int(p.stem.split("-")[1]))
-    # The fun facts, helps and pictures asked, as the app's settings do at first
-    request = {"prompt": asked["prompt"], "deck": asked["deck"], "fun_facts": True, "helps": True, "pictures": True}
-    texts = lesson.get("page_texts") or []
-    if any(texts):
-        request["page_texts"] = texts
+    photos = pages(folder)
+    request = {"prompt": asked["prompt"], **made_as(asked, lesson)}
     files = [("request", (None, json.dumps(request), "application/json"))]
     files += [("images", (p.name, p.read_bytes(), "image/jpeg")) for p in photos]
     headers = {"Authorization": f"Bearer {key}", "X-Notosaurus-Version": CLIENT}
@@ -160,17 +244,22 @@ def got(res) -> dict:
     return res.json()
 
 
-def package(client, folder: Path, made: dict, asked: dict, voice: str, scratch: Path):
-    """The lesson saved as the app saves it (its photos, the new cards), then exported."""
+def package(client, folder: Path, made: dict, asked: dict, voice: str, scratch: Path, media: Path | None = None):
+    """The lesson saved as the app saves it (its photos, the new cards, their pictures: `media`,
+    bench_media.illustrated's folder), then exported."""
     import apkg  # pyright: ignore[reportMissingImports] (tests/, on the path above)
 
-    lesson = json.loads((folder / "lesson.json").read_text())
+    lesson = json.loads((folder / "lesson.json").read_text(encoding="utf-8"))
     lesson_id = lesson.get("id") or folder.name.split("-", 1)[1]  # the computer's: its folder's name
     target = Path(os.environ["NOTOSAURUS_DATA"]) / "lessons" / lesson_id
     target.mkdir(parents=True, exist_ok=True)
     for photo in folder.glob("page-*.jpg"):
         (target / photo.name).write_bytes(photo.read_bytes())
     cards = made["deck"]["cards"]
+    if media is not None:
+        cards = json.loads((media / "cards.json").read_text(encoding="utf-8"))["cards"]
+        if (media / "images").is_dir():
+            shutil.copytree(media / "images", target / "images", dirs_exist_ok=True)
     frames = made.get("frames") or []
     saved = {
         **{k: lesson.get(k) for k in ("created_at", "updated_at", "prompt", "page_texts") if k in lesson},
@@ -179,7 +268,7 @@ def package(client, folder: Path, made: dict, asked: dict, voice: str, scratch: 
         "frames": frames,
         "voice": voice,
     }
-    (target / "lesson.json").write_text(json.dumps(saved, ensure_ascii=False))
+    (target / "lesson.json").write_text(json.dumps(saved, ensure_ascii=False), encoding="utf-8")
     body = {
         "deck": made["deck"]["deck"],
         "cards": got(client.get(f"/api/lessons/{lesson_id}"))["cards"],  # with the ids the app gives
@@ -281,15 +370,20 @@ def check(
     results.append((got == wanted, f"note families {got} (cards: {wanted})"))
 
     # The text note types: the lesson's options in their name
-    for model in {
-        package.models[n[1]]["name"] for n in package.notes if family(package.models[n[1]]["name"]) == "text"
-    }:
+    from app.anki import typed
+
+    texts: dict[str, list[str]] = {}  # each one's answers
+    for n in package.notes:
+        if family(name := package.models[n[1]]["name"]) == "text":
+            texts.setdefault(name, []).append(package.fields_by_name(n).get("Back", ""))
+    for model, backs in texts.items():
         heard = (asked["dictation"] or asked["dictation_only"]) and bool(voice)
         if asked["dictation_only"] and heard:
             ok = model.startswith("Notosaurus dictation")
         else:  # the note types' names in English since 1.1 (app/note_types: text.py, common.variant)
             ok = model.startswith("Notosaurus front/back")
-            ok &= (" typed" in model) == body["typing"]
+            # typed as asked, but for an answer too long to type, or a formula
+            ok &= all((" typed" in model) == (body["typing"] and typed(b) and "\\(" not in b) for b in backs)
             ok &= ("+ dictation" in model) == bool(heard)
             ok &= ("+ reverse" in model) == body["reverse"]
         results.append((ok, f"note type {model!r}"))
@@ -314,6 +408,8 @@ def check(
         fields = package.fields_by_name(note)
         if "Audio" not in fields:
             continue
+        if voice and family(package.models[note[1]]["name"]) in ("cloze", "choice"):
+            continue  # silent as usual, heard when the AI chose so (Card.sound)
         has = fields["Audio"].startswith("[sound:")
         if bool(voice) != has and not ("\\(" in fields.get("Back", "") or "\\[" in fields.get("Back", "")):
             silent.append(fields.get("Front", "")[:30] or fields.get("Back", "")[:30])
@@ -362,6 +458,8 @@ def check(
     text = plain(" ".join(f"{c.get('front', '')} {c.get('back', '')} {c.get('info', '')}" for c in cards))
     for word in expect.get("contains", []):
         results.append((plain(word) in text, f"contains {word!r}"))
+    for word in expect.get("excludes", []):
+        results.append((plain(word) not in text, f"doesn't contain {word!r}"))
     if before:
         new = [set(plain(c.get("back") or c.get("front", "")).split()) for c in cards]
         alike = sum(
@@ -374,13 +472,110 @@ def check(
     return results
 
 
+# --- The judge ---------------------------------------------------------------------------
+
+
+def earlier(runs: Path, name: str, at: str, prompt: str, against: str = "") -> tuple[str, list[dict]] | None:
+    """The cards of the lesson in an earlier run: `against`, else the latest that has them,
+    its lessons made with the same --prompt (not said by the runs before 2026-12-24)."""
+    tried = (
+        [runs / Path(against).name] if against else sorted((r for r in runs.glob("*") if r.name != at), reverse=True)
+    )
+    for run in tried:
+        kept, answer = run / "run.json", run / "answers" / f"{name}.json"
+        if not (kept.is_file() and answer.is_file()):
+            continue
+        if not against and json.loads(kept.read_text(encoding="utf-8")).get("prompt", prompt) != prompt:
+            continue
+        return run.name, json.loads(answer.read_text(encoding="utf-8"))["deck"]["cards"]
+    return None
+
+
+def problems_before(runs: Path, name: str, at: str, last: int = 5) -> list[int]:
+    """How many problems the judge found in the lesson in the last runs judged, oldest first."""
+    counts = []
+    for path in sorted(runs.glob("*/run.json")):
+        if path.parent.name != at and not path.parent.name.endswith("-figures"):
+            judged = json.loads(path.read_text(encoding="utf-8"))["lessons"].get(name, {}).get("judged", {})
+            counts += [len(judged["problems"])] if "problems" in judged else []
+    return counts[-last:]
+
+
+def judged_lesson(
+    s: "AIConfig", folder: Path, prompt: str, cards: list[dict], before: tuple[str, list[dict]] | None, calls: list
+) -> dict:
+    """What the judge says of a lesson's cards, as run.json keeps it; its calls added to `calls`."""
+    from bench_judge import compare, judge, photos_of
+
+    from notosaurus_core.llm import recording
+
+    reference = folder / "reference.md"
+    text = reference.read_text(encoding="utf-8") if reference.is_file() else ""
+    photos = photos_of(pages(folder))
+
+    async def both():
+        asked = [judge(s, photos, prompt, text, cards)]
+        return await asyncio.gather(*asked, *([compare(s, photos, prompt, text, cards, before[1])] if before else []))
+
+    with recording("extract") as made:
+        try:
+            found, *compared = asyncio.run(both())
+        except Exception as e:  # the judge failing: said, the cards not counted wrong
+            return {"error": f"{type(e).__name__}: {str(e)[:200]}"}
+        finally:
+            calls.extend(made)
+    said = {"problems": [p.model_dump() for p in found.problems], "reading": found.reading, "reference": bool(text)}
+    if before and compared:
+        said |= {"against": before[0], **compared[0].model_dump()}
+    return said
+
+
+def over_tries(tries: list[tuple[dict, dict | Exception]]) -> dict:
+    """A lesson made several times (what run.json keeps of each try, the AI's answer): how many
+    were made, how many pass, and in how many each answer is, the rarest last."""
+    made = [(kept, answer) for kept, answer in tries if not isinstance(answer, Exception)]
+    groups: list[dict] = []  # an answer, its words, the tries it is in
+    for n, (_, answer) in enumerate(made):
+        for card in answer["deck"]["cards"]:
+            said = (card.get("back") or "").strip() or card.get("front", "")
+            words = set(re.findall(r"\w+|-?\d+", plain(said))) or {said}
+            # the same but for a word in four ("Mi nombre es…", "Mi nombre es Julie")
+            same = (g for g in groups if len(words & g["words"]) / len(words | g["words"]) >= 0.7)
+            group = next(same, None)
+            if group is None:
+                groups.append(group := {"said": said, "words": words, "in": set()})
+            group["in"].add(n)
+    passed = sum("checks" in kept and all(ok is not False for ok, _ in kept["checks"]) for kept, _ in made)
+    answers = sorted(([g["said"], len(g["in"])] for g in groups), key=lambda a: -a[1])
+    return {"made": len(made), "passed": passed, "answers": answers}
+
+
+def judge_checks(judged: dict) -> list[tuple[bool | None, str]]:
+    """The judge's word among the checks: a false card fails the lesson, the rest is told."""
+    from bench_judge import SERIOUS
+
+    if "error" in judged:
+        return [(None, f"not judged: {judged['error']}")]
+    said: list[tuple[bool | None, str]] = [
+        (False if p["kind"] in SERIOUS else None, f"judge: {p['kind']}: {p['said']}") for p in judged["problems"]
+    ]
+    if not said:
+        said.append((True, "judge: no problem found"))
+    if "verdict" in judged:
+        word = {"same": "same as", "undecided": "undecided against"}.get(judged["verdict"], f"{judged['verdict']} than")
+        said.append((None, f"judge: {word} {judged['against']}"))
+    return said
+
+
 # --- Running it ------------------------------------------------------------------------
 
 
-def figures_judged(url: str, key: str, name: str, made: dict, out: Path, sheets: list) -> tuple[bool | None, str]:
-    """The lesson's figures drawn by the relay (as the app asks for them) and judged
+def figures_judged(
+    drawn: Callable[[dict], dict], name: str, made: dict, out: Path, sheets: list
+) -> tuple[bool | None, str]:
+    """The lesson's figures drawn (`drawn`: a card's, as the app asks for it) and judged
     (tools/bench_figures.py): a check, its drawings on the run's sheet."""
-    from bench_figures import draw, judge_config, judged
+    from bench_figures import judge_config, judged
 
     out.mkdir(parents=True, exist_ok=True)
     judge = judge_config()
@@ -389,11 +584,12 @@ def figures_judged(url: str, key: str, name: str, made: dict, out: Path, sheets:
         return None, "figures: none"
     wrong = []
     for n, card in enumerate(asked, 1):
-        verdict = judged(judge, card["figure"], draw(url, key, card["figure"]))
-        verdict.pop("png", None)
+        verdict = judged(judge, card["figure"], drawn(card))
+        for unsaid in ("png", "drawing"):
+            verdict.pop(unsaid, None)
         if "svg" in verdict:
             verdict["file"] = f"{name}-{n}.svg"
-            (out / verdict["file"]).write_text(verdict.pop("svg"))
+            (out / verdict["file"]).write_text(verdict.pop("svg"), encoding="utf-8")
         sheets.append((f"{name} · {card['front'][:60]}", card["figure"], [verdict]))
         if verdict.get("right") is False:
             wrong.append(verdict.get("problem", ""))
@@ -404,18 +600,48 @@ def figures_judged(url: str, key: str, name: str, made: dict, out: Path, sheets:
 def main() -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("--bench", default=str(ROOT / "notes/bench"))
-    parser.add_argument("--only", default="", help="lessons whose folder name holds this")
+    parser.add_argument("--only", default="", help="lessons whose folder name holds this (or one of these: a,b)")
     parser.add_argument("--jobs", type=int, default=3)
+    parser.add_argument("--times", type=int, default=1, help="how many times each lesson is made")
     parser.add_argument("--reuse", default="", help="a run's folder (runs/<at>): its AI answers, not asked again")
     parser.add_argument("--prompt", default="", help='a built-in prompt for every lesson ("auto": its choices checked)')
     parser.add_argument("--figures", action="store_true", help="the cards' figures drawn and judged too")
+    parser.add_argument("--local", action="store_true", help="made here, by the app's AI, not by the relay")
+    parser.add_argument("--app", default=str(ROOT), help="--local: the checkout whose data/ and .env give the AI")
+    parser.add_argument("--vertex", default="", help="--local: Gemini on Vertex AI, in this Google Cloud project")
+    parser.add_argument("--budget", type=float, default=2.0, help="--local: US dollars, no lesson started past it")
+    parser.add_argument("--media", action="store_true", help="--local: sounds, pictures and figures in the report")
+    parser.add_argument("--judge", action="store_true", help="the cards judged by the AI, against an earlier run's")
+    parser.add_argument("--against", default="", help="--judge: the run to compare with (the latest by default)")
     args = parser.parse_args()
+    if args.vertex and not args.local:
+        parser.error("--vertex: only with --local")
+    if args.media and not args.local:
+        parser.error("--media: only with --local")
     bench = Path(args.bench)
-    folders = [f for f in sorted((bench / "lessons").iterdir()) if f.is_dir() and args.only.lower() in f.name.lower()]
+    only = args.only.lower().split(",")
+    folders = [
+        f for f in sorted((bench / "lessons").iterdir()) if f.is_dir() and any(part in f.name.lower() for part in only)
+    ]
 
+    local = app_config(Path(args.app).expanduser()) if args.local else None
+    if local is not None and args.vertex:
+        local = on_vertex(local, args.vertex)
+    if local is not None:
+        from notosaurus_core import config
+
+        if not config.configured(local) and not args.reuse:
+            parser.error(f"--local: no AI set in {args.app} (its data/ and .env): see --app")
+    judge = None
+    if args.judge:
+        from bench_figures import judge_config
+
+        judge = judge_config() or local
+        if judge is None:
+            parser.error("--judge: needs --local's AI, or BENCH_JUDGE_PROJECT")
     data = Path(tempfile.mkdtemp(prefix="notosaurus-bench-"))
     os.environ["NOTOSAURUS_DATA"] = str(data / "data")
-    os.environ["NOTOSAURUS_LLM"] = "fake"  # the app's own AI is never called: the relay makes the cards
+    os.environ["NOTOSAURUS_LLM"] = "fake"  # the app's own AI never called: the cards are made by `make`, below
     from fastapi.testclient import TestClient
 
     from notosaurus_core import tts
@@ -423,13 +649,21 @@ def main() -> int:
     async def fake_sound(text, voice, path, rate):  # what matters is that it is there
         path.write_bytes(b"ID3bench " + text.encode())
 
-    tts._synthesize = fake_sound
+    if not args.media:
+        tts._synthesize = fake_sound
     from app.main import app
     from app.prompts import list_all
 
     client = TestClient(app, client=("127.0.0.1", 50000), base_url="http://127.0.0.1:8000")  # the computer itself
     builtins = list_all(PAGE)
-    url, key = relay()
+    url, key = ("", "") if local else relay()
+    where = (
+        f"{local.llm} {local.model_for_provider()}{' on Vertex AI' if args.vertex else ''}, this checkout's rules"
+        if local
+        else url
+    )
+    calls: list[AiCall] = []  # every AI call made here (--local's, the judge's), for what the run cost
+    costs: dict[str, float] = {}  # each lesson's cards, --local
 
     at = datetime.now().isoformat(timespec="seconds").replace(":", "-")
     answers = bench / "runs" / at / "answers"
@@ -437,36 +671,101 @@ def main() -> int:
     reused = Path(args.reuse) / "answers" if args.reuse else None
     stop = []
 
-    def make(folder: Path):
-        lesson = json.loads((folder / "lesson.json").read_text())
+    # Every lesson's first try, then the second ones…: the budget cuts the last
+    work = [(f, f.name if n == 1 else f"{f.name}~{n}") for n in range(1, max(1, args.times) + 1) for f in folders]
+
+    def make(one: tuple[Path, str]):
+        folder, name = one  # the try's name: the lesson's, "~2" after it for the second
+        lesson = json.loads((folder / "lesson.json").read_text(encoding="utf-8"))
         asked = options(lesson, builtins, args.prompt)
-        kept = reused / f"{folder.name}.json" if reused else None
+        kept = reused / f"{name}.json" if reused else None
         if kept and kept.is_file():
-            made = json.loads(kept.read_text())
+            made = json.loads(kept.read_text(encoding="utf-8"))
         elif stop:
-            return folder, lesson, asked, Limit("not tried: " + stop[0])
+            return folder, name, lesson, asked, Limit("not tried: " + stop[0])
+        elif local and cost(calls) >= args.budget:
+            return folder, name, lesson, asked, Limit(f"not tried: the budget ({args.budget:.2f} $) is reached")
         else:
             try:
-                made = extract(url, key, folder, asked, lesson)
+                if local:
+                    own: list[AiCall] = []
+                    try:
+                        made = extract_local(local, folder, asked, lesson, own)
+                    finally:
+                        calls.extend(own)
+                        costs[name] = cost(own)
+                else:
+                    made = extract(url, key, folder, asked, lesson)
             except Limit as e:
                 stop.append(str(e))
-                return folder, lesson, asked, e
+                return folder, name, lesson, asked, e
             except Exception as e:  # one lesson failing leaves the others
-                return folder, lesson, asked, e
-        (answers / f"{folder.name}.json").write_text(json.dumps(made, ensure_ascii=False))  # never paid twice
-        return folder, lesson, asked, made
+                return folder, name, lesson, asked, e
+        (answers / f"{name}.json").write_text(
+            json.dumps(made, ensure_ascii=False), encoding="utf-8"
+        )  # never paid twice
+        return folder, name, lesson, asked, made
 
-    print(f"{len(folders)} lessons, the AI on {url}…", flush=True)
+    times = f", {args.times} times each" if args.times > 1 else ""
+    print(f"{len(folders)} lessons{times}, the AI: {where}…", flush=True)
     with ThreadPoolExecutor(args.jobs) as pool:
-        made = list(pool.map(make, folders))
+        made = list(pool.map(make, work))
+
+    before_cards = {f.name: earlier(bench / "runs", f.name, at, args.prompt, args.against) for f in folders}
+
+    def look(one) -> dict | None:
+        folder, _, _, asked, result = one
+        if judge is None or isinstance(result, Exception):
+            return None
+        if cost(calls) >= args.budget:
+            return {"error": f"the budget ({args.budget:.2f} $) is reached"}
+        cards = result["deck"]["cards"]
+        return judged_lesson(judge, folder, asked["prompt"], cards, before_cards[folder.name], calls)
+
+    with ThreadPoolExecutor(args.jobs) as pool:
+        verdicts = dict(zip((name for _, name in work), pool.map(look, made), strict=True))
+
+    import bench_media
+
+    media_dir = bench / "runs" / at / "media"
+
+    def illustrate(one) -> dict | None:
+        folder, name, _, _, result = one
+        if not args.media or local is None or name != folder.name or isinstance(result, Exception):
+            return None
+        kept, target = reused.parent / "media" / folder.name if reused else None, media_dir / folder.name
+        if kept and (kept / "cards.json").is_file():
+            shutil.copytree(kept, target)
+            return json.loads((target / "cards.json").read_text(encoding="utf-8"))
+        wanted = any((c.get("picture_prompt") or c.get("figure") or "").strip() for c in result["deck"]["cards"])
+        if wanted and cost(calls) >= args.budget:
+            return {"not_made": f"the budget ({args.budget:.2f} $) is reached"}
+        try:
+            return bench_media.illustrated(local, pages(folder), result["deck"]["cards"], target, calls)
+        except Exception as e:  # the cards still checked
+            return {"not_made": f"{type(e).__name__}: {str(e)[:200]}"}
+
+    with ThreadPoolExecutor(args.jobs) as pool:
+        pictured = dict(zip((name for _, name in work), pool.map(illustrate, made), strict=True))
+    shown: dict[str, list[dict]] = {}  # each lesson's cards as its package shows and says them
 
     from app.routes.generation import _learned
 
-    run = {"at": at, "lessons": {}}
+    def voice_of(language: str) -> str:
+        return asyncio.run(tts.voice_for(language, local.voices)) if local else voice_for(url, key, language)
+
+    def drawn(card: dict) -> dict:
+        from bench_figures import draw, draw_local
+
+        if local:
+            return draw_local({"description": card["figure"], "kind": card.get("figure_kind", "")}, local)
+        return draw(url, key, card["figure"])
+
+    run = {"at": at, "ai": where, "prompt": args.prompt, "lessons": {}}
     runs_dir, sheets = bench / "runs", []
     failed = 0
-    for folder, lesson, asked, result in made:
-        name = folder.name
+    for folder, name, lesson, asked, result in made:
+        first = name == folder.name  # its first try
         if isinstance(result, Exception):
             print(f"\n✗ {name}: the AI failed: {result}")
             run["lessons"][name] = {"error": str(result)}
@@ -476,18 +775,28 @@ def main() -> int:
             asked = {**asked, "dictation": True, "dictation_only": True}
         voice = asked["voice"]
         if voice == "auto":
-            voice = voice_for(
-                url,
-                key,
-                _learned(result.get("back_language", ""), PAGE, own_language_heard(asked, result)),
-            )
+            voice = voice_of(_learned(result.get("back_language", ""), PAGE, own_language_heard(asked, result)))
         try:
-            body, pack = package(client, folder, result, asked, voice, data / "packages")
+            media = media_dir / name if "cards" in (pictured[name] or {}) else None
+            body, pack = package(client, folder, result, asked, voice, data / "packages", media)
+            if args.media and first:
+                shown[name] = bench_media.in_package(pack, body["cards"])
             expect_file = folder / "expect.json"
-            expect = json.loads(expect_file.read_text()) if expect_file.is_file() else {}
+            expect = json.loads(expect_file.read_text(encoding="utf-8")) if expect_file.is_file() else {}
             results = check(lesson, asked, result, voice, body, pack, expect)
-            if args.figures:
-                results.append(figures_judged(url, key, name, result, runs_dir / at / "figures", sheets))
+            if kept := pictured[name]:
+                results.append(bench_media.told(kept) if media else (False, f"no pictures: {kept['not_made']}"))
+            if args.figures and first:
+                figures, draw_one = result, drawn
+                if media:  # those the cards have, not others drawn and paid for
+                    figures = {"deck": {"cards": body["cards"]}}
+
+                    def draw_one(card: dict, media: Path = media) -> dict:
+                        return bench_media.figure_of(card, media)
+
+                results.append(figures_judged(draw_one, name, figures, runs_dir / at / "figures", sheets))
+            if verdict := verdicts[name]:
+                results += judge_checks(verdict)
         except Exception as e:  # the bench's own fault: the others still checked
             print(f"\n✗ {name}: not checked: {type(e).__name__}: {e}")
             run["lessons"][name] = {"error": f"{type(e).__name__}: {e}"}
@@ -503,7 +812,19 @@ def main() -> int:
             "cards": len(body["cards"]),
             "voice": voice,
         }
+        if name in costs:
+            run["lessons"][name]["cost"] = round(costs[name], 4)
+        if verdict:
+            history = problems_before(bench / "runs", folder.name, at)
+            run["lessons"][name]["judged"] = {**verdict, "history": history}
 
+    tries = {f.name: over_tries([(run["lessons"][n], r) for g, n, _, _, r in made if g == f]) for f in folders}
+    if args.times > 1:
+        print("\nOver the tries:")
+        for name, over in tries.items():
+            run["lessons"][name]["tries"] = over
+            missed = ", ".join(f"{said!r} {n}/{over['made']}" for said, n in over["answers"] if n < over["made"])
+            print(f"  {name}: {over['passed']}/{over['made']} pass; not always there: {missed or 'nothing'}")
     if sheets:
         from bench_figures import sheet
 
@@ -513,16 +834,53 @@ def main() -> int:
     previous = sorted(  # the lessons' runs, not the figures' (tools/bench_figures.py)
         p for p in runs.glob("*/run.json") if p.parent.name != at and not p.parent.name.endswith("-figures")
     )
-    (runs / at / "run.json").write_text(json.dumps(run, ensure_ascii=False, indent=1))
-    print(f"\n{len(folders) - failed}/{len(folders)} lessons pass all their checks.")
+    if calls:
+        run["cost"] = round(cost(calls), 4)
+    (runs / at / "run.json").write_text(json.dumps(run, ensure_ascii=False, indent=1), encoding="utf-8")
+    passed = f"{len(work) - failed}/{len(work)} {'tries' if args.times > 1 else 'lessons'} pass all their checks"
+    print(f"\n{passed}.")
+    if calls:
+        unknown = sum(c.cost is None for c in calls)
+        said = f" (and {unknown} calls of unknown cost)" if unknown else ""
+        print(f"{len(calls)} AI calls, about {cost(calls):.3f} ${said}.")
     if previous:
-        before = json.loads(previous[-1].read_text())["lessons"]
+        was_run = json.loads(previous[-1].read_text(encoding="utf-8"))
+        before = was_run["lessons"]
+        print(f"Before: {previous[-1].parent.name} ({was_run.get('ai', 'the relay')})")
         for name, now in run["lessons"].items():
             was = before.get(name, {})
             ok_now = "checks" in now and all(ok is not False for ok, _ in now["checks"])
             ok_was = "checks" in was and all(ok is not False for ok, _ in was["checks"])
             if name in before and ok_now != ok_was:
                 print(f"  {'now passes' if ok_now else 'NOW FAILS'}: {name}")
+    facts = [where, passed]
+    facts += (
+        [f"about {cost(calls):.3f} $" + ("" if args.media or not args.figures else " (the figures not counted)")]
+        if calls
+        else []
+    )
+    if args.judge:
+        said = [v.get("verdict", "") for v in verdicts.values() if v]
+        facts.append(
+            "the judge, against the runs before: "
+            + ", ".join(f"{said.count(w)} {w}" for w in ("better", "worse", "same", "undecided"))
+        )
+        print(facts[-1][0].upper() + facts[-1][1:])
+    cards_of = {name: [] if isinstance(res, Exception) else res["deck"]["cards"] for _, name, _, _, res in made}
+    sections = [
+        bench_report.lesson(
+            folder.name,
+            pages(folder),
+            run["lessons"][folder.name],
+            cards_of[folder.name],
+            before_cards[folder.name],
+            shown.get(folder.name),
+            [(run["lessons"][n], cards_of[n]) for f, n in work if f == folder and n != f.name],
+        )
+        for folder in folders
+    ]
+    bench_report.write(runs / at / "report.html", f"Lessons bench, {at}", facts, sections)
+    print(f"The report: {runs / at / 'report.html'}")
     return 1 if failed else 0
 
 

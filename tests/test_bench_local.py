@@ -1,0 +1,262 @@
+"""tools/bench.py --local: the lessons made by this checkout, not by the relay (the demo AI
+here: no key, no cost)."""
+
+import json
+import os
+import sys
+from datetime import datetime
+
+import pytest
+from helpers import plain_image
+
+from notosaurus_core import llm
+from notosaurus_core.models import AiCall
+from tools import bench, bench_judge
+
+
+@pytest.fixture
+def lessons(tmp_path, monkeypatch, client):
+    """Two lessons and an app whose AI is the demo; the relay never asked. (`client`: the
+    environment and the sounds main() changes, put back after the test.)"""
+    saved = {"deck": "Espagnol", "prompt": "", "cards": [], "created_at": "2026-01-01", "updated_at": "2026-01-01"}
+    for name in ("pc-1-espagnol-famille", "pc-2-espagnol-famille"):
+        folder = tmp_path / "bench" / "lessons" / name
+        folder.mkdir(parents=True)
+        (folder / "lesson.json").write_text(json.dumps(saved), encoding="utf-8")
+        (folder / "expect.json").write_text(json.dumps({"contains": ["la madre"]}), encoding="utf-8")
+        (folder / "page-1.jpg").write_bytes(plain_image(60, 80))
+    monkeypatch.setattr(bench, "relay", lambda: pytest.fail("the relay asked"))
+    return tmp_path / "bench"
+
+
+def run(monkeypatch, folder, *options) -> tuple[int, dict]:
+    argv = ["bench.py", "--bench", str(folder), "--app", str(folder), "--jobs", "1", "--local", *options]
+    monkeypatch.setattr(sys, "argv", argv)
+    code = bench.main()
+    kept = max((folder / "runs").glob("2*/run.json"))
+    return code, json.loads(kept.read_text(encoding="utf-8"))
+
+
+def test_the_lessons_made_here_and_checked(lessons, monkeypatch, capsys):
+    code, kept = run(monkeypatch, lessons)
+    assert code == 0, capsys.readouterr().out
+    assert kept["ai"].startswith("fake") and len(kept["lessons"]) == 2
+    for lesson in kept["lessons"].values():
+        assert lesson["voice"].startswith("es-ES") and [True, "contains 'la madre'"] in lesson["checks"]
+
+
+def test_no_lesson_started_past_the_budget(lessons, monkeypatch, capsys):
+    """The first lesson's cost reaches the budget: the second isn't made; a failed one's counts too."""
+    asked = []
+
+    async def paid(s, images, prompt, options):
+        asked.append(prompt)
+        await llm.record(s, "fake", "demo", 1000, 1000, cost=0.5)
+        raise llm.ExtractionError("llm.empty")
+
+    monkeypatch.setattr(llm, "extract_cards", paid)
+    code, kept = run(monkeypatch, lessons, "--budget", "0.5")
+    assert code == 1 and len(asked) == 1 and kept["cost"] == 0.5
+    assert "budget" in kept["lessons"]["pc-2-espagnol-famille"]["error"]
+
+
+def test_vertex_charges_the_project_named_and_never_the_key(lessons, monkeypatch):
+    """gcloud's login may charge another project (its quota project): the one named is charged."""
+    from google.auth import environment_vars
+
+    asked = []
+
+    async def made(s, images, prompt, options):
+        asked.append((s.gemini_options(), s.gemini_api_key, os.environ[environment_vars.GOOGLE_CLOUD_QUOTA_PROJECT]))
+        raise llm.ExtractionError("llm.empty")
+
+    monkeypatch.setenv("GOOGLE_CLOUD_QUOTA_PROJECT", "another")
+    monkeypatch.setenv("GEMINI_API_KEY", "a-key")
+    monkeypatch.setattr(llm, "extract_cards", made)
+    _, kept = run(monkeypatch, lessons, "--vertex", "capped")
+    assert asked[0] == ({"vertexai": True, "project": "capped", "location": "global"}, "", "capped")
+    assert "on Vertex AI" in kept["ai"]
+
+
+def test_a_cost_the_service_does_not_say():
+    call = {"at": "", "kind": "extract", "provider": "x", "model": "y", "input_tokens": 1, "output_tokens": 1}
+    assert bench.cost([AiCall(**call, cost=0.2, exact=True), AiCall(**call, cost=None, exact=False)]) == 0.2
+
+
+def test_the_judge_fails_a_card_misread_and_compares_with_the_run_before(lessons, monkeypatch, capsys):
+    """A misread card fails its lesson, something missing is only told; the cards compared with
+    the latest run made with the same prompt."""
+    for at, prompt, front in (("1999-01-01", "", "avant"), ("1999-01-02", "auto", "autre")):
+        answers = lessons / "runs" / at / "answers"
+        answers.mkdir(parents=True)
+        (answers.parent / "run.json").write_text(json.dumps({"prompt": prompt, "lessons": {}}), encoding="utf-8")
+        cards = [{"front": front, "back": "antes"}]
+        (answers / "pc-1-espagnol-famille.json").write_text(
+            json.dumps({"deck": {"deck": "x", "cards": cards}}), encoding="utf-8"
+        )
+    seen = []
+
+    async def judged(s, photos, prompt, reference, cards):
+        kind = "misread" if not seen else "missing"
+        return bench_judge.Judgement(reading="", problems=[bench_judge.Problem(kind=kind, card=1, said="<b>non</b>")])
+
+    async def compared(s, photos, prompt, reference, now, before):
+        seen.append(before)
+        return bench_judge.Compared(verdict="worse", reasons=["why"])
+
+    monkeypatch.setitem(sys.modules, "bench_judge", bench_judge)
+    monkeypatch.setattr(bench_judge, "judge", judged)
+    monkeypatch.setattr(bench_judge, "compare", compared)
+    code, kept = run(monkeypatch, lessons, "--judge")
+    out = capsys.readouterr().out
+    first, second = kept["lessons"].values()
+    assert code == 1 and "1/2 lessons pass" in out and "1 worse" in out
+    assert [False, "judge: misread: <b>non</b>"] in first["checks"]
+    assert [None, "judge: missing: <b>non</b>"] in second["checks"]
+    assert [c["front"] for c in seen[0]] == ["avant"] and first["judged"]["against"] == "1999-01-01"
+    assert "verdict" not in second["judged"]  # no earlier run has it
+    report = max((lessons / "runs").glob("2*/report.html")).read_text(encoding="utf-8")
+    assert "data:image/jpeg" in report and "avant" in report and "la madre" in report
+    assert "<b>non" not in report and "&lt;b&gt;non" in report
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "verdict"),
+    [("A", "B", "better"), ("B", "A", "worse"), ("same", "same", "same"), ("A", "A", "undecided")],
+)
+def test_better_only_when_both_orders_agree(first, second, verdict):
+    """Asked twice, the sets swapped: always "A" is a preference for the first, not for the cards."""
+    said = [bench_judge.Preference(reason="", better=b) for b in (first, second)]
+    assert bench_judge.agreed(*said).verdict == verdict
+
+
+def test_what_no_card_may_say(lessons, monkeypatch, capsys):
+    """expect.json "excludes": a mistake the page corrects, copied onto a card."""
+    folder = lessons / "lessons" / "pc-1-espagnol-famille"
+    (folder / "expect.json").write_text(json.dumps({"excludes": ["la madre", "witch"]}), encoding="utf-8")
+    code, kept = run(monkeypatch, lessons, "--only", "pc-1,nothing")
+    (lesson,) = kept["lessons"].values()
+    assert code == 1 and [False, "doesn't contain 'la madre'"] in lesson["checks"]
+    assert [True, "doesn't contain 'witch'"] in lesson["checks"]
+
+
+def test_texts_with_gaps_are_silent_as_usual(lessons, monkeypatch, capsys):
+    """A lesson with a voice, its texts with gaps not read aloud: no failure for it."""
+    folder = lessons / "lessons" / "pc-1-espagnol-famille"
+    saved = json.loads((folder / "lesson.json").read_text(encoding="utf-8"))
+    saved |= {"prompt": "Texte à trous sur la Révolution", "voice": "es-ES-ElviraNeural"}
+    (folder / "lesson.json").write_text(json.dumps(saved), encoding="utf-8")
+    _, kept = run(monkeypatch, lessons, "--only", "pc-1")
+    (lesson,) = kept["lessons"].values()
+    assert any("cloze" in what for _, what in lesson["checks"]) and lesson["voice"]
+    assert [True, "sound on every card"] in lesson["checks"]
+
+
+def test_a_long_answer_is_not_typed_in_a_lesson_of_typed_ones(lessons, monkeypatch, capsys):
+    """The app has short answers typed and long ones said: neither note type fails the check."""
+    name = "pc-1-espagnol-famille"
+    answers = lessons / "runs" / "1999-01-01" / "answers"
+    answers.mkdir(parents=True)
+    cards = [{"front": "je", "back": "je prenais"}, {"front": "règle", "back": "le radical de la première personne"}]
+    made = {"deck": {"deck": "x", "cards": cards}, "typing": True}
+    (answers / f"{name}.json").write_text(json.dumps(made), encoding="utf-8")
+    _, kept = run(monkeypatch, lessons, "--only", name, "--reuse", str(answers.parent), "--prompt", "auto")
+    checks = [(ok, what) for ok, what in kept["lessons"][name]["checks"] if what.startswith("note type ")]
+    assert len(checks) == 2 and all(ok for ok, _ in checks), checks
+
+
+def test_media_shows_what_the_package_holds_and_never_pays_it_twice(lessons, monkeypatch, capsys):
+    """--media: each card's sound, picture and figure in the report, on its side; a --reuse
+    takes them from the run it reuses."""
+    from notosaurus_core import pictures
+
+    name = "pc-1-espagnol-famille"
+    answers = lessons / "runs" / "1999-01-01" / "answers"
+    answers.mkdir(parents=True)
+    cards = [
+        {"front": "la girafe", "back": "la jirafa", "picture_prompt": "a giraffe"},
+        {"front": "le triangle", "back": "el triángulo", "figure": "a triangle", "picture_on_back": True},
+        {"front": "(1) ?", "back": "la cabeza", "mask": {"page": 1, "n": 1, "box": [0.1, 0.1, 0.3, 0.2]}},
+        {"front": "l'univers", "back": "el universo", "picture_prompt": "the universe"},
+    ]
+    made = {"deck": {"deck": "x", "cards": cards}, "back_language": "es-ES"}
+    (answers / f"{name}.json").write_text(json.dumps(made), encoding="utf-8")
+    drawn = []
+
+    async def draw_all(s, folder, cards, **options):
+        folder.mkdir(parents=True)
+        for card in cards:
+            if card.figure:
+                drawn.append(card.front)
+                card.picture = f"picture-{card.id}-00000000.svg"
+                (folder / card.picture).write_text(SVG, encoding="utf-8")
+            elif card.front == "la girafe":
+                drawn.append(card.front)
+                card.picture = pictures.save(folder, card, plain_image(60, 80))
+        return pictures.Drawn(0, None, [cards[3].id])
+
+    monkeypatch.setattr(pictures, "draw_all", draw_all)
+    options = ("--only", name, "--prompt", "auto", "--media", "--figures")
+    _, kept = run(monkeypatch, lessons, *options, "--reuse", str(answers.parent))
+    said = "pictures and figures: 2/3 made, 1 only the image model can draw (not asked: it costs)"
+    assert [True, said] in kept["lessons"][name]["checks"], kept
+    first = max((lessons / "runs").glob("2*"))
+    report = (first / "report.html").read_text(encoding="utf-8")
+    rows = [row.split("</td><td>") for row in report.split("<tr><td>")[1:]]  # each: number, front, back
+    assert "image/jpeg" in rows[0][1] and "image/jpeg" not in rows[0][2]
+    assert "svg+xml" in rows[1][2] and "svg+xml" not in rows[1][1]  # with its answer
+    assert "notosaurus-mask target" in rows[2][1] and "notosaurus-mask revealed" in rows[2][2]
+    assert "<img" not in rows[3][1] + rows[3][2]
+    assert all("audio/mpeg" in row[2] and "audio/mpeg" not in row[1] for row in rows)
+    assert drawn == ["la girafe", "le triangle"]  # --figures judged that one, none drawn again
+
+    monkeypatch.setattr(bench, "datetime", Later)
+    run(monkeypatch, lessons, *options, "--reuse", str(first))
+    assert len(drawn) == 2
+    assert "svg+xml" in (max((lessons / "runs").glob("2*")) / "report.html").read_text(encoding="utf-8")
+
+
+def test_a_picture_that_fails_is_told(lessons, monkeypatch, capsys):
+    """The pictures failing leave the cards checked, the lesson failed; past the budget, none is made."""
+    from notosaurus_core import pictures
+
+    async def draw_all(*args, **options):
+        raise RuntimeError("down")
+
+    monkeypatch.setattr(pictures, "draw_all", draw_all)
+    code, kept = run(monkeypatch, lessons, "--media")
+    assert code == 1
+    for lesson in kept["lessons"].values():
+        assert [False, "no pictures: RuntimeError: down"] in lesson["checks"] and lesson["cards"]
+
+
+SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M1 9L9 9L5 1Z"/></svg>'
+
+
+class Later(datetime):
+    """A second run in the same test: another folder, whatever the clock."""
+
+    @classmethod
+    def now(cls, tz=None):
+        return cls(2999, 1, 1)
+
+
+def test_a_lesson_made_several_times_tells_what_is_not_always_there(lessons, monkeypatch, capsys):
+    """--times: each try kept and checked, the answers some tries lack counted; past the budget,
+    the last tries are the ones not made."""
+    answers = iter([["Mi nombre es…", "se escribe"], ["Mi nombre es Julie", "¿Cómo se escribe?"], []])
+
+    async def made(s, images, prompt, options):
+        await llm.record(s, "fake", "demo", 1000, 1000, cost=0.5)
+        cards = [{"front": f"q{n}", "back": back} for n, back in enumerate(next(answers), 1)]
+        made = {"deck": {"deck": "x", "cards": cards}, "turns": [], "frames": []}
+        return llm.Extracted.model_validate(made)
+
+    monkeypatch.setattr(llm, "extract_cards", made)
+    _, kept = run(monkeypatch, lessons, "--only", "pc-1", "--times", "3", "--budget", "1")
+    first, second, third = kept["lessons"].values()
+    assert "checks" in first and "checks" in second and "budget" in third["error"]
+    assert first["tries"]["made"] == 2
+    assert first["tries"]["answers"] == [["Mi nombre es…", 2], ["se escribe", 1], ["¿Cómo se escribe?", 1]]
+    report = next((lessons / "runs").glob("2*/report.html")).read_text(encoding="utf-8")
+    assert "se escribe: 1 of 2" in report and "Try 2, 2 cards" in report and "Try 3: Limit" not in report
