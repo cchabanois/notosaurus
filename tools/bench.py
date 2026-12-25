@@ -852,6 +852,7 @@ def main() -> int:
             "checks": [[ok, what] for ok, what in results],
             "cards": len(body["cards"]),
             "voice": voice,
+            "options": {key: body[key] for key in ("typing", "reverse", "dictation")},
         }
         if name in costs:
             run["lessons"][name]["cost"] = round(costs[name], 4)
@@ -913,7 +914,8 @@ def main() -> int:
             + ", ".join(f"{said.count(w)} {w}" for w in ("better", "worse", "same", "undecided"))
         )
         print(facts[-1][0].upper() + facts[-1][1:])
-    cards_of = {name: [] if isinstance(res, Exception) else res["deck"]["cards"] for _, name, _, _, res in made}
+    answer_of = {name: None if isinstance(res, Exception) else res for _, name, _, _, res in made}
+    cards_of = {name: res["deck"]["cards"] if res else [] for name, res in answer_of.items()}
     sections = [
         bench_report.lesson(
             folder.name,
@@ -923,6 +925,7 @@ def main() -> int:
             before_cards[folder.name],
             shown.get(folder.name),
             [(run["lessons"][n], cards_of[n]) for f, n in work if f == folder and n != f.name],
+            answer_of[folder.name],
         )
         for folder in folders
     ]

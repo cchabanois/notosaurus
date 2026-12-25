@@ -227,6 +227,42 @@ def test_media_shows_what_the_package_holds_and_never_pays_it_twice(lessons, mon
     assert "svg+xml" in (max((lessons / "runs").glob("2*")) / "report.html").read_text(encoding="utf-8")
 
 
+def test_the_report_shows_every_field_of_the_cards_and_how_the_lesson_was_made(lessons, monkeypatch, capsys):
+    """What the pupil reads under the back, and why a lesson has a sound or typed answers, was in
+    the AI's answer but not in the report."""
+    name = "pc-1-espagnol-famille"
+    answers = lessons / "runs" / "1999-01-01" / "answers"
+    answers.mkdir(parents=True)
+    full = {
+        "front": "la mère",
+        "back": "la madre",
+        "info": "féminin",
+        "explanation": "from <mater>",
+        "mnemonic": "like maternal",
+        "fun_fact": "said by all",
+        "subdeck": "Famille",
+        "tags": ["parents"],
+        "doubt": {"reason": "It says el madre.", "front": "la mère", "back": "la madre"},
+        "picture_prompt": "a mother",
+        "picture_search": "mother",
+    }
+    figure = {"front": "le triangle", "back": "el triángulo", "figure": "a triangle", "figure_kind": "geometry"}
+    made = {
+        "deck": {"deck": "Espagnol::Famille", "cards": [full, figure]},
+        "back_language": "es-ES",
+        "typing": True,
+        "choice": "One card a word.",
+    }
+    (answers / f"{name}.json").write_text(json.dumps(made), encoding="utf-8")
+    run(monkeypatch, lessons, "--only", name, "--reuse", str(answers.parent), "--prompt", "auto")
+    report = (max((lessons / "runs").glob("2*")) / "report.html").read_text(encoding="utf-8")
+    shown = ["féminin", "💬 from &lt;mater&gt;", "🧠 like maternal", "💡 said by all", "sub-deck: Famille"]
+    shown += ["tags: parents", "⚠️ It says el madre. Corrected: la mère → la madre"]
+    shown += ["picture: a mother (searched: mother)", "figure (geometry): a triangle"]
+    shown += ["Deck: Espagnol::Famille", "One card a word.", "Options: typed answers, voice es-ES"]
+    assert [s for s in shown if s not in report] == []
+
+
 def test_a_picture_that_fails_is_told(lessons, monkeypatch, capsys):
     """The pictures failing leave the cards checked, the lesson failed; past the budget, none is made."""
     from notosaurus_core import pictures
