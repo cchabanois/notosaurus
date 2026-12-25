@@ -49,7 +49,7 @@ def test_no_lesson_started_past_the_budget(lessons, monkeypatch, capsys):
     """The first lesson's cost reaches the budget: the second isn't made; a failed one's counts too."""
     asked = []
 
-    async def paid(s, images, prompt, options):
+    async def paid(s, images, prompt, options, on_card):
         asked.append(prompt)
         await llm.record(s, "fake", "demo", 1000, 1000, cost=0.5)
         raise llm.ExtractionError("llm.empty")
@@ -66,7 +66,7 @@ def test_vertex_charges_the_project_named_and_never_the_key(lessons, monkeypatch
 
     asked = []
 
-    async def made(s, images, prompt, options):
+    async def made(s, images, prompt, options, on_card):
         asked.append((s.gemini_options(), s.gemini_api_key, os.environ[environment_vars.GOOGLE_CLOUD_QUOTA_PROJECT]))
         raise llm.ExtractionError("llm.empty")
 
@@ -246,7 +246,7 @@ def test_a_lesson_made_several_times_tells_what_is_not_always_there(lessons, mon
     the last tries are the ones not made."""
     answers = iter([["Mi nombre es…", "se escribe"], ["Mi nombre es Julie", "¿Cómo se escribe?"], []])
 
-    async def made(s, images, prompt, options):
+    async def made(s, images, prompt, options, on_card):
         await llm.record(s, "fake", "demo", 1000, 1000, cost=0.5)
         cards = [{"front": f"q{n}", "back": back} for n, back in enumerate(next(answers), 1)]
         made = {"deck": {"deck": "x", "cards": cards}, "turns": [], "frames": []}
@@ -260,3 +260,44 @@ def test_a_lesson_made_several_times_tells_what_is_not_always_there(lessons, mon
     assert first["tries"]["answers"] == [["Mi nombre es…", 2], ["se escribe", 1], ["¿Cómo se escribe?", 1]]
     report = next((lessons / "runs").glob("2*/report.html")).read_text(encoding="utf-8")
     assert "se escribe: 1 of 2" in report and "Try 2, 2 cards" in report and "Try 3: Limit" not in report
+
+
+def test_a_model_compared_answers_alone_and_is_timed(lessons, monkeypatch, capsys):
+    """--model: no fallback model answers for it, the judge stays the settings'; the first card's
+    seconds and the whole's kept, those of cards dropped forgotten; compared with its own runs."""
+    for at, options in (("1999-01-01", {"model": "new", "quick": True}), ("1999-01-02", {})):
+        answers = lessons / "runs" / at / "answers"
+        answers.mkdir(parents=True)
+        (answers.parent / "run.json").write_text(json.dumps({"prompt": "", "lessons": {}, **options}), encoding="utf-8")
+        (answers / "pc-1-espagnol-famille.json").write_text(
+            json.dumps({"deck": {"deck": "x", "cards": []}}), encoding="utf-8"
+        )
+    clock, asked, judges = [100.0], [], []
+    monkeypatch.setattr(bench.time, "monotonic", lambda: clock[0])
+
+    async def made(s, images, prompt, options, on_card):
+        asked.append((s.model, s.fallback_models, options.quick))
+        for wait, card in ((2, {"front": "dropped"}), (1, None), (4, {"front": "a"}), (5, {"front": "b"})):
+            clock[0] += wait
+            await on_card(card)
+        await llm.record(s, "fake", "new", 1000, 200, cost=0.1)
+        cards = [{"front": "a", "back": "la madre"}]
+        return llm.Extracted.model_validate({"deck": {"deck": "x", "cards": cards}, "turns": [], "frames": []})
+
+    async def judged(s, photos, prompt, reference, cards):
+        judges.append(s.model)
+        return bench_judge.Judgement(reading="", problems=[])
+
+    async def compared(s, photos, prompt, reference, now, before):
+        return bench_judge.Compared(verdict="same", reasons=[])
+
+    monkeypatch.setitem(sys.modules, "bench_judge", bench_judge)
+    monkeypatch.setattr(bench_judge, "judge", judged)
+    monkeypatch.setattr(bench_judge, "compare", compared)
+    monkeypatch.setattr(llm, "extract_cards", made)
+    _, kept = run(monkeypatch, lessons, "--only", "pc-1", "--model", "new", "--quick", "--judge")
+    (lesson,) = kept["lessons"].values()
+    assert asked == [("new", "", True)] and judges == [""]
+    assert lesson["seconds"] == {"first": 7.0, "total": 12.0} and lesson["tokens"] == [1000, 200]
+    assert lesson["judged"]["against"] == "1999-01-01"  # not the latest, made by another model
+    assert "first card after 7 s, the lesson after 12 s" in capsys.readouterr().out
