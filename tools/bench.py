@@ -27,7 +27,8 @@ figures aren't counted). --vertex: Gemini on Vertex AI in that Google Cloud proj
 --model (with --local): the cards made by that model of the same service rather than the settings'
 (the judge stays theirs), no other model answering in its place: two models compared, a run each.
 Each lesson's seconds (its first card's, as the app shows it, and the whole) and tokens are kept: runs
-to compare are made at the same time, with few --jobs. --quick: the AI thinking little, as the
+to compare are made at the same time, with few --jobs. With --media, the seconds of its pictures and
+figures too ("pictures", once its cards are made). --quick: the AI thinking little, as the
 page's "Quick".
 
 --media (with --local): the cards' real sounds, and their pictures and figures as the app makes them
@@ -80,6 +81,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "core"), str(ROOT / "tests"), str(ROOT / "tools")]
 
 import bench_report  # noqa: E402
+from bench_score import mean, scores  # noqa: E402
 
 DIRECTORY = "https://cchabanois.github.io/notosaurus/relay.json"
 CLIENT = "9.9.9"  # never refused as outdated
@@ -781,8 +783,12 @@ def main() -> int:
         wanted = any((c.get("picture_prompt") or c.get("figure") or "").strip() for c in result["deck"]["cards"])
         if wanted and cost(calls) >= args.budget:
             return {"not_made": f"the budget ({args.budget:.2f} $) is reached"}
+        started = time.monotonic()
         try:
-            return bench_media.illustrated(local, pages(folder), result["deck"]["cards"], target, calls)
+            drawn = bench_media.illustrated(local, pages(folder), result["deck"]["cards"], target, calls)
+            if wanted:
+                seconds.setdefault(name, {})["pictures"] = round(time.monotonic() - started, 1)
+            return drawn
         except Exception as e:  # the cards still checked
             return {"not_made": f"{type(e).__name__}: {str(e)[:200]}"}
 
@@ -809,7 +815,7 @@ def main() -> int:
         first = name == folder.name  # its first try
         if isinstance(result, Exception):
             print(f"\n✗ {name}: the AI failed: {result}")
-            run["lessons"][name] = {"error": str(result)}
+            run["lessons"][name] = {"error": str(result)} | ({"fault": True} if isinstance(result, Limit) else {})
             failed += 1
             continue
         if result.get("dictation"):  # a dictation the AI recognised (Automatic): as the app does
@@ -840,7 +846,7 @@ def main() -> int:
                 results += judge_checks(verdict)
         except Exception as e:  # the bench's own fault: the others still checked
             print(f"\n✗ {name}: not checked: {type(e).__name__}: {e}")
-            run["lessons"][name] = {"error": f"{type(e).__name__}: {e}"}
+            run["lessons"][name] = {"error": f"{type(e).__name__}: {e}", "fault": True}
             failed += 1
             continue
         bad = [what for ok, what in results if ok is False]
@@ -856,7 +862,9 @@ def main() -> int:
         }
         if name in costs:
             run["lessons"][name]["cost"] = round(costs[name], 4)
-            run["lessons"][name] |= {"seconds": seconds[name], "tokens": tokens[name]}
+            run["lessons"][name]["tokens"] = tokens[name]
+        if seconds.get(name):
+            run["lessons"][name]["seconds"] = seconds[name]
         if verdict:
             history = problems_before(bench / "runs", folder.name, at)
             run["lessons"][name]["judged"] = {**verdict, "history": history}
@@ -877,6 +885,7 @@ def main() -> int:
     previous = sorted(  # the lessons' runs, not the figures' (tools/bench_figures.py)
         p for p in runs.glob("*/run.json") if p.parent.name != at and not p.parent.name.endswith("-figures")
     )
+    run["scores"] = marks = scores(run["lessons"])
     if calls:
         run["cost"] = round(cost(calls), 4)
     (runs / at / "run.json").write_text(json.dumps(run, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -914,6 +923,18 @@ def main() -> int:
             + ", ".join(f"{said.count(w)} {w}" for w in ("better", "worse", "same", "undecided"))
         )
         print(facts[-1][0].upper() + facts[-1][1:])
+    marks_before = {}  # each lesson's in the run its cards are compared with
+    for name, was in before_cards.items():
+        if was and name in (then := scores(json.loads((runs / was[0] / "run.json").read_text("utf-8"))["lessons"])):
+            marks_before[name] = then[name]
+    if marks:
+        both = marks.keys() & marks_before.keys()
+        now, then = (mean({n: of[n] for n in both}) for of in (marks, marks_before))
+        facts.append(
+            f"score: {mean(marks)}/100, the mean of {len(marks)} lessons"
+            + (f"; {now} against {then} before for the {len(both)} judged then too" if both else "")
+        )
+        print(facts[-1][0].upper() + facts[-1][1:] + ".")
     answer_of = {name: None if isinstance(res, Exception) else res for _, name, _, _, res in made}
     cards_of = {name: res["deck"]["cards"] if res else [] for name, res in answer_of.items()}
     sections = [
@@ -929,7 +950,9 @@ def main() -> int:
         )
         for folder in folders
     ]
-    bench_report.write(runs / at / "report.html", f"Lessons bench, {at}", facts, sections)
+    tries_of = {f.name: [run["lessons"][n] for g, n in work if g == f] for f in folders}
+    table = bench_report.summary(tries_of, marks, marks_before)
+    bench_report.write(runs / at / "report.html", f"Lessons bench, {at}", facts, [table, *sections])
     print(f"The report: {runs / at / 'report.html'}")
     return 1 if failed else 0
 
