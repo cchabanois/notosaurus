@@ -25,6 +25,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Changed
 
+- A dictation to prepare: its long sentences are cut into groups of words, a card each, rather than heard and written at once.
 - Typed answers in the pupil's own language (a French conjugation table for a French pupil) are no longer read aloud; dictations, texts to recite and languages being learned still are.
 - Graphs of functions are drawn with lilaq 0.7.0.
 - 🧪 Molecules are drawn from their SMILES: rings, stereochemistry and developed formulas come out right, and chemical reactions are drawn with their molecules, coefficients and conditions.
