@@ -184,6 +184,34 @@ def test_texts_with_gaps_are_silent_as_usual(lessons, monkeypatch, capsys):
     assert [True, "sound on every card"] in lesson["checks"]
 
 
+@pytest.mark.parametrize(
+    ("sound", "expect", "checks"),
+    [
+        ("", {"silent": ["COD"]}, [[False, "no rule read aloud (read: ['accusatif (cod)'])"]]),
+        ("none", {"silent": ["COD"]}, [[True, "no rule read aloud"], [True, "sound on every card"]]),
+        ("none", {"silent": ["COI"]}, [[False, "silent, as the AI said: ['accusatif (cod)']"]]),
+        ("none", {}, [[None, "silent, as the AI said: ['accusatif (cod)']"], [True, "sound on every card"]]),
+    ],
+)
+def test_a_rule_in_the_pupils_language_is_not_read_by_the_voice_learned(
+    lessons, monkeypatch, capsys, sound, expect, checks
+):
+    """expect.json "silent": a German lesson's « Accusatif (COD) » read by the German voice fails;
+    a card the AI said isn't read is no failure, unless the lesson's own words say it should be."""
+    name = "pc-1-espagnol-famille"
+    (lessons / "lessons" / name / "expect.json").write_text(json.dumps(expect), encoding="utf-8")
+    answers = lessons / "runs" / "1999-01-01" / "answers"
+    answers.mkdir(parents=True)
+    cards = [
+        {"front": "le chien", "back": "el perro"},
+        {"front": "Quel cas ?", "back": "Accusatif (COD)", "sound": sound},
+    ]
+    made = {"deck": {"deck": "x", "cards": cards}, "back_language": "es-ES"}
+    (answers / f"{name}.json").write_text(json.dumps(made), encoding="utf-8")
+    _, kept = run(monkeypatch, lessons, "--only", name, "--reuse", str(answers.parent), "--prompt", "auto")
+    assert all(check in kept["lessons"][name]["checks"] for check in checks), kept["lessons"][name]["checks"]
+
+
 def test_a_long_answer_is_not_typed_in_a_lesson_of_typed_ones(lessons, monkeypatch, capsys):
     """The app has short answers typed and long ones said: neither note type fails the check."""
     name = "pc-1-espagnol-famille"

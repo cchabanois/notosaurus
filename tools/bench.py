@@ -7,8 +7,9 @@ The lessons are private (children's notebooks): a folder of lesson folders, each
 lesson.json and its page-N.jpg, never committed (notes/bench/lessons by default). A
 lesson's expect.json, if any, says what the general rules can't:
   {"voice": "any" | "none" | "en", "cards": [3, 8], "contains": ["vendredi"], "excludes": ["witch"],
-   "dictation": true, "why": "…"}
+   "dictation": true, "silent": ["COD"], "why": "…"}
 ("excludes": what no card may say, a mistake corrected on the page say)
+("silent": what a back in the pupil's own language holds, a rule say: that card isn't read aloud)
 ("dictation": the page is one to prepare, which Automatic must see: --prompt auto)
 
   .venv/bin/python tools/bench.py [--only espagnol] [--jobs 6] [--bench notes/bench] [--figures]
@@ -425,20 +426,37 @@ def check(
             side = "question" if on_question else "answer" if on_answer else "neither"
             results.append((ok, f"{model['name']} / {t['name']}: sound on {side}"))
 
-    # Every card heard when there is a voice (but formulas, texts with gaps, choices); none without
+    # Every card heard when there is a voice (but formulas, texts with gaps, choices, and the cards
+    # the AI said aren't read: a grammar rule in the pupil's own language); none without
     silent = []
+    said_silent = {plain(c.get("back", "")) for c in cards if c.get("sound") == "none"}
     for note in package.notes:
         fields = package.fields_by_name(note)
         if "Audio" not in fields:
             continue
         if voice and family(package.models[note[1]]["name"]) in ("cloze", "choice"):
             continue  # silent as usual, heard when the AI chose so (Card.sound)
+        if voice and plain(fields.get("Back", "")) in said_silent:
+            continue  # told below
         has = fields["Audio"].startswith("[sound:")
         if bool(voice) != has and not ("\\(" in fields.get("Back", "") or "\\[" in fields.get("Back", "")):
             silent.append(fields.get("Front", "")[:30] or fields.get("Back", "")[:30])
     results.append(
         (not silent, "sound on every card" if voice else "no sound" + (f" (wrong: {silent[:3]})" if silent else ""))
     )
+
+    if voice:
+        # expect.json "silent": what a back in the pupil's own language holds, never read by the voice
+        # of the language learned; the others all are. Without it, the silent ones only told
+        words = [plain(w) for w in expect.get("silent", [])]
+        heard = [
+            b for c in cards if c.get("sound") != "none" and any(w in (b := plain(c.get("back", ""))) for w in words)
+        ]
+        if words:
+            results.append((not heard, "no rule read aloud" + (f" (read: {heard[:3]})" if heard else "")))
+        wrong = [b for b in sorted(said_silent) if not any(w in b for w in words)]
+        if wrong:
+            results.append((False if words else None, f"silent, as the AI said: {wrong[:3]}"))
 
     # A dictation's sound: the sentence, then the word (two parts), when its front has a blank
     if (asked["dictation"] or asked["dictation_only"]) and voice:
