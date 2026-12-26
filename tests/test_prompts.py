@@ -355,6 +355,23 @@ def test_the_automatic_prompt_knows_a_dictation():
         assert auto.count("\n- ") >= 7, lang.name  # its cases, a dictation to prepare among them
 
 
+def test_a_dictation_s_long_sentence_is_cut_in_every_prompt():
+    """Automatic made one card of a sentence of 37 words, to hear and write at once: cut into
+    groups of words. "A long sentence" alone was cut two times in three, in halves of 20 words."""
+    folder = Path(__file__).resolve().parent.parent / "static/prompts"
+    said = {
+        "fr": "une phrase de plus de douze mots, une carte par groupe de mots",
+        "en": "a sentence of more than twelve words, one card per meaningful group of words",
+        "de": "einem Satz mit mehr als zwölf Wörtern eine Karte pro sinnvoller Wortgruppe",
+        "es": "una frase de más de doce palabras, una tarjeta por grupo de palabras",
+        "it": "una frase di più di dodici parole, una carta per gruppo di parole",
+        "pt": "uma frase de mais de doze palavras, um cartão por grupo de palavras",
+    }
+    for lang, words in said.items():
+        for prompt in ("auto", "dictation"):
+            assert words in (folder / lang / f"{prompt}.md").read_text(encoding="utf-8"), (lang, prompt)
+
+
 def test_every_rule_file_read():
     """Each file of rules/ is a rule read by prompts.py (none left behind when one goes)."""
     import re
