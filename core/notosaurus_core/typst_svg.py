@@ -163,8 +163,9 @@ _PATH_TOKEN = re.compile(r"[MmLlHhVvCcSsQqTtAaZz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE
 
 
 def rounded_paths(svg: str) -> str:
-    """Each path's numbers (its d) to one decimal, written as short as SVG reads them, the same
-    drawn: a command's letter not repeated (the one before goes on), a number without its
+    """Each path's points (its d) to one decimal, written as short as SVG reads them, the same
+    drawn: each point's own place rounded, never its step from the one before (_rounded_steps);
+    a command's letter not repeated (the one before goes on), a number without its
     leading zero (.8, -.4), no space before a minus nor between a decimal and a "." (1.5.3 is
     1.5 then .3). A map's outlines are most of it: a segment "l -0.8 0.4" becomes "-.8.4"."""
 
@@ -249,11 +250,14 @@ def _meet(a: tuple[float, float, float, float], b: tuple[float, float, float, fl
     return a[0] <= b[2] and b[0] <= a[2] and a[1] <= b[3] and b[1] <= a[3]
 
 
+# How many numbers each command of a path takes (an arc's flags apart: not read here)
+_SIZES = {"m": 2, "l": 2, "t": 2, "h": 1, "v": 1, "c": 6, "s": 4, "q": 4, "z": 0}
+
+
 def _path_box(data: str, stroke: float) -> tuple[float, float, float, float] | None:
     """The box a path's data draws in (its control points within: never smaller than its
     shape), `stroke` round it; None when it can't be read (an arc, an odd command)."""
     tokens = _PATH_TOKEN.findall(data)
-    sizes = {"m": 2, "l": 2, "t": 2, "h": 1, "v": 1, "c": 6, "s": 4, "q": 4, "z": 0}
     x = y = sx = sy = 0.0
     xs: list[float] = []
     ys: list[float] = []
@@ -268,9 +272,9 @@ def _path_box(data: str, stroke: float) -> tuple[float, float, float, float] | N
                 x, y = sx, sy
                 continue
         lower = command.lower()
-        if lower not in sizes or lower == "z":
+        if lower not in _SIZES or lower == "z":
             return None
-        n = sizes[lower]
+        n = _SIZES[lower]
         values = [float(t) for t in tokens[i : i + n]]
         if len(values) < n:
             return None
@@ -304,6 +308,43 @@ def _path_box(data: str, stroke: float) -> tuple[float, float, float, float] | N
     return (min(xs) - stroke, min(ys) - stroke, max(xs) + stroke, max(ys) + stroke)
 
 
+def _rounded_steps(tokens: list[str]) -> list[str]:
+    """A path's tokens, its relative steps rounded so that each point falls on its own place to
+    the tenth: a step rounded alone moved every point after it, and a border drawn twice (once
+    by each of two regions, from another start) showed as two lines. As they are when they
+    can't be read."""
+    out: list[str] = []
+    at, start = [0.0, 0.0], [0.0, 0.0]  # where the path is, and its subpath's start
+    drawn, drawn_start = [0.0, 0.0], [0.0, 0.0]  # the same as written, to the tenth
+    command = ""
+    i = 0
+    while i < len(tokens):
+        if tokens[i][0].isalpha():
+            command = tokens[i]
+            out.append(command)
+            i += 1
+            if command in "Zz":
+                at, drawn = list(start), list(drawn_start)
+                continue
+        lower = command.lower()
+        n = _SIZES.get(lower, 0)
+        values = tokens[i : i + n]
+        if not n or len(values) < n or any(v[0].isalpha() for v in values):
+            return tokens
+        i += n
+        to, drawn_to = list(at), list(drawn)
+        for k, value in enumerate(values):
+            axis = 1 if lower == "v" else 0 if lower == "h" else k % 2
+            to[axis] = float(value) + (at[axis] if command.islower() else 0.0)
+            drawn_to[axis] = round(to[axis], 1)
+            out.append(f"{drawn_to[axis] - (drawn[axis] if command.islower() else 0.0):.1f}")
+        at, drawn = to, drawn_to
+        if lower == "m":
+            start, drawn_start = list(at), list(drawn)
+            command = "l" if command == "m" else "L"  # (its pairs after it: lines)
+    return out
+
+
 def _short_path(data: str) -> str:
     """A path's data (d) rounded to the tenth and written short (rounded_paths)."""
     tokens = _PATH_TOKEN.findall(data)
@@ -312,7 +353,7 @@ def _short_path(data: str) -> str:
     out: list[str] = []
     command = ""  # the command going on: a letter repeated after it is left out
     previous = ""  # the last thing written: whether the next number needs a space before it
-    for token in tokens:
+    for token in _rounded_steps(tokens):
         if token[0].isalpha():
             # (after a moveto, its pairs are linetos: its letter, written again, starts a new subpath)
             if token != command or token in "Mm":

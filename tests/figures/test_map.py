@@ -321,7 +321,6 @@ def test_a_map_written_short_draws_the_same():
     """A map's outlines written short (most of its weight), its paths drawn alike made one: a
     quarter lighter or more, drawn the same to the pixel as the same numbers written long."""
     import io
-    import re
 
     from PIL import Image, ImageChops
 
@@ -330,7 +329,9 @@ def test_a_map_written_short_draws_the_same():
     short = figures_typst.compile_svg("map", body)
     # (the same map's paths only rounded: the long way)
     rounded = re.sub(
-        r'(?<= d=")[^"]*', lambda m: re.sub(r"-?\d+\.\d{2,}", lambda n: f"{float(n.group()):.1f}", m.group()), typst
+        r'(?<= d=")[^"]*',
+        lambda m: " ".join(typst_svg._rounded_steps(typst_svg._PATH_TOKEN.findall(m.group()))),
+        typst,
     )
     long = typst_svg.compact_text(rounded)
     shown = [Image.open(io.BytesIO(figures.to_png(figures.clean(svg)) or b"")).convert("RGB") for svg in (short, long)]
@@ -339,6 +340,50 @@ def test_a_map_written_short_draws_the_same():
     short_paths = sum(map(len, re.findall(r' d="([^"]*)"', short)))
     assert short_paths < 0.8 * long_paths
     assert short.count("<path") < 0.8 * long.count("<path")  # (paths drawn alike made one)
+
+
+def _path_points(data: str) -> list[tuple[float, float]]:
+    """Where a path's points are on the page (its curves' last ones; no arc)."""
+    points, at, start, command = [], (0.0, 0.0), (0.0, 0.0), ""
+    tokens = typst_svg._PATH_TOKEN.findall(data)
+    while tokens:
+        if tokens[0].isalpha():
+            command = tokens.pop(0)
+        if command in "Zz":
+            at = start
+            continue
+        size = {"h": 1, "v": 1, "c": 6}.get(command.lower(), 2)
+        values = [float(t) for t in tokens[:size]]
+        del tokens[:size]
+        x, y = at if command.islower() else (0.0, 0.0)
+        if command in "Hh":
+            at = (x + values[0], at[1])
+        elif command in "Vv":
+            at = (at[0], y + values[0])
+        else:
+            at = (x + values[-2], y + values[-1])
+        points.append(at)
+        if command in "Mm":
+            start, command = at, "l" if command == "m" else "L"
+    return points
+
+
+def test_an_outlines_points_stay_in_their_place():
+    """Each point to the tenth of its own place, never moved by the points before it: a step
+    rounded alone added up along an outline, and the border of two regions, drawn by each from
+    its own start, showed as two lines (the coast's grey one beside the black)."""
+    short = typst_svg._short_path
+    assert short("M 0 0m 0.04 0l 0.04 0l 0.04 0l 0.04 0") == "M0 0m0 0 .1 0 0 0 .1 0"  # 0, .1, .1, .2
+    assert short("M 0 0h 1.04h 1.04v 1.04v 1.04") == "M0 0h1 1.1v1 1.1"
+    assert short("M 0 0m 1.04 1.04l 1.04 0Zl 1.04 0") == "M0 0m1 1 1.1 0Zl1.1 0"  # Z: its start again
+    typst = figures_typst.compiled(
+        figures_typst.source("map", '#map(countries: "France", regions: "Occitanie", labels: false)')
+    )
+    paths = [d for d in re.findall(r' d="([^"]*)"', typst) if "A" not in d and "a" not in d]
+    assert max(map(len, paths)) > 5000  # (outlines of hundreds of points)
+    for path in paths:
+        for (x, y), (short_x, short_y) in zip(_path_points(path), _path_points(short(path)), strict=True):
+            assert abs(x - short_x) < 0.051 and abs(y - short_y) < 0.051
 
 
 def test_paths_drawn_alike_made_one_when_apart():
