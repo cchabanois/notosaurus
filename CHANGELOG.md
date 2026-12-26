@@ -45,6 +45,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Fixed
 
+- Maps: the border between two regions or countries is one line again, no longer two slightly apart, and no grey edge shows beside the coasts.
 - Automatic: a diagram drawn beside a definition to illustrate it is no longer left out, but redrawn on the back of that definition's card.
 - A history lesson about a genocide or a war is no longer refused by mistake.
 - Android app: a card with only a picture on its question is now sent to AnkiDroid, and is in the package you share, instead of being left out.
