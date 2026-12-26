@@ -347,6 +347,22 @@ def test_the_automatic_prompt_redraws_a_diagram_that_only_illustrates_a_definiti
         assert words in (folder / lang / "auto.md").read_text(encoding="utf-8"), lang
 
 
+def test_the_automatic_prompt_completes_a_printed_map():
+    """A printed map of 22 cities was taken for a lesson to question, by riddles on where each city
+    is: its names are labels, one card each."""
+    folder = Path(__file__).resolve().parent.parent / "static/prompts"
+    said = {
+        "fr": "carte de géographie imprimée et lisible",
+        "en": "printed, readable map",
+        "de": "gedruckte, gut lesbare Landkarte",
+        "es": "mapa impreso y legible",
+        "it": "carta geografica stampata e leggibile",
+        "pt": "mapa impresso e legível",
+    }
+    for lang, words in said.items():
+        assert words in (folder / lang / "auto.md").read_text(encoding="utf-8"), lang
+
+
 def test_the_automatic_prompt_knows_a_dictation():
     from pathlib import Path
 
