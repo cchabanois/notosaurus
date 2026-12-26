@@ -72,11 +72,21 @@ def _candidates(provider: str, model: str) -> list[str]:
     return ids
 
 
+# Gemini's input read from its cache, automatic or made (gemini_cache.py), from the 2.5 models on
+CACHED = 0.1
+
+
 async def estimate(
-    provider: str, model: str, input_tokens: int, output_tokens: int, image_tokens: int = 0
+    provider: str,
+    model: str,
+    input_tokens: int,
+    output_tokens: int,
+    image_tokens: int = 0,
+    cached_tokens: int = 0,
 ) -> float | None:
     """Estimated cost of a call in US dollars; None if the model's price is unknown.
-    `image_tokens`: those of the output that are a picture drawn."""
+    `image_tokens`: those of the output that are a picture drawn; `cached_tokens`: those of the
+    input read from the cache."""
     prices = await _prices()
     known = [prices.get(model_id) for model_id in _candidates(provider, model)]
     # Not in OpenRouter's list (OpenAI's image models): the prices written in Notosaurus
@@ -85,5 +95,6 @@ async def estimate(
         if price:
             price_in, price_out, price_image = (*price, price[1])[:3]  # no image price: the output's
             text = output_tokens - image_tokens
-            return round(input_tokens * price_in + text * price_out + image_tokens * price_image, 6)
+            read = input_tokens - cached_tokens * (1 - CACHED)
+            return round(read * price_in + text * price_out + image_tokens * price_image, 6)
     return None

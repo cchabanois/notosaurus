@@ -2,7 +2,7 @@
 filters, the fallback models when one is overloaded, has no quota or stops answering, "light" and
 "quick" thinking, the answer streamed card by card when asked; other routes (another Vertex AI
 location, the Gemini API) tried first when one stalls, a route stalling again and again left
-to rest (config.GeminiRouting)."""
+to rest (config.GeminiRouting); long rules several calls share kept at Google (gemini_cache.py)."""
 
 import asyncio
 import logging
@@ -17,6 +17,7 @@ from pydantic import BaseModel
 from ..calls import CardStream, ExtractionError, Image, OnCard, record, tell
 from ..config import AIConfig, GeminiRouting
 from ..prompts import SYSTEM_PROMPT
+from . import gemini_cache
 
 if TYPE_CHECKING:
     from google import genai
@@ -169,6 +170,9 @@ class _Request:
     told: int = 0
     routing: GeminiRouting = field(default_factory=GeminiRouting)
     spare: Any = None  # another route's client: a light call left waiting is asked again there
+    sent_by: AIConfig | None = None  # the config of the route being tried (`s`: the cards' own)
+    system: str = ""
+    cache: str = ""  # its rules' cache on the route and model being tried ("": sent whole)
 
 
 @dataclass
@@ -292,7 +296,7 @@ async def _gemini[T: BaseModel](
     )
     models = [s.model_for_provider()]
     models += [m.strip() for m in s.fallback_models.split(",") if m.strip()]
-    request = _Request(client, s, contents, config, light, quick, on_card, routing=s.gemini_routing)
+    request = _Request(client, s, contents, config, light, quick, on_card, routing=s.gemini_routing, system=system)
     response = await _fallback(request, models, routes)
     return _read_answer(response, schema)
 
@@ -317,7 +321,7 @@ async def _fallback(request: _Request, models: list[str], routes: list[_Route] |
             late = time.monotonic() - started >= request.routing.budget_s
             if model == models[0] and route is not order[0] and late and not last:
                 continue  # past the budget: the fallback models, not another route's wait
-            request.client = route.made(request)
+            request.client, request.sent_by = route.made(request), route.s
             others = [r for r in order if r is not route]
             request.spare = others[0].made(request) if others else None
             try:
@@ -355,14 +359,17 @@ async def _call_one_model(request: _Request, model: str):
     config = request.config
     try:
         config.thinking_config = _thinking(model, request.light, request.quick)
+        request.cache, written = await gemini_cache.ready(
+            request.client, request.sent_by or request.s, model, request.system
+        )
         try:
-            response = await _generate(request, model)
+            response = await _generate_cached(request, model)
         except errors.ClientError as e:
             if not (config.thinking_config and e.code == 400 and "Thinking level" in str(e.message)):
                 raise
             _NO_MINIMAL_THINKING.add(model)  # this model thinks a little at least: "low" from now on
             config.thinking_config = _thinking(model, request.light, request.quick)
-            response = await _generate(request, model)
+            response = await _generate_cached(request, model)
     except errors.APIError as e:
         raise _api_error(model, e) from e
     except _unreached_errors() as e:
@@ -377,7 +384,11 @@ async def _call_one_model(request: _Request, model: str):
     usage = response.usage_metadata
     if usage:
         output = (usage.candidates_token_count or 0) + (usage.thoughts_token_count or 0)  # thinking is billed too
-        await record(request.s, "gemini", model, usage.prompt_token_count, output)
+        cached = getattr(usage, "cached_content_token_count", None) or 0
+        sent = usage.prompt_token_count
+        if sent is not None:
+            sent += written  # the cache this call made: paid once, whole, with it
+        await record(request.s, "gemini", model, sent, output, cached_tokens=cached)
     return response
 
 
@@ -415,17 +426,36 @@ async def _within(seconds: float, awaitable):
         raise _Stalled from None
 
 
+async def _generate_cached(request: _Request, model: str):
+    """The model's answer, its rules read from their cache when there is one; the cache refused
+    (gone sooner than told), asked again with the rules sent whole."""
+    from google.genai import errors
+
+    try:
+        return await _generate(request, model)
+    except errors.ClientError as e:
+        if not request.cache or e.code == 429 or "Thinking level" in str(e.message):
+            raise
+        log.warning("Gemini cache refused: %s", e.code, extra=_NO_CONTENT)
+        gemini_cache.lost(request.cache)
+        request.cache = ""
+        return await _generate(request, model)
+
+
 async def _generate(request: _Request, model: str):
     """The model's answer; written as it comes when the cards are wanted at once."""
+    config = request.config
+    if request.cache:  # the rules are in it: not sent again
+        config = config.model_copy(update={"system_instruction": None, "cached_content": request.cache})
     if request.on_card is None:
 
         def call():
-            return request.client.aio.models.generate_content(
-                model=model, contents=request.contents, config=request.config
-            )
+            return request.client.aio.models.generate_content(model=model, contents=request.contents, config=config)
 
-        def call_elsewhere():
-            return (request.spare or request.client).aio.models.generate_content(
+        def call_elsewhere():  # another route has no cache of this one: the rules sent whole
+            if request.spare is None:
+                return call()
+            return request.spare.aio.models.generate_content(
                 model=model, contents=request.contents, config=request.config
             )
 
