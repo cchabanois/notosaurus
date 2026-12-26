@@ -306,6 +306,31 @@ def test_the_rule_teaches_the_atlas_0_30_0():
         assert figures_typst.compile_svg("map", body).startswith("<svg"), body
 
 
+def test_the_rule_teaches_the_atlas_0_31_0():
+    """notosaurus-atlas 0.31.0 draws a line on the border two sides share (between), through cities
+    by their names, in a colour, and has Berlin's two halves; the rule taught lines by coordinates
+    alone, which the AI gives from memory, off the border the map draws. The rule teaches each,
+    the kinds say divided Berlin is a map, and each compiles; so do the borders of 1939 (Poland
+    whole) and of 1990 (Germany one again)."""
+    rule = (typst_families.RULES / "map.md").read_text(encoding="utf-8")
+    for taught in ("`between: (…, …)`", '`through: ("…", "…")`', '`"Berlin-Ouest"`', "its `colour` only when"):
+        assert taught in rule, taught
+    assert "Berlin divided in two" in (typst_families.RULES / "kinds.md").read_text(encoding="utf-8")
+    wall = 'name: "Mur", style: "wall"'
+    for body in (
+        f'#map(year: 1985, frame: "Europe", lines: (({wall}, between: (("RFA", "Autriche"),'
+        ' ("RDA", "Tchécoslovaquie", "Hongrie"))),))',
+        f'#map(year: 1970, countries: ("Berlin-Ouest", "Berlin-Est"), lines: (({wall},'
+        ' between: ("Berlin-Ouest", "RDA")),))',
+        '#map(countries: "France", regions: ("Bretagne", "Pays de la Loire"), lines: ((name: "Limite",'
+        ' style: "border", colour: "blue", between: ("Bretagne", "Pays de la Loire")),))',
+        '#map(countries: "France", lines: ((name: "LGV", style: "rail", through: ("Paris", "Lyon", "Marseille")),))',
+        '#map(year: 1939, countries: ("Pologne", "Allemagne"))',
+        '#map(year: 1990, countries: "Allemagne")',
+    ):
+        assert figures_typst.compile_svg("map", body).startswith("<svg"), body
+
+
 def test_a_paths_data_written_short():
     """A path's numbers to the tenth, written as SVG reads them, shortest: a command's letter not
     repeated (after a moveto, its pairs are linetos), no leading zero, no space before a minus
