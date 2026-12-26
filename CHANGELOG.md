@@ -9,6 +9,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Added
 
+- Maps: a wall, a closed border or a front line drawn exactly on the border it follows (the Iron Curtain, the Korean demilitarized zone); Berlin divided in two, with its Wall.
 - "Automatic" adds a map to the cards about countries sorted into groups: alliances, blocs, empires.
 - Charts of measures draw their error bars when the description gives their uncertainties (± on the values, on one axis or both).
 - 🎼 Music figures: a melody and its words, a scale and its notes' names, note values and rests, key and time signatures, chords, engraved on a staff.
@@ -45,6 +46,8 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Fixed
 
+- Maps of 1939, 1990 and 1991 drawn with their own borders (Poland whole in 1939, Germany one again in 1990); East Prussia the Reich's between the wars.
+- Maps: rivers drawn to the sea (the Garonne, the Elbe, the Rhône, the St. Lawrence).
 - Maps: the border between two regions or countries is one line again, no longer two slightly apart, and no grey edge shows beside the coasts.
 - Automatic: a diagram drawn beside a definition to illustrate it is no longer left out, but redrawn on the back of that definition's card.
 - A history lesson about a genocide or a war is no longer refused by mistake.
