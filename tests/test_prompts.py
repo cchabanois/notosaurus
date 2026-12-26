@@ -363,6 +363,23 @@ def test_the_automatic_prompt_completes_a_printed_map():
         assert words in (folder / lang / "auto.md").read_text(encoding="utf-8"), lang
 
 
+def test_the_automatic_prompt_asks_a_conjugation_whole_in_the_pupils_own_language():
+    """The imperfect of two French verbs made twelve cards, one per person: a pupil says a verb of
+    their own language whole. In a language being learned, a card per form."""
+    folder = Path(__file__).resolve().parent.parent / "static/prompts"
+    said = {
+        "fr": ("conjugaison d'un verbe dans ma langue", "conjugaison d'une langue étudiée"),
+        "en": ("a verb's conjugation in my own language", "conjugation in a language being learned"),
+        "de": ("Konjugation eines Verbs in meiner Sprache", "Konjugation in einer Fremdsprache"),
+        "es": ("conjugación de un verbo en mi lengua", "conjugación de una lengua que se estudia"),
+        "it": ("coniugazione di un verbo nella mia lingua", "coniugazione di una lingua studiata"),
+        "pt": ("conjugação de um verbo na minha língua", "conjugação de uma língua estudada"),
+    }
+    for lang, (own, learned) in said.items():
+        text = (folder / lang / "auto.md").read_text(encoding="utf-8")
+        assert own in text and learned in text, lang
+
+
 def test_the_automatic_prompt_knows_a_dictation():
     from pathlib import Path
 
