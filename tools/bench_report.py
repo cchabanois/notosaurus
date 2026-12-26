@@ -1,17 +1,19 @@
 """The lessons bench's report (tools/bench.py): one page, each lesson's photos beside its cards,
 its checks, what the judge said, and an earlier run's cards; with --media, each card's picture,
-figure and sounds (bench_media.in_package). All is in it, photos and sounds (a single file to
-open or keep): as private as the lessons."""
+figure and sounds (bench_media.in_package), the formulas drawn as Anki draws them. All is in it,
+photos, sounds and MathJax (a single file to open or keep): as private as the lessons."""
 
 import base64
 import html
 import io
+import re
 import statistics
 from collections.abc import Callable
 from pathlib import Path
 
 from bench_score import FAILED_CHECK
 
+STATIC = Path(__file__).resolve().parents[1] / "static"
 WIDTH = 1100  # the photos made smaller: enough to read a page's handwriting
 
 STYLE = """
@@ -215,13 +217,35 @@ def lesson(
     )
 
 
+def _formulas() -> str:
+    """The app's own MathJax (set up as Anki's), its fonts in it, and the page's formulas drawn:
+    those Anki draws, between \\( … \\) or \\[ … \\]."""
+    vendor = STATIC / "vendor" / "mathjax"
+
+    def font(m: re.Match) -> str:
+        data = (vendor / "output/chtml/fonts/woff-v2" / m[1]).read_bytes()
+        return f"data:font/woff;base64,{base64.b64encode(data).decode()}"
+
+    bundle = (vendor / "tex-chtml-full.js").read_text("utf-8")
+    bundle = re.sub(r"%%URL%%/(MathJax_[\w-]+\.woff)", font, bundle)
+    only_anki_s = (
+        r'Object.assign(MathJax.tex, { displayMath: [["\\[", "\\]"]], '
+        "processEscapes: false, processEnvironments: false, processRefs: false });"
+    )
+    drawn = "MathJax.startup.promise.then(() => MathJax.typesetPromise());"
+    scripts = ((STATIC / "mathjax-config.js").read_text("utf-8"), only_anki_s, bundle, drawn)
+    return "".join(f"<script>{script}</script>" for script in scripts)
+
+
 def write(path: Path, title: str, facts: list[str], lessons: list[str]) -> None:
     from app.note_types.diagram import DIAGRAM_CSS  # a diagram's masks, placed as Anki places them
 
     said = "".join(f"<li>{html.escape(f)}</li>" for f in facts)
+    body = "".join(lessons)
+    formulas = _formulas() if "\\(" in body or "\\[" in body else ""  # 2 MB: only when there are some
     path.write_text(
         f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
         f"<title>{html.escape(title)}</title><style>{DIAGRAM_CSS}{STYLE}</style><h1>{html.escape(title)}</h1><ul>{said}</ul>"
-        f"{''.join(lessons)}</html>",
+        f"{body}{formulas}</html>",
         encoding="utf-8",
     )
