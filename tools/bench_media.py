@@ -83,6 +83,12 @@ def _origin(card: dict) -> str:
 def in_package(package, cards: list[dict]) -> list[dict]:
     """What each card shows and says on each side in the package: {"front", "back"}, HTML to put in the report."""
     notes = {(fields := package.fields_by_name(note)).get("Id", ""): fields for note in package.notes}
+    # heard before its answer is written (a dictation's note type, whose question holds the sound)
+    dictated = {
+        package.fields_by_name(note).get("Id", "")
+        for note in package.notes
+        if all("{{Audio}}" in template["qfmt"] for template in package.models[note[1]]["tmpls"])
+    }
     # a diagram's label: its note's Id is its lesson, its photo, its number (diagram_fields)
     labels = {tuple(key.split(":")[-2:]): fields for key, fields in notes.items() if key.count(":") == 2}
 
@@ -112,12 +118,14 @@ def in_package(package, cards: list[dict]) -> list[dict]:
             shown = images(fields["Image"])
             front = f'<div class="notosaurus-diagram">{shown}{fields["Masks"]}</div>'
             back = f'<div class="notosaurus-diagram">{shown}{fields["AnswerMasks"]}</div>'
+        heard = sounds(fields.get("Audio", ""))
+        asked = f'<div class="info">🎧 heard, to write:</div>{heard}' if heard and card.get("id") in dictated else ""
         said = _origin(card)
         credit = f'<div class="info">{said}</div>' if said else ""
         sides.append(
             {
-                "front": front + (credit if front else "") + sounds(fields.get("FrontAudio", "")),
-                "back": back + (credit if back and not mask else "") + sounds(fields.get("Audio", "")),
+                "front": front + (credit if front else "") + sounds(fields.get("FrontAudio", "")) + asked,
+                "back": back + (credit if back and not mask else "") + ("" if asked else heard),
             }
         )
     return sides
