@@ -261,6 +261,20 @@ def test_media_shows_what_the_package_holds_and_never_pays_it_twice(lessons, mon
     assert "svg+xml" in (max((lessons / "runs").glob("2*")) / "report.html").read_text(encoding="utf-8")
 
 
+def test_a_dictation_is_heard_on_its_question_in_the_report(lessons, monkeypatch, capsys):
+    """Shown with its answer, "Sentence 1" asked nothing."""
+    name = "pc-1-espagnol-famille"
+    answers = lessons / "runs" / "1999-01-01" / "answers"
+    answers.mkdir(parents=True)
+    made = {"deck": {"deck": "x", "cards": [{"front": "Phrase 1", "back": "Il pleut."}]}, "dictation": True}
+    (answers / f"{name}.json").write_text(json.dumps(made), encoding="utf-8")
+    run(monkeypatch, lessons, "--only", name, "--prompt", "auto", "--media", "--reuse", str(answers.parent))
+    report = (max((lessons / "runs").glob("2*")) / "report.html").read_text(encoding="utf-8")
+    (_, front, back) = report.split("<tr><td>1</td>")[1].split("</tr>")[0].replace("</td>", "").split("<td>", 2)
+    assert "🎧 heard, to write:" in front and "audio/mpeg" in front
+    assert back.startswith("Il pleut.") and "audio/mpeg" not in back
+
+
 def test_the_report_shows_every_field_of_the_cards_and_how_the_lesson_was_made(lessons, monkeypatch, capsys):
     """What the pupil reads under the back, and why a lesson has a sound or typed answers, was in
     the AI's answer but not in the report."""
