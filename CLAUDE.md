@@ -45,6 +45,12 @@ profiles; check `GET /api/anki/status` (its profile) before sending, and give yo
 another `port` in its config when 8000 is taken. `NOTOSAURUS_LLM=fake` (or the settings'
 `fake` provider) makes lessons at no cost.
 
+Trials with the real AI cost money, and every session draws on the same monthly cap. Before a
+series of them, say what it should cost (lessons × times × the cost per lesson of an earlier
+run); above 1 $ in all for the subject, wait for the maintainer's go. Afterwards, say what it
+did cost (`tools/bench.py` prints it, and keeps it in `run.json`), added up since the subject
+began. Try on the few lessons the change touches first, on the whole bench only at the end.
+
 ## Conventions
 
 - Code, comments, file names and commit messages in English. Every text the user sees is in
