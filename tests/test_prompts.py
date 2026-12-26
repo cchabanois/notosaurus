@@ -380,6 +380,24 @@ def test_the_automatic_prompt_asks_a_conjugation_whole_in_the_pupils_own_languag
         assert own in text and learned in text, lang
 
 
+def test_the_automatic_prompt_completes_a_diagram_whose_names_are_in_a_list():
+    """A skeleton numbered 1 to 18, the bones' names in a list beside it, was no diagram to
+    complete: not one bone was asked. The cards keep the numbers the page gives."""
+    root = Path(__file__).resolve().parent.parent
+    said = {
+        "fr": "une liste à côté dont les numéros sont sur le dessin",
+        "en": "a list beside it whose numbers are on the drawing",
+        "de": "einer Liste daneben, deren Nummern auf der Zeichnung stehen",
+        "es": "una lista al lado cuyos números están en el dibujo",
+        "it": "un elenco accanto i cui numeri sono sul disegno",
+        "pt": "uma lista ao lado cujos números estão no desenho",
+    }
+    for lang, words in said.items():
+        assert words in (root / "static/prompts" / lang / "auto.md").read_text(encoding="utf-8"), lang
+    system = (root / "core/notosaurus_core/rules/system.md").read_text(encoding="utf-8")
+    assert "its number is the one the page gives it" in system
+
+
 def test_the_automatic_prompt_knows_a_dictation():
     from pathlib import Path
 
