@@ -951,8 +951,11 @@ def test_the_cards_side_by_side_on_a_wide_screen(page):
     under the other, the whole width."""
     page.set_viewport_size({"width": 1600, "height": 1000})
     generate_free(page, FRONT_PROMPT)
-    boxes = [page.locator(".flash").nth(i).bounding_box() for i in range(4)]
-    assert all(boxes)
+    sync_api.expect(page.locator(".flash").nth(3)).to_be_visible()
+    # All measured at once: the page may still be scrolling smoothly to the cards
+    boxes = page.evaluate(
+        "() => [...document.querySelectorAll('.flash')].slice(0, 4).map((c) => c.getBoundingClientRect().toJSON())"
+    )
     assert [b["y"] for b in boxes[:3]] == [boxes[0]["y"]] * 3 and boxes[3]["y"] > boxes[0]["y"]
     assert boxes[1]["x"] > boxes[0]["x"] + boxes[0]["width"]
     review = page.locator(".panel.review").bounding_box()
@@ -965,7 +968,7 @@ def test_the_cards_side_by_side_on_a_wide_screen(page):
     assert picture and card and picture["width"] > card["width"] - 40
 
     page.set_viewport_size({"width": 390, "height": 844})
-    # Both measured at once: the page may still be scrolling smoothly to the cards
+    # Both measured at once, here too
     first, second = page.evaluate(
         "() => [...document.querySelectorAll('.flash')].slice(0, 2).map((c) => c.getBoundingClientRect().toJSON())"
     )
