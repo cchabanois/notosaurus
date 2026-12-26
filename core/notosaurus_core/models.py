@@ -174,7 +174,11 @@ class Card(BaseModel):
         'answer), "front" (its question as it shows), "both", or "none". A side is read only when it is written '
         "in that language, and the front only when hearing it gives nothing of the answer away. A text with gaps "
         "is read on both sides when it is in that language, whole: on its front as a dictation (the words heard, "
-        "written in its gaps), on its back as its answer (whatever the back field holds). Empty: as usual (the "
+        "written in its gaps), on its back as its answer (whatever the back field holds). In a lesson of a "
+        "language being learned, a plain card whose back is written in another language (a rule, a grammatical "
+        'function, a definition or a meaning in the pupil\'s own) is "none", never empty, even when its front '
+        'quotes the language learned; one whose back is a phonetic transcription of that language ("/ɜː/") is '
+        '"back": the examples its front quotes are read. Empty: as usual (the '
         "back, a plain card's). A multiple choice whose options keep their order (fixed_order): its front reads its "
         "options, not its question, when they are in that language.",
     )
@@ -220,7 +224,9 @@ class Extraction(Deck):
     back_language: str = Field(
         default="",
         description="Language of the card backs as a BCP 47 code, in the variety the lesson teaches "
-        '(e.g. "es-ES", "en-GB", "de-DE"); empty when the backs aren\'t in a language being learned. '
+        '(e.g. "es-ES", "en-GB", "de-DE"); empty when the backs aren\'t in a language being learned '
+        "(a phonetic transcription is in the language it transcribes: never empty for it; "
+        "some backs in that language and some in the pupil's own: the one being learned). "
         "The pupil's own language is not one being learned: a literature, grammar or history lesson "
         "in it gets empty.",
     )
