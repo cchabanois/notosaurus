@@ -46,6 +46,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Fixed
 
+- Automatic: a printed map with its names (cities, rivers, seas…) is a map to complete again, one card per name, not questions about where each place is.
 - Maps of 1939, 1990 and 1991 drawn with their own borders (Poland whole in 1939, Germany one again in 1990); East Prussia the Reich's between the wars.
 - Maps: rivers drawn to the sea (the Garonne, the Elbe, the Rhône, the St. Lawrence).
 - Maps: the border between two regions or countries is one line again, no longer two slightly apart, and no grey edge shows beside the coasts.
