@@ -9,6 +9,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Added
 
+- 📐 **A third example lesson** in the Android app: maths, the volumes of four solids, each formula with its figure. In French for now.
 - 🔊 **A second example lesson** in the Android app: English vocabulary, the picture on the front, the word read aloud on the back. In French for now.
 - 📱 **An example lesson** in the Android app: at the first launch, a lesson already made opens, with its photo, its cards and its maps, to see the result before making your own. It uses no credit and doesn't start the free trial. In French for now.
 - Maps: a wall, a closed border or a front line drawn exactly on the border it follows (the Iron Curtain, the Korean demilitarized zone); Berlin divided in two, with its Wall.
