@@ -56,6 +56,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Fixed
 
+- A lesson in several parts no longer fails, or stops after one card, because the AI lost itself in a part's name; what the instructions ask for in a card's extra info is filled in more reliably.
 - 🔊 A poem to recite is always read aloud: it sometimes came out without any sound.
 - A lesson that sometimes took minutes and ended in "answer cut off": the AI writing without end is stopped within seconds and asked again.
 - The "Prepare for a test…" button changes language with the page, without opening it again.
