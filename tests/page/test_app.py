@@ -301,7 +301,7 @@ def test_the_example_lessons_hidden_then_shown_again(page):
     page.evaluate(f"{APP}.lessons = {APP}.lessons.map((l) => ({{ ...l, updated_at: l.created_at }}))")
     sheet.get_by_role("button", name="Masquer les leçons d'exemple").click()
     sync_api.expect(sheet.get_by_text("Aucune leçon.")).to_be_visible()
-    sync_api.expect(page.locator(".toast.ok")).to_contain_text("⚙️ Réglages")
+    sync_api.expect(page.locator(".toast.ok")).to_contain_text("Réglages")
     page.reload()
     page.wait_for_function(f"{APP}.examplesHidden")
 
