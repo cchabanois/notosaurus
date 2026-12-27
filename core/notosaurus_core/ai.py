@@ -36,7 +36,7 @@ SLOW_THINKING_S = 45  # the same when the model thinks (a careful lesson): longe
 # complex"): for Claude, these card fields are required, written empty ("", false, 0) when
 # they don't apply, as they read when left out. Not the helps and the fun fact: required,
 # a model would write one on every card.
-CLAUDE_REQUIRED = ("subdeck", "info", "figure", "picture_search", "picture_on_back", "page")
+CLAUDE_REQUIRED = ("info", "figure", "picture_search", "picture_on_back", "page")
 
 
 def for_claude(s: AIConfig) -> bool:
@@ -82,15 +82,20 @@ def ai_schema(
     left_out |= set() if page else {"page"}
     left_out |= set() if fun_facts else {"fun_fact"}
     left_out |= set() if helps else {"explanation", "mnemonic"}
+    # The part's name first, and always asked for: written at the end of a card, Gemini at times put
+    # its notes there, without end (a request in two parts: most lessons lost, none since)
+    names = ["subdeck", *(k for k in Card.model_fields if k != "subdeck")]
     # Field name → (annotation, FieldInfo), as create_model takes them
-    card_fields: dict[str, Any] = {k: (f.annotation, f) for k, f in Card.model_fields.items() if k not in left_out}
+    card_fields: dict[str, Any] = {
+        k: (Card.model_fields[k].annotation, Card.model_fields[k]) for k in names if k not in left_out
+    }
     if ref:
         card_fields = {"ref": (int, Field(default=0, description=REF)), **card_fields}
 
     # figure_kind required in the schema the AI is given ("" without a figure): an optional
     # field more would pass Claude's limit; an answer without it still read (its default)
     def required(schema: dict[str, Any]) -> None:
-        schema.setdefault("required", []).append("figure_kind")
+        schema["required"] = ["subdeck", *schema.get("required", []), "figure_kind"]
         if claude:
             schema["required"] += [k for k in CLAUDE_REQUIRED if k in card_fields]
 

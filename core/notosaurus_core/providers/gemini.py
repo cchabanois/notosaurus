@@ -284,6 +284,15 @@ def _failed(route: _Route, routing: GeminiRouting, claimed: list[_Route]) -> Non
         )
 
 
+def _in_order(schema: dict[str, Any]) -> dict[str, Any]:
+    """`schema`, each object's fields to be written in their order: left free, Gemini writes the
+    ones it has something for in its own, skipping some it was asked for (a card's info)."""
+    for part in [schema, *schema.get("$defs", {}).values()]:
+        if "properties" in part:
+            part["propertyOrdering"] = list(part["properties"])
+    return schema
+
+
 async def _gemini[T: BaseModel](
     s: AIConfig,
     images: list[Image],
@@ -304,7 +313,7 @@ async def _gemini[T: BaseModel](
     config = types.GenerateContentConfig(
         system_instruction=system,
         response_mime_type="application/json",
-        response_json_schema=schema.model_json_schema(),
+        response_json_schema=_in_order(schema.model_json_schema()),
         automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
         safety_settings=gemini_safety(text=True),
     )
