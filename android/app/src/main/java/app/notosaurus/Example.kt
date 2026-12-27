@@ -19,7 +19,7 @@ import kotlinx.serialization.json.jsonPrimitive
  * when its language changes): another language's takes the place of the one of its name while
  * nothing was done with it. Changed, sent to Anki or put in a test, it is the user's, left as it
  * is; deleted, it never comes back, in any language; the others go on. One a language doesn't
- * have: none, until another language is chosen.
+ * have: the English one (FALLBACK), or none without it, until another language is chosen.
  *
  * Kept in the preferences (KEY), by name: AWAY (to be added), its lesson's id, or OVER (deleted,
  * or the user's now). A name not there (an installation, or an example, from before or after the
@@ -57,8 +57,9 @@ class Example(
                 save(states)
                 continue
             }
-            if (before?.string(FIELD) == language) continue
-            val id = read(language, name)?.let { (lesson, files) -> lessons.addExample(lesson, files, rank) }.orEmpty()
+            val from = source(language, name)
+            if (before != null && before.string(FIELD) == from) continue
+            val id = from?.let { read(it, name) }?.let { (lesson, files) -> lessons.addExample(lesson, files, rank) }.orEmpty()
             states[name] = id.ifEmpty { AWAY }
             save(states) // before the other goes: never taken for deleted by the user
             if (id.isNotEmpty()) added += id
@@ -87,11 +88,15 @@ class Example(
         prefs[KEY] = JsonObject(states.mapValues { JsonPrimitive(it.value) }).toString()
     }
 
+    /** The language `name` is shipped in for `language`: its own, else English; null: neither, or
+     * no language at all. */
+    private fun source(language: String, name: String): String? =
+        if (!LANGUAGE.matches(language)) null else listOf(language, FALLBACK).firstOrNull { shipped("$it/$name/lesson.json") != null }
+
     /** `name` in `language`: its lesson.json (saying its language) and its files: its photo if any, the pictures
      * its cards name, and the sounds of those read aloud, where Speech looks for them (none asked
      * of the relay). */
     private fun read(language: String, name: String): Pair<JsonObject, Map<String, ByteArray>>? {
-        if (!LANGUAGE.matches(language)) return null
         val lesson = shipped("$language/$name/lesson.json")?.let { json.parseToJsonElement(it.decodeToString()).jsonObject } ?: return null
         val pictures = lesson.cards().flatMap { card ->
             val origin = card["picture_source"] as? JsonObject
@@ -105,6 +110,7 @@ class Example(
     companion object {
         const val KEY = "examples"
         const val FIELD = "example" // the lesson's: its language, "" for any other lesson
+        const val FALLBACK = "en"
         const val PHOTO = "page-1.jpg"
         const val AWAY = "-"
         const val OVER = "over"

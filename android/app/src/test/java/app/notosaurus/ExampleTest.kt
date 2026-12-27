@@ -23,24 +23,27 @@ import java.io.File
 import java.util.zip.ZipInputStream
 
 /** The example lessons (Example): there at the first launch, in the page's language, until the
- * user does something with them. Made up here: an Italian history one, and a second one, maths. */
+ * user does something with them. Made up here: an Italian and an
+ * English history one, and a second one, maths. */
 class ExampleTest : LocalServerTestBase() {
     @Before
     fun madeUp() {
         examples["index.json"] = """["history"]""".toByteArray()
         examples["it/history/lesson.json"] = """{"deck": "Storia::Prova", "cards": [{"id": "c1", "front": "D", "back": "R"}]}""".toByteArray()
         examples["it/history/page-1.jpg"] = "foto".toByteArray()
+        examples["en/history/lesson.json"] = """{"deck": "History::Test", "cards": [{"id": "c1", "front": "Q", "back": "A"}]}""".toByteArray()
+        examples["en/history/page-1.jpg"] = "photo".toByteArray()
     }
 
     private suspend fun HttpClient.follow(lang: String): JsonObject =
         post("/api/example") { page(); setBody("""{"lang": "$lang"}""") }.json().jsonObject
 
-    /** A second example, maths, in these languages. */
+    /** A second example, maths (none of the app's own has its name), in these languages. */
     private fun maths(vararg languages: String) {
-        examples["index.json"] = """["history", "maths"]""".toByteArray()
+        examples["index.json"] = """["history", "made-up"]""".toByteArray()
         for (language in languages) {
-            examples["$language/maths/lesson.json"] = """{"deck": "Maths $language", "cards": [{"id": "c1", "front": "D", "back": "R"}]}""".toByteArray()
-            examples["$language/maths/page-1.jpg"] = "photo".toByteArray()
+            examples["$language/made-up/lesson.json"] = """{"deck": "Maths $language", "cards": [{"id": "c1", "front": "D", "back": "R"}]}""".toByteArray()
+            examples["$language/made-up/page-1.jpg"] = "photo".toByteArray()
         }
     }
 
@@ -82,10 +85,13 @@ class ExampleTest : LocalServerTestBase() {
         val italian = client.follow("it")
         assertEquals(mapOf(french to italian.added().single()), italian.removed())
         assertEquals(listOf("Storia::Prova"), client.lessons().map { it.string("deck") })
-        // None in German: gone, back with a language which has one
-        assertEquals(mapOf(italian.added().single() to ""), client.follow("de").removed())
-        assertEquals(emptyList<JsonObject>(), client.lessons())
-        assertEquals(1, client.follow("fr").added().size)
+        // None in German: the English one, the same one for every language without its own
+        val english = client.follow("de")
+        assertEquals(mapOf(italian.added().single() to english.added().single()), english.removed())
+        assertEquals(listOf("History::Test"), client.decks())
+        for (language in listOf("de", "es", "en")) assertEquals(language, emptyList<String>(), client.follow(language).added())
+        assertEquals(english.added(), client.lessons().map { it.string("id") })
+        assertEquals(english.added().toSet(), client.follow("fr").removed().keys)
         assertEquals(listOf("fr"), client.lessons().map { it.string("example") })
         assertEquals(emptyList<String>(), client.follow("../fr").added()) // no path from the page
     }
@@ -121,7 +127,7 @@ class ExampleTest : LocalServerTestBase() {
     }
 
     @Test
-    fun oneALanguageLacksGoesAloneAndComesBack() = app { client ->
+    fun oneNeitherInALanguageNorInEnglishGoesAloneAndComesBack() = app { client ->
         maths("fr")
         client.post("/api/welcome") { page() }
         val (history, maths) = client.follow("fr").added()
@@ -130,6 +136,16 @@ class ExampleTest : LocalServerTestBase() {
         assertEquals(listOf("Storia::Prova"), client.decks())
         assertEquals(2, client.follow("fr").added().size)
         assertEquals("Maths fr", client.decks().last())
+    }
+
+    /** Each on its own: Italian for the one it has, English for the other. */
+    @Test
+    fun oneALanguageLacksIsTheEnglishOne() = app { client ->
+        maths("fr", "en")
+        client.post("/api/welcome") { page() }
+        client.follow("it")
+        assertEquals(listOf("Storia::Prova", "Maths en"), client.decks())
+        assertEquals(listOf("it", "en"), client.lessons().map { it.string("example") })
     }
 
     @Test
