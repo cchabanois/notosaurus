@@ -365,7 +365,7 @@ class GenerationRoutesTest : LocalServerTestBase() {
             {"front": "le ciel", "back": "the sky", "page": 2},
             {"front": "la mer", "back": "the sea", "page": 3},
             {"front": "la terre", "back": "the earth", "page": 0}]}, "turns": [], "usage": {"credits": 1, "credits_left": 98}}""")
-        val lesson = client.submitFormWithBinaryData("/api/lessons/$id/complete", pageForm(11..12)) { page() }.json().jsonObject
+        val lesson = client.submitFormWithBinaryData("/api/lessons/$id/complete", pageForm(11..12)) { page("pt") }.json().jsonObject
         assertEquals(listOf(3, 0, 0, 12, 0, 0), lesson.cards().map { it["page"]!!.jsonPrimitive.int })
         assertEquals("page #3;", folder.root.resolve("lessons/$id/page-3.jpg").readText()) // the older card's page still its photo
         // Made again: from 1
@@ -375,10 +375,13 @@ class GenerationRoutesTest : LocalServerTestBase() {
         assertEquals(listOf(2), again.cards().map { it["page"]!!.jsonPrimitive.int })
         // Each call asked for the cards' pages: the relay gives none to an app that would store
         // them unnumbered (1.1.x, completing a lesson)
-        repeat(3) {
+        // and named the page's language, its variety: Brazil's Portuguese
+        for (language in listOf("English", "Brazilian Portuguese", "English")) {
             val asked = relay.takeRequest(5, TimeUnit.SECONDS)!!
             assertEquals("/v1/extract", asked.url.encodedPath)
-            assertEquals(true, asked.multipartRequest()["card_pages"]?.jsonPrimitive?.booleanOrNull)
+            val request = asked.multipartRequest()
+            assertEquals(true, request["card_pages"]?.jsonPrimitive?.booleanOrNull)
+            assertEquals(language, request.string("language"))
         }
     }
 

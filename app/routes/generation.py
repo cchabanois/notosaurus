@@ -17,7 +17,7 @@ from notosaurus_core.calls import MAX_IMAGES
 from notosaurus_core.images import refuse_bomb
 from notosaurus_core.llm import ExtractOptions, Image, extract_cards
 
-from .. import access, ankiconnect, children, decks, exams, lessons, media, prompts, settings, sounds, usage
+from .. import access, ankiconnect, children, decks, exams, i18n, lessons, media, prompts, settings, sounds, usage
 from ..anki import SharedLesson, build_apkg, build_shared_apkg
 from ..errors import AppError
 from ..lesson_notes import export_request
@@ -104,6 +104,7 @@ async def _generate(
         instructions=settings.standing_instructions(s, children.for_ai(child)),
         quick=form.quick,
         existing=existing,
+        language=i18n.language_name(lang) if lang else "",
     )
     found = await extract_cards(s, data, form.prompt, options, on_card=on_card)
     if form.prompt_id is not None:

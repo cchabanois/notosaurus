@@ -20,8 +20,9 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.util.concurrent.ConcurrentHashMap
 
-/** The page's form for making a lesson: its fields, its photos, the page's language. */
-class GenerationForm(val fields: Map<String, String>, val images: List<ByteArray>, val lang: String) {
+/** The page's form for making a lesson: its fields, its photos, the page's language (`lang`)
+ * and its English name (`language`, "Brazilian Portuguese"). */
+class GenerationForm(val fields: Map<String, String>, val images: List<ByteArray>, val lang: String, val language: String) {
     fun on(name: String) = fields[name] == "true"
 }
 
@@ -73,6 +74,7 @@ class Generation(
             // Each card's page among the call's photos: numbered as the lesson's here (pageWithin,
             // Lessons.completed); the relay gives none to an app that doesn't say so
             put("card_pages", true)
+            put("language", form.language) // the variety of it to write, Brazil's Portuguese (an older relay ignores it)
         }
         val found = cancellable(fields["job"]) { relay().extract(request, form.images, onCard) }
         // The options: Notosaurus's prompt's own, else what the AI read in the instructions (a
