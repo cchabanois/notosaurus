@@ -637,7 +637,7 @@ class Pictures(
         internal val DESCRIBED = listOf("figure", "figure_kind", "picture_prompt")
         // A card's picture fields, told with "ready" (drawMissing) the moment it has them (core's pictures.READY)
         internal val READY = PICTURE_FIELDS + "picture"
-        private val NAME = Regex("""^picture-[a-z0-9]+-[a-f0-9]{8}\.(jpg|svg)$""") // the files we write
+        internal val NAME = Regex("""^picture-[a-z0-9]+-[a-f0-9]{8}\.(jpg|svg)$""") // the files we write
         // A figure's source files: named after its picture ("picture-c1-ab12cd34.typ", "-2.typ" for
         // a second), read back only by such a name; its group 1 the picture's stem (core's SOURCE_NAME)
         internal val SOURCE_NAME = Regex("""^(picture-[a-z0-9]+-[a-f0-9]{8})(-\d+)?\.typ$""")

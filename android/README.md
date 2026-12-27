@@ -60,6 +60,19 @@ The page tells the app's differences from `/api/config` (`apkg`, `donations`,
 `profiles`, `report`, `dictation`…): no Anki profile badge, no `.apkg` button, no Ko-fi;
 Alpine.js and MathJax come with the page (`static/vendor/`), so it works offline.
 
+### The example lesson
+
+`app/src/main/assets/examples/<language>/`: a lesson already made (`lesson.json`, `page-1.jpg`,
+`images/`), among the lessons from the first launch on, in the page's language (`Example.kt`: when
+it is added, takes another language's place, or is the user's). A language is added by its folder
+alone; without one, the app has no example in it. `ExampleTest` checks that each is whole.
+
+A page written for it (never a pupil's, nor a book's), its facts checked, its cards made by
+Notosaurus and their text left as the AI wrote it. The French one: its page's "photo" is a
+computer image (Blender; the wood: Poly Haven's `oak_veneer_01`, CC0); its maps drawn by
+Notosaurus; its two photos, chosen by hand, are in the public domain (Ferdinand Schmutzer, about 1914;
+Agence Rol, 1915; Wikimedia Commons, their pages in `lesson.json`'s `picture_source`).
+
 ## Two modes
 
 - **Without computer** (the default): the app's own page, the AI through the relay

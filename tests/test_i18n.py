@@ -106,7 +106,7 @@ def test_every_key_is_used():
         *Path("static").glob("*.html"),
         *Path("static").glob("*.js"),
         *Path("android/app/src/main").rglob("*.kt"),
-        *Path("android/app/src/main/assets").rglob("*.[hj]*"),
+        *Path("android/app/src/main/assets/page").rglob("*.[hj]*"),
         *Path("app").rglob("*.py"),
         *Path("core/notosaurus_core").rglob("*.py"),
         *Path("anki_addon").glob("*.py"),

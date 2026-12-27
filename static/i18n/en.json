@@ -39,6 +39,12 @@
     "newLesson": "New lesson",
     "newLessonShort": "＋ New",
     "newLessonHint": "New lesson: the current one stays in 📚 Lessons",
+    "example": {
+      "badge": "example",
+      "hint": "An example lesson, already made: its photo, then its cards. Try anything on it, or delete it.",
+      "cards": "👇 See the cards",
+      "mine": "📷 Make my own"
+    },
     "newLessonAction": "＋ New lesson",
     "lessonKept": "“{deck}” stays in 📚 Lessons.",
     "settings": "Settings",

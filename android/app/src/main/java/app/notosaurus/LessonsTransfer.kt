@@ -42,6 +42,7 @@ class LessonsTransfer(
     private val prompts: Prompts,
     private val speech: Speech,
     private val version: String,
+    private val leftOut: (JsonObject) -> Boolean = { false }, // a lesson not to export (the example, untouched)
 ) {
     /** This installation's id, made once: an export says where it comes from. */
     fun installId(): String = prefs[INSTALL]?.takeIf { it.isNotEmpty() } ?: UUID.randomUUID().toString().replace("-", "").also { prefs[INSTALL] = it }
@@ -49,7 +50,7 @@ class LessonsTransfer(
     /** Every lesson, the children, the tests and the user's prompts, as a zip into `out`;
      * how many lessons. */
     fun export(out: OutputStream): Int {
-        val ids = lessons.list().map { it.string("id") }.sorted()
+        val ids = lessons.list().filterNot(leftOut).map { it.string("id") }.sorted()
         ZipOutputStream(out.buffered()).use { z ->
             for (id in ids) {
                 val folder = root.resolve(id)

@@ -36,6 +36,11 @@ you to accept its [privacy policy](../app-privacy/):
 
 ![The app's welcome: a tool for parents, Gemini, the free trial, the privacy policy to accept](../../assets/screenshots/en/app-welcome.png)
 
+Then an **example lesson**, already made, opens: a page's photo and its cards, to see what you get
+before making anything. It asks nothing of the AI and doesn't start the free trial. Delete it when
+you like: it won't come back. (In French only for now: in another language, the app opens on a new
+lesson.)
+
 ## Your first lesson
 
 1. **🧒** at the top of the page: add your child's card (first name, class), so that the cards

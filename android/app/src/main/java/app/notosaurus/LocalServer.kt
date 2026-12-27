@@ -74,6 +74,7 @@ class LocalServer(
     private val languages: () -> List<String>, // the page's languages ("en", "fr"…)
     internal val anki: AnkiTarget,
     internal val prefs: Preferences,
+    examples: (String) -> ByteArray? = { null }, // a file of the example lessons, by its path ("fr/lesson.json": Example)
     internal val version: String = "",
     internal val requestAnkiPermission: suspend () -> Boolean = { false }, // AnkiDroid's permission dialog: granted?
     internal val apkgDb: (File) -> ApkgDb = ::AndroidApkgDb, // a package's database (the JVM tests: their own SQLite)
@@ -106,12 +107,13 @@ class LocalServer(
     internal val reviews = Reviews(prefs)
     internal val children = Children(prefs) // the children the lessons are for (the page's "For: …")
     internal val exams = Exams(prefs, lessons) // the tests to prepare: lessons under one tag in AnkiDroid
+    internal val example = Example(lessons, exams, prefs, examples) // the lesson there at the first launch
     internal val texts = PageTexts(web, languages)
     internal val prompts = Prompts(File(dataDir, "prompts.json"), texts)
     // The backs read aloud, kept in each lesson's folder (the previews' in audio/)
     internal val speech = Speech(File(dataDir, "audio").apply { mkdirs() }, prefs, ::relay, lessons::audio)
     // The lessons in one file, to keep them or move them (the computer's app/transfer.py's format)
-    internal val transfer = LessonsTransfer(File(dataDir, "lessons"), lessons, prefs, children, exams, prompts, speech, version)
+    internal val transfer = LessonsTransfer(File(dataDir, "lessons"), lessons, prefs, children, exams, prompts, speech, version, leftOut = { example.untouched(it) })
     internal val cacheDir = File(dataDir, "cache") // a file being imported
     internal val pictures = Pictures(lessons, ::relay, cardSize) { switches.off(it) }
     internal val generation = Generation(lessons, prefs, ::relay, speech, children, anki::deckNames)
@@ -516,6 +518,7 @@ class LocalServer(
                 },
                 anki = Anki(context),
                 prefs = SharedPreferencesStore(context),
+                examples = { path -> asset(context, "examples/$path") },
                 version = version,
                 requestAnkiPermission = requestAnkiPermission,
                 installAnki = installAnki,

@@ -39,6 +39,12 @@
     "newLesson": "Nuova lezione",
     "newLessonShort": "＋ Nuova",
     "newLessonHint": "Nuova lezione: quella attuale resta in 📚 Lezioni",
+    "example": {
+      "badge": "esempio",
+      "hint": "Una lezione di esempio, già fatta: la foto, poi le carte. Puoi provare tutto, oppure eliminarla.",
+      "cards": "👇 Vedere le carte",
+      "mine": "📷 Fare la mia lezione"
+    },
     "newLessonAction": "＋ Nuova lezione",
     "lessonKept": "“{deck}” resta in 📚 Lezioni.",
     "settings": "Impostazioni",

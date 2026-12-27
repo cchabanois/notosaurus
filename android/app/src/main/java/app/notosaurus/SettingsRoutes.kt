@@ -60,6 +60,7 @@ internal fun Route.settingsRoutes(server: LocalServer) {
                 // The welcome (a parent's tool, Gemini, the privacy policy): until this version is accepted
                 put("welcome", WELCOME_VERSION)
                 put("welcome_accepted", (prefs[WELCOME]?.toIntOrNull() ?: 0) >= WELCOME_VERSION)
+                put("example", example.follows()) // the page says its language (/api/example)
             }
         }
         // What the relay tells the app for now (Switches): read again, the last known when it can't be
@@ -85,7 +86,13 @@ internal fun Route.settingsRoutes(server: LocalServer) {
             val asked = json.decodeFromJsonElement(ListSerializer(Child.serializer()), json.parseToJsonElement(call.receiveText()))
             json.encodeToJsonElement(ListSerializer(Child.serializer()), children.save(asked))
         }
+        // The example lesson (Example): the page says its language as it starts and when it changes
+        api("POST", "/api/example") {
+            val followed = withContext(Dispatchers.IO) { example.follow(body().string("lang")) }
+            buildJsonObject { put("added", followed.added); put("removed", followed.removed) }
+        }
         api("POST", "/api/welcome") {
+            if (prefs[WELCOME].isNullOrEmpty()) example.firstLaunch() // not when what it says changed
             prefs[WELCOME] = WELCOME_VERSION.toString()
             buildJsonObject { put("accepted", WELCOME_VERSION) }
         }

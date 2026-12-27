@@ -348,6 +348,7 @@ const ankiPart = {
     try {
       await api("/api/welcome", { method: "POST" });
       this.welcome.open = false;
+      await this.openExample();
     } catch (e) {
       this.error = e.message;
     } finally {

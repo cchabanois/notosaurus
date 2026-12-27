@@ -224,6 +224,88 @@ def test_no_welcome_on_the_computer(page):
     sync_api.expect(page.get_by_role("dialog", name="Avant de commencer")).to_be_hidden()
 
 
+def with_example(page):
+    """The Android app's example lesson, on the test server's lessons: the French one first
+    ("fr"), the Spanish one once the page says that language. Returns the languages it said."""
+    generate_free(page, FRONT_PROMPT)
+    french = page.evaluate(f"{APP}.lessonId")
+    generate_free(page, FRONT_PROMPT)
+    ids = {"fr": french, "es": page.evaluate(f"{APP}.lessonId")}
+    told, there, accepted = [], [], []
+
+    def example(route):
+        lang = route.request.post_data_json["lang"]
+        told.append(lang)
+        before = there[-1] if there else ""
+        if lang == before:
+            return route.fulfill(json={"added": "", "removed": ""})
+        there.append(lang if lang in ids else "")
+        route.fulfill(json={"added": ids.get(lang, ""), "removed": ids.get(before, "")})
+
+    def listed(route):
+        now = ids.get(there[-1] if there else "")
+        found = [{**x, "example": there[-1]} for x in route.fetch().json() if x["id"] == now]
+        route.fulfill(json=found)
+
+    def config(route):
+        first = {"welcome": 1, "welcome_accepted": bool(accepted), "example": bool(accepted)}
+        route.fulfill(json={**route.fetch().json(), **first})
+
+    page.route("**/api/example", example)
+    page.route("**/api/lessons", listed)
+    page.route("**/api/config", config)
+    page.route("**/api/welcome", lambda route: (accepted.append(1), route.fulfill(json={"accepted": 1})))
+    page.evaluate("sessionStorage.clear()")
+    page.goto("/")
+    welcome = page.get_by_role("dialog", name="Avant de commencer")
+    welcome.get_by_label("Je suis un parent (un adulte) et j'accepte la politique de confidentialité.").check()
+    assert told == []  # not before
+    welcome.get_by_role("button", name="Accepter").click()
+    return ids, told
+
+
+def test_the_example_lesson_open_after_the_welcome(page):
+    """The Android app's first launch: the example open once the welcome is accepted, said to
+    be one, with the way to one's own; opened by itself once only."""
+    ids, told = with_example(page)
+    notice = page.get_by_role("note").filter(has_text="Une leçon d'exemple")
+    sync_api.expect(notice).to_be_visible()
+    sync_api.expect(page.locator(".flash").first).to_be_visible()
+    assert page.evaluate(f"{APP}.lessonId") == ids["fr"]
+    assert told == ["fr"]
+    page.get_by_role("button", name="Leçons").first.click()
+    sync_api.expect(page.locator(".lessons-sheet .badge", has_text="exemple")).to_be_visible()
+    page.keyboard.press("Escape")
+    notice.get_by_role("button", name="👇 Voir les cartes").click()
+    sync_api.expect(page.locator(".flash").first).to_be_in_viewport()
+    notice.get_by_role("button", name="📷 Faire ma leçon").click()
+    sync_api.expect(notice).to_be_hidden()
+    sync_api.expect(page.locator(".tagline")).to_be_visible()
+
+
+def test_the_example_lesson_follows_the_pages_language(page):
+    """Another language chosen: its example open in the other's place; none in it: a new lesson."""
+    ids, told = with_example(page)
+    page.wait_for_function(f"{APP}.lessonId === '{ids['fr']}'")
+    page.evaluate("setLanguage('es')")
+    page.wait_for_function(f"{APP}.lessonId === '{ids['es']}'")
+    sync_api.expect(page.get_by_role("note").filter(has_text="Una lección de ejemplo")).to_be_visible()
+    page.evaluate("setLanguage('de')")
+    page.wait_for_function(f"{APP}.lessonId === null")
+    sync_api.expect(page.locator(".flash")).to_have_count(0)
+    assert told == ["fr", "es", "de"]
+
+
+def test_no_example_asked_of_the_computer(page):
+    asked = []
+    page.route("**/api/example", lambda route: (asked.append(1), route.fulfill(json={"added": "", "removed": ""})))
+    page.goto("/")
+    page.locator(".tagline").wait_for()
+    page.evaluate("setLanguage('es')")
+    page.wait_for_function("document.documentElement.lang === 'es'")
+    assert asked == []
+
+
 def test_help_links_in_the_page_language(page):
     docs = "https://cchabanois.github.io/notosaurus/"
     page.goto("/")

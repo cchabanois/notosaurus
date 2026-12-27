@@ -39,6 +39,11 @@ te pide que aceptes su [política de privacidad](../app-privacy/):
 
 ![La bienvenida de la aplicación: una herramienta para padres, Gemini, la prueba gratuita, la política de privacidad que aceptar](../../../assets/screenshots/en/app-welcome.png)
 
+Después se abre una **lección de ejemplo**, ya hecha: la foto de una página y sus tarjetas, para
+ver el resultado antes de hacer nada. No pide nada a la IA ni inicia la prueba gratuita. Elimínala
+cuando quieras: no volverá. (Por ahora solo en francés: en otro idioma, la aplicación se abre con
+una lección nueva.)
+
 ## Tu primera lección
 
 1. **🧒** arriba de la página: añade la ficha de tu hijo (nombre, curso), para que las tarjetas se
