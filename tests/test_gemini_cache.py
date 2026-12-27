@@ -152,8 +152,8 @@ def test_short_rules_and_the_cards_rules_are_sent_as_before(google):
     assert not google.made
 
 
-def test_the_maps_and_the_geometry_are_long_enough():
+def test_the_maps_the_geometry_and_the_solids_are_long_enough():
     """Under Google's 4,096 tokens, their rules would no longer be kept."""
-    for family in ("map", "geometry"):
+    for family in ("map", "geometry", "solid"):
         rules = typst_families.FAMILIES[family].rules + typst_families.COMMON
         assert len(rules) >= gemini_cache.MIN_CHARS, family

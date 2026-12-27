@@ -218,6 +218,54 @@ def test_a_pyramids_names_clear_of_one_another():
     assert all(math.dist(p, q) > 10 for i, p in enumerate(spots) for q in spots[i + 1 :])
 
 
+@pytest.mark.parametrize(
+    ("body", "beside"),
+    [
+        ("#pyramid(side: 4, height: 5, height-label: $h${})", False),
+        ('#pyramid(side: 4, height: 5, foot: "O", names: ("A", "B", "C", "D", "S"), height-label: $h${})', False),
+        ("#prism(((0, 0), (4, 0), (1, 3)), 4, height-label: $h${})", False),
+        ("#prism(((0, 0), (4, 0), (2, 3)), 6, lying: true{})", False),
+        ("#cuboid(5, 3, 2, length-label: $L$, width-label: $l$, height-label: $h${})", False),
+        ('#cylinder(2, 5, centre-names: ("O", "O\'"), height-label: $h${})', False),
+        ("#cylinder(2, 5, lying: true{})", False),
+        ('#cone(3, 5, centre-name: "O", radius-label: $r$, height-label: $h${})', False),
+        # too thin a base for its name: beside the solid, a line to it
+        ("#prism(((0, 0), (4, 0), (1, 3)), 14{})", True),
+        ('#pyramid(side: 2, height: 9, foot: "O"{})', True),
+    ],
+)
+def test_a_bases_name_written_on_the_base(body, beside):
+    """ "A pyramid whose base's area is B": no argument said it, B was written along an edge (6
+    drawings in 6), or left out (a prism's, 6 in 6). On the base, tinted, clear of every line."""
+    from PIL import Image
+
+    def png(label: str) -> Image.Image:
+        svg = figures.clean(figures_typst.compile_svg("solid", body.replace("{}", f", base-label: {label}[B]")))
+        return Image.open(io.BytesIO(figures.to_png(svg))).convert("RGB")
+
+    bare, labelled = png("hide"), png("text(fill: rgb(255, 0, 0))")
+    assert bare.size == labelled.size
+    pixels = [(x, y) for y in range(bare.height) for x in range(bare.width)]
+    lines = {p for p in pixels if sum(bare.getpixel(p)) < 300}
+    near = {(x + dx, y + dy) for x, y in lines for dx in range(-2, 3) for dy in range(-2, 3)}
+    reddish = lambda p: p[0] > 200 and p[1] < 140  # noqa: E731
+    reds = {p for p in pixels if reddish(labelled.getpixel(p))}
+    assert reds and not near & reds
+    tinted = {p for p in pixels if bare.getpixel(p) == (232, 232, 232)}
+    assert tinted
+    assert (len(reds & tinted) == 0) if beside else (reds <= tinted)
+
+
+def test_a_bases_name_drawn_as_the_rule_says():
+    rule = typst_families.FAMILIES["solid"].rules
+    calls = re.findall(r"`((?:pyramid|prism)\([^`]*base-label: [^`]*\))`", rule)
+    assert len(calls) == 2
+    for call in calls:
+        assert figures_typst.compile_svg("solid", "#" + call).startswith("<svg")
+    with pytest.raises(figures_typst.Unusable, match="hides its base"):
+        figures_typst.compile_svg("solid", "#cuboid(4, 3, 2, cubes: true, base-label: $B$)")
+
+
 def _ball_fills(svg: str) -> list[str]:
     """The colours of a crystal's balls in the order they are drawn: each ball one circle of its
     colour, its lighter spot after it (left out, as black: the edge's arrows)."""
