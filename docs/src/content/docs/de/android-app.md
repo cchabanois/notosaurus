@@ -42,7 +42,8 @@ bittet dich dann, ihre [Datenschutzerklärung](../app-privacy/) zu akzeptieren:
 Danach öffnet sich eine fertige **Beispiellektion**: das Foto einer Seite und ihre Karten, um das
 Ergebnis zu sehen, bevor du selbst etwas machst. Sie fragt die KI nichts und startet die
 kostenlose Testphase nicht. Lösche sie, wann du willst: Sie kommt nicht wieder.
-Eine weitere, englische Vokabeln mit Bildern und Ton, ist unter **📚**. (Vorerst nur auf
+Zwei weitere sind unter **📚**: englische Vokabeln mit Bildern und Ton sowie Mathe mit Formeln und
+Körpern. (Vorerst nur auf
 Französisch: In einer anderen Sprache öffnet sich die App mit einer neuen Lektion.)
 
 ## Deine erste Lektion

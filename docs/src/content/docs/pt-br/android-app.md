@@ -40,8 +40,8 @@ pede que você aceite a sua [política de privacidade](../app-privacy/):
 
 Em seguida, abre-se uma **lição de exemplo**, já pronta: a foto de uma página e seus cartões, para
 ver o resultado antes de fazer qualquer coisa. Ela não pede nada à IA nem inicia o teste gratuito.
-Exclua-a quando quiser: ela não volta. Há outra em **📚**: vocabulário de inglês com
-imagens e som. (Por enquanto só em francês: em outro idioma, o aplicativo
+Exclua-a quando quiser: ela não volta. Há outras duas em **📚**: vocabulário de inglês com
+imagens e som, e matemática com fórmulas e sólidos. (Por enquanto só em francês: em outro idioma, o aplicativo
 abre em uma lição nova.)
 
 ## Sua primeira lição

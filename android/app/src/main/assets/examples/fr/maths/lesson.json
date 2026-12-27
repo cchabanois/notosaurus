@@ -1,0 +1,187 @@
+{
+ "deck": "Mathématiques::Les volumes",
+ "choice": "Formules de volume du cours (recto : ce qu'elle calcule, verso : la formule avec le solide illustré).",
+ "prompt": "",
+ "cards": [
+  {
+   "front": "Formule du volume d'un pavé droit",
+   "back": "\\(V = L \\times l \\times h\\)",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "Formules de volume",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un pavé droit en perspective cavalière avec sa longueur L, sa largeur l et sa hauteur h indiquées sur les arêtes correspondantes.",
+   "figure_kind": "solid",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": true,
+   "sound": "",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-ab08a85e969d-a9801274.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-ab08a85e969d-a9801274.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "ab08a85e969d",
+   "voice": ""
+  },
+  {
+   "front": "Formule du volume d'un cylindre",
+   "back": "\\(V = \\pi \\times r^2 \\times h\\)",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "Formules de volume",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un cylindre droit en perspective, avec sa base de rayon r tracée en bas et sa hauteur h indiquée par un axe en pointillés au centre.",
+   "figure_kind": "solid",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": true,
+   "sound": "",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-32da8fdaa403-5dea4032.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-32da8fdaa403-5dea4032.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "32da8fdaa403",
+   "voice": ""
+  },
+  {
+   "front": "Formule du volume d'une pyramide",
+   "back": "\\(V = \\frac{B \\times h}{3}\\)",
+   "choices": [],
+   "fixed_order": false,
+   "info": "B est l'aire de la base",
+   "subdeck": "Formules de volume",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Une pyramide à base quadrilatère B en perspective, avec sa hauteur h tracée en pointillés depuis le sommet perpendiculairement à la base.",
+   "figure_kind": "solid",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": true,
+   "sound": "",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-470112b1830d-2fbf83fd.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-470112b1830d-2fbf83fd.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "470112b1830d",
+   "voice": ""
+  },
+  {
+   "front": "Formule du volume d'un cône",
+   "back": "\\(V = \\frac{\\pi \\times r^2 \\times h}{3}\\)",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "Formules de volume",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un cône de révolution en perspective, sa base circulaire de rayon r en bas et sa hauteur h tracée en pointillés du sommet au centre de la base.",
+   "figure_kind": "solid",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": true,
+   "sound": "",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-34b1197e3d2c-0de785e9.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-34b1197e3d2c-0de785e9.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "34b1197e3d2c",
+   "voice": ""
+  }
+ ]
+}
