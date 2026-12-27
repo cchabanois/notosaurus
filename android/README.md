@@ -92,6 +92,12 @@ sounds the relay's voice; one inexact fun fact taken out.
 The French routine one (the time and the daily routine in Spanish): no photo, made from its instructions alone,
 its clocks drawn by the app, its sounds the relay's voice; one fun fact reworded (the age of the "instituto").
 
+The English ones are the same eight for a British pupil, their pages written and photographed the same way
+(the handwriting: Playwrite GB S, OFL): the vocabulary is French words (the French lesson's pictures), the dictation a passage of Charles
+Dickens's *Oliver Twist* (Project Gutenberg's text), the poem William Blake's *The Tyger* (John Sampson's 1905 edition on
+Wikisource, "&" and "sieze" written as today). Two fun facts taken out (inexact), one way to remember a
+spelling reworded, one word given its British spelling. They are also what a language without its own shows.
+
 ## Two modes
 
 - **Without computer** (the default): the app's own page, the AI through the relay

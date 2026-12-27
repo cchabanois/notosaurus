@@ -192,6 +192,19 @@ class ExampleTest : LocalServerTestBase() {
         assertEquals("nothing asked of the relay", 0, relay.requestCount)
     }
 
+    /** A language without examples: the app's English ones, all of them, their sounds with them. */
+    @Test
+    fun theEnglishOnesInALanguageWithoutAny() = app { client ->
+        examples.clear()
+        client.post("/api/welcome") { page() }
+        assertEquals(8, client.follow("de").added().size)
+        assertEquals(setOf("en"), client.lessons().map { it.string("example") }.toSet())
+        val poem = client.get("/api/lessons/${client.lessons().single { it.string("deck") == "English::The Tyger" }.string("id")}") { page() }.json().jsonObject
+        client.sendLesson(poem.string("id"), voice = poem.string("voice"))
+        assertEquals("its lines, two of them said twice", 22, anki.sounds.size)
+        assertEquals("nothing asked of the relay", 0, relay.requestCount)
+    }
+
     /** What makes it the user's: another language leaves it as it is, and adds none. */
     private fun theirs(change: suspend HttpClient.(String) -> Unit) = app { client ->
         client.post("/api/welcome") { page() }
@@ -251,7 +264,7 @@ class ExampleTest : LocalServerTestBase() {
         val names = json.parseToJsonElement(root.resolve("index.json").readText()).jsonArray.map { it.jsonPrimitive.content }
         val folders = root.listFiles()!!.filter { it.isDirectory }.flatMap { it.listFiles()!!.toList() }
         assertEquals("each in index.json", names.toSet(), folders.map { it.name }.toSet())
-        assertTrue(folders.any { it.parentFile!!.name == "fr" && it.name == names.first() })
+        for (language in listOf("fr", Example.FALLBACK)) assertEquals(language, names.toSet(), root.resolve(language).list()!!.toSet())
         for (folder in folders) {
             val lesson = json.parseToJsonElement(folder.resolve("lesson.json").readText()).jsonObject
             val cards = lesson.cards()
