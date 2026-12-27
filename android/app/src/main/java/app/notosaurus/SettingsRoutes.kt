@@ -136,7 +136,9 @@ internal fun Route.settingsRoutes(server: LocalServer) {
         api("POST", "/api/admin/anki/permission") { buildJsonObject { put("permitted", requestAnkiPermission()) } }
         api("GET", "/api/admin/data") {
             buildJsonObject {
-                put("lessons", lessons.list().size)
+                val all = lessons.list()
+                put("lessons", all.size)
+                put("examples", all.count { it.string(Example.FIELD).isNotEmpty() }) // shown or not in 📚: a switch
                 put("bytes", lessons.bytes() + speech.bytes()) // with their sound
             }
         }

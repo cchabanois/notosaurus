@@ -2,6 +2,7 @@
 // AnkiDroid, the standing instructions, the lessons on the phone. Texts: "android" in
 // the web page's i18n files; errors as the web page shows them (errorMessage).
 
+const EXAMPLES_HIDDEN = "notosaurus.examplesHidden";  // as the page keeps it (static/app.js)
 const SAVE_DELAY = 800;  // ms: saved shortly after the last change
 
 async function api(path, options = {}) {
@@ -28,7 +29,8 @@ document.addEventListener("alpine:init", () => {
     lapsed: "",       // the subscription ended, or on hold (a payment failed): the relay's code
     buying: false,
     anki: null,       // { installed, permitted }
-    data: null,       // { lessons, bytes }
+    data: null,       // { lessons, examples, bytes }
+    examplesShown: kept(EXAMPLES_HIDDEN) !== "1",  // the example lessons, in the page's 📚
     transferring: "",  // "export" or "import" while the lessons' file is made or taken in
     newKey: "",
     checking: false,
@@ -156,6 +158,11 @@ document.addEventListener("alpine:init", () => {
 
     async loadAnki() {
       try { this.anki = await api("/api/admin/anki"); } catch {}
+    },
+
+    showExamples(on) {
+      this.examplesShown = on;
+      keep(EXAMPLES_HIDDEN, on ? null : "1");
     },
 
     async loadData() {

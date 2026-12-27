@@ -251,6 +251,40 @@ test("few lessons: no recent section, everything open", () => {
   assert.ok(sections.every((s) => s.open));
 });
 
+// An example as the app adds it, untouched
+const example = (id, more = {}) => ({ id, deck: `Histoire::${id}`, example: "fr", created_at: "2026-12-27T10:00:00", updated_at: "2026-12-27T10:00:00", ...more });
+
+test("the examples: a section of their own, the last, folded once there is a lesson of one's own", () => {
+  const c = app.component();
+  c.lessons = Array.from({ length: 9 }, (_, n) => example(`e${n}`));
+  const [only, ...none] = c.lessonSections();
+  assert.deepEqual([only.key, only.count, only.open, none.length], ["examples", 9, true, 0]);
+  assert.equal(only.lessons[0].title, "Histoire › e0");  // its subject said
+
+  c.lessons = [{ id: "mine", deck: "Histoire::Rome" }, ...c.lessons];
+  assert.equal(c.manyLessons(), false);  // one of one's own: no search, nothing folded but them
+  assert.deepEqual(plain(c.lessonSections().map((s) => [s.key, s.count, s.open])), [["subject:histoire", 1, true], ["examples", 9, false]]);
+  c.toggleSubject(c.lessonSections()[1]);
+  assert.equal(c.lessonSections()[1].open, true);
+
+  c.lessons = [example("first"), ...Array.from({ length: 9 }, (_, n) => ({ id: `m${n}`, deck: `Maths::${n}` }))];
+  assert.deepEqual(plain(c.lessonSections()[0].lessons.map((l) => l.id)), ["m0", "m1", "m2"]);  // the recent ones: one's own
+  c.lessonQuery = "first";
+  assert.equal(c.lessonSections()[0].count, 1);  // found all the same
+});
+
+test("the examples hidden: not those changed, sent to Anki or in a test", () => {
+  const c = app.component();
+  c.lessons = [
+    example("untouched"), example("changed", { updated_at: "2026-12-27T11:00:00" }),
+    example("sent", { exported_at: "2026-12-27T11:00:00" }), example("tested"), { id: "mine", deck: "Maths" },
+  ];
+  c.exams = [{ id: "x", name: "x", lessons: [{ lesson: "tested", cards: null }] }];
+  c.examplesHidden = true;
+  assert.deepEqual(plain(c.visibleLessons().map((l) => l.id)), ["changed", "sent", "tested", "mine"]);
+  assert.equal(c.lessonSections().find((s) => s.key === "examples").hideable, false);  // nothing left to hide
+});
+
 test("whose lessons are shown: the profile's own, the shared, the ownerless", () => {
   list.anki.profile = "Léa";
   list.lessons = [

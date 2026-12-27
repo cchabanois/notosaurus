@@ -21,6 +21,7 @@ The **Settings** button (⚙️), at the top of the page, opens the app's own se
   with **Listen**. See [Voices and audio](../voices/).
 - **🗂️ Lessons on this phone**: how many there are and their size. **Delete all the lessons**
   removes them, with their sound; the cards already in AnkiDroid stay.
+  **Show the example lessons** (when there are some) puts them back in **📚**, or takes them out.
 - **ℹ️ About**: the version, the licence, the source code, the
   [privacy policy](../app-privacy/) and the licences of the libraries used.
 

@@ -305,7 +305,21 @@ const lessonsPart = {
 
   // Others are in 📚: said too
   otherExamples() {
-    return this.lessons.some((l) => l.id !== this.lessonId && l.example);
+    return this.visibleLessons().some((l) => l.id !== this.lessonId && l.example);
+  },
+
+  // An example nothing was done with (as Example.kt's untouched): the one hiding them hides. One
+  // changed, sent to Anki or in a test is worked on: it stays
+  unusedExample(l) {
+    return Boolean(l.example) && l.updated_at === l.created_at && !l.exported_at &&
+      !this.exams.some((e) => e.lessons.some((p) => p.lesson === l.id));
+  },
+
+  // Out of 📚, not deleted: the app's settings show them again
+  hideExamples() {
+    this.examplesHidden = true;
+    storage("set", "1", EXAMPLES_HIDDEN);
+    this.notify(t("app.example.hidden"));
   },
 
   formatDate(iso) {
@@ -315,15 +329,16 @@ const lessonsPart = {
 
   // Lessons of the open Anki profile, shared lessons, lessons without owner (the server
   // sends no others; filtered here too, so a profile switch shows at once).
-  // And the chosen child's (forChild).
+  // And the chosen child's (forChild). Without the examples, once hidden.
   visibleLessons() {
     const profile = this.anki.profile;
     const mine = profile ? this.lessons.filter((l) => l.shared || !l.owner || l.owner === profile) : this.lessons;
-    return this.forChild(mine);
+    return this.forChild(this.examplesHidden ? mine.filter((l) => !this.unusedExample(l)) : mine);
   },
 
+  // The examples not counted: with them alone, a first lesson of one's own would be one of many
   manyLessons() {
-    return this.visibleLessons().length > MANY_LESSONS;
+    return this.visibleLessons().filter((l) => !l.example).length > MANY_LESSONS;
   },
 
   // The lessons sheet, in sections. By subject, the deck's first level ("Anglais" for
@@ -331,10 +346,13 @@ const lessonsPart = {
   // (the most recent first): the subject worked on last comes first. Anki doesn't tell
   // decks apart by case: neither does this. With many lessons: the recent ones first,
   // the subjects folded but the open lesson's (opened or closed by hand, kept on this
-  // device); a search shows the lessons found instead.
+  // device); a search shows the lessons found instead. The example lessons in a section of
+  // their own, the last: folded once there is a lesson of one's own.
   lessonSections() {
     const all = this.visibleLessons();
-    const many = all.length > MANY_LESSONS;
+    const many = this.manyLessons();
+    const own = all.filter((l) => !l.example);
+    const examples = all.filter((l) => l.example);
     const parts = (l) => this.withoutChildLevels(deckParts(l.deck));  // "Jules::5e::" not shown again
     const named = (l) => ({ ...l, title: parts(l).join(" › ") || t("app.lessons.noDeck") });
     const query = fold(this.lessonQuery.trim());
@@ -343,7 +361,7 @@ const lessonsPart = {
       return [{ key: "found", name: t("app.lessons.found"), count: found.length, open: true, lessons: found }];
     }
     const subjects = new Map();
-    for (const l of all) {
+    for (const l of own) {
       const [head, ...rest] = parts(l);
       const name = head ?? t("app.lessons.noDeck");
       const subject = name.toLocaleLowerCase();
@@ -357,8 +375,16 @@ const lessonsPart = {
       open: !many || (this.openSubjects[g.subject] ?? g.lessons.some((l) => l.id === this.lessonId)),
     }));
     if (many) {
-      const recent = all.slice(0, RECENT_LESSONS).map(named);
+      const recent = own.slice(0, RECENT_LESSONS).map(named);
       sections.unshift({ key: "recent", name: t("app.lessons.recent"), open: true, lessons: recent });
+    }
+    if (examples.length) {
+      const subject = "";  // no deck's name: kept among the subjects opened or closed by hand
+      sections.push({
+        key: "examples", subject, name: t("app.example.section"), count: examples.length, foldable: true,
+        open: this.openSubjects[subject] ?? (!own.length || examples.some((l) => l.id === this.lessonId)),
+        hideable: examples.some((l) => this.unusedExample(l)), lessons: examples.map(named),
+      });
     }
     return sections;
   },

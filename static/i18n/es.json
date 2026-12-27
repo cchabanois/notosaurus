@@ -41,6 +41,10 @@
     "newLessonHint": "Nueva lección: la actual se queda en 📚 Lecciones",
     "example": {
       "badge": "ejemplo",
+      "section": "Ejemplos",
+      "hide": "Ocultar",
+      "hideLabel": "Ocultar las lecciones de ejemplo",
+      "hidden": "Lecciones de ejemplo ocultas. Para volver a verlas: ⚙️ Ajustes.",
       "hint": "Una lección de ejemplo, ya hecha: su foto y luego sus tarjetas. Puedes probarlo todo en ella, o eliminarla.",
       "others": "Hay más ejemplos en 📚 Lecciones.",
       "cards": "👇 Ver las tarjetas",
@@ -1039,6 +1043,7 @@
     "data": {
       "title": "🗂️ Lecciones en este teléfono",
       "size": "{lessons} · {size} MB",
+      "examples": "Mostrar las lecciones de ejemplo",
       "deleteAll": "Borrar todas las lecciones",
       "confirm": "¿Borrar todas las lecciones de este teléfono, y su sonido? Las tarjetas que ya están en AnkiDroid se quedan, con su sonido.",
       "deleted": "Lecciones borradas."

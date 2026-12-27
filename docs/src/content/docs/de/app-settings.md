@@ -24,6 +24,7 @@ App. Sie werden laufend gespeichert.
   Sprache**, mit **Anhören**. Siehe [Stimmen und Audio](../voices/).
 - **🗂️ Lektionen auf diesem Handy**: wie viele es sind und wie groß. **Alle Lektionen löschen**
   entfernt sie, samt Ton; die Karten, die schon in AnkiDroid sind, bleiben.
+  **Beispiellektionen anzeigen** (wenn es welche gibt) zeigt sie wieder in **📚** oder blendet sie aus.
 - **ℹ️ Über**: die Version, die Lizenz, der Quellcode, die
   [Datenschutzerklärung](../app-privacy/) und die Lizenzen der verwendeten Bibliotheken.
 

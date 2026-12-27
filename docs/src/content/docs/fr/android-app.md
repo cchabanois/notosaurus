@@ -46,6 +46,10 @@ Sept autres sont dans **📚** : du vocabulaire anglais avec images et son, des 
 et solides, un QCM de physique-chimie, un schéma à légender, une dictée,
 un poème à réciter, et l'heure en espagnol, faite sans photo.
 
+Les exemples ont leur propre section dans **📚**, **Exemples**, sous vos leçons : **Masquer** la
+retire sans rien supprimer ; les exemples que vous avez modifiés, envoyés à Anki ou mis dans un
+contrôle restent. Pour les revoir : **⚙️ Réglages → Afficher les leçons d'exemple**.
+
 ## Votre première leçon
 
 1. **🧒** en haut de la page : ajoutez la fiche de votre enfant (prénom, classe), pour que les

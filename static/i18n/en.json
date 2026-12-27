@@ -41,6 +41,10 @@
     "newLessonHint": "New lesson: the current one stays in 📚 Lessons",
     "example": {
       "badge": "example",
+      "section": "Examples",
+      "hide": "Hide",
+      "hideLabel": "Hide the example lessons",
+      "hidden": "Example lessons hidden. To see them again: ⚙️ Settings.",
       "hint": "An example lesson, already made: its photo, then its cards. Try anything on it, or delete it.",
       "others": "More examples are in 📚 Lessons.",
       "cards": "👇 See the cards",
@@ -1039,6 +1043,7 @@
     "data": {
       "title": "🗂️ Lessons on this phone",
       "size": "{lessons} · {size} MB",
+      "examples": "Show the example lessons",
       "deleteAll": "Delete all the lessons",
       "confirm": "Delete all the lessons on this phone, and their sound? The cards already in AnkiDroid stay, with their sound.",
       "deleted": "Lessons deleted."

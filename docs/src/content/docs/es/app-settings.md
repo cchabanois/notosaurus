@@ -24,6 +24,7 @@ guardan sobre la marcha.
   por idioma**, con **Escuchar**. Consulta [Voces y audio](../voices/).
 - **🗂️ Lecciones en este teléfono**: cuántas hay y su tamaño. **Borrar todas las lecciones** las
   elimina, con su sonido; las tarjetas que ya están en AnkiDroid se quedan.
+  **Mostrar las lecciones de ejemplo** (si las hay) las vuelve a poner en **📚**, o las quita.
 - **ℹ️ Acerca de**: la versión, la licencia, el código fuente, la
   [política de privacidad](../app-privacy/) y las licencias de las bibliotecas usadas.
 

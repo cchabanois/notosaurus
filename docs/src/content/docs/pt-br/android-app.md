@@ -44,6 +44,10 @@ Exclua-a quando quiser: ela não volta. Há outras sete em **📚**: vocabulári
 imagens e som, matemática com fórmulas e sólidos, um quiz de ciências, um esquema para completar, um ditado, um poema para recitar e as horas em espanhol, feita sem foto. (Por enquanto só em francês: em outro idioma, o aplicativo
 abre em uma lição nova.)
 
+Os exemplos têm uma seção própria em **📚**, **Exemplos**, abaixo das suas lições: **Ocultar** a retira
+sem excluir nada; ficam os exemplos que você alterou, enviou ao Anki ou colocou em uma prova. Para
+vê-los de novo: **⚙️ Configurações → Mostrar as lições de exemplo**.
+
 ## Sua primeira lição
 
 1. **🧒** no alto da página: adicione a ficha do seu filho (nome, série), para que os cartões

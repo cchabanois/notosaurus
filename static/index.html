@@ -951,7 +951,7 @@
               :aria-label="$t('app.share.cards.lessons')" :title="$t('app.share.cards.lessons')">📤</button>
     </div>
     <p class="hint lesson-share" x-show="lessonPick" x-text="$t('app.share.cards.pickHint')"></p>
-    <!-- By subject (the deck's first level), the most recent first; see lessonSections() -->
+    <!-- By subject (the deck's first level), the most recent first, then the examples; see lessonSections() -->
     <div class="lesson-list">
       <p class="empty" x-show="!visibleLessons().length" x-text="$t('app.lessons.none')"></p>
       <template x-for="g in lessonSections()" :key="g.key">
@@ -965,6 +965,8 @@
               <span x-text="g.name"></span>
               <span class="count" x-show="g.count !== undefined" x-text="g.count"></span>
             </button>
+            <button type="button" class="group-hide" x-show="g.hideable && !lessonPick" @click="hideExamples()"
+                    :aria-label="$t('app.example.hideLabel')" :title="$t('app.example.hideLabel')" x-text="$t('app.example.hide')"></button>
           </h3>
           <p class="empty" x-show="g.key === 'found' && !g.count" x-text="$t('app.lessons.notFound')"></p>
           <ul x-show="g.open">
@@ -980,7 +982,7 @@
                     <span x-show="l.owner && (!anki.profile || l.owner !== anki.profile)" x-text="' · 👤 ' + l.owner"></span>
                   </small>
                 </button>
-                <span class="badge" x-show="l.example" x-text="$t('app.example.badge')"></span>
+                <span class="badge" x-show="l.example && g.key !== 'examples'" x-text="$t('app.example.badge')"></span>
                 <span class="badge shared" x-show="l.shared" x-text="$t('app.lessons.sharedBadge')"></span>
                 <span class="badge" x-show="l.exported_at" x-text="$t('app.lessons.exported')"></span>
                 <button class="icon-btn muted" x-show="canDelete(l) && !lessonPick" @click="deleteLesson(l)" :aria-label="$t('app.lessons.delete')">🗑</button>

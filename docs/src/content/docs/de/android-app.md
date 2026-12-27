@@ -46,6 +46,11 @@ Sieben weitere sind unter **📚**: englische Vokabeln mit Bildern und Ton, Math
 Körpern, ein Quiz in Naturwissenschaften, ein Schaubild zum Beschriften, ein Diktat, ein Gedicht zum Auswendiglernen sowie die Uhrzeit auf Spanisch, ohne Foto erstellt. (Vorerst nur auf
 Französisch: In einer anderen Sprache öffnet sich die App mit einer neuen Lektion.)
 
+Die Beispiele haben in **📚** einen eigenen Abschnitt, **Beispiele**, unter deinen Lektionen:
+**Ausblenden** entfernt ihn, ohne etwas zu löschen; Beispiele, die du geändert, an Anki gesendet
+oder in einen Test aufgenommen hast, bleiben sichtbar. Wieder anzeigen: **⚙️ Einstellungen →
+Beispiellektionen anzeigen**.
+
 ## Deine erste Lektion
 
 1. **🧒** oben auf der Seite: Lege den Eintrag deines Kindes an (Vorname, Klasse), damit die

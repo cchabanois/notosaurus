@@ -22,6 +22,7 @@ Vengono salvate man mano.
   con **Ascolta**. Vedi [Voci e audio](../voices/).
 - **🗂️ Lezioni su questo telefono**: quante sono e quanto spazio occupano. **Elimina tutte le
   lezioni** le toglie, con il loro audio; le carte già in AnkiDroid restano.
+  **Mostra le lezioni di esempio** (se ce ne sono) le rimette in **📚**, o le toglie.
 - **ℹ️ Informazioni**: la versione, la licenza, il codice sorgente,
   l'[informativa sulla privacy](../app-privacy/) e le licenze delle librerie usate.
 

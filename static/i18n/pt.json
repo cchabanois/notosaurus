@@ -41,6 +41,10 @@
     "newLessonHint": "Nova lição: a atual fica em 📚 Lições",
     "example": {
       "badge": "exemplo",
+      "section": "Exemplos",
+      "hide": "Ocultar",
+      "hideLabel": "Ocultar as lições de exemplo",
+      "hidden": "Lições de exemplo ocultas. Para vê-las de novo: ⚙️ Configurações.",
       "hint": "Uma lição de exemplo, já pronta: a foto e depois os cartões. Você pode testar tudo nela ou excluí-la.",
       "others": "Há mais exemplos em 📚 Lições.",
       "cards": "👇 Ver os cartões",
@@ -1039,6 +1043,7 @@
     "data": {
       "title": "🗂️ Lições neste celular",
       "size": "{lessons} · {size} MB",
+      "examples": "Mostrar as lições de exemplo",
       "deleteAll": "Apagar todas as lições",
       "confirm": "Apagar todas as lições deste celular, e o som delas? Os cartões que já estão no AnkiDroid ficam, com o som.",
       "deleted": "Lições apagadas."

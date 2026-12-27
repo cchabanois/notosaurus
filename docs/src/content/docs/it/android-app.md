@@ -42,6 +42,10 @@ gratuita. Eliminala quando vuoi: non tornerà. Altre sette sono in **📚**: voc
 immagini e audio, matematica con formule e solidi, un quiz di scienze, uno schema da completare, un dettato, una poesia da recitare e l'ora in spagnolo, fatta senza foto. (Per ora solo in francese: in un'altra lingua, l'app
 si apre su una nuova lezione.)
 
+Gli esempi hanno una sezione tutta loro in **📚**, **Esempi**, sotto le tue lezioni: **Nascondi** la
+toglie senza eliminare nulla; restano gli esempi che hai modificato, inviato ad Anki o messo in una
+verifica. Per rivederli: **⚙️ Impostazioni → Mostra le lezioni di esempio**.
+
 ## La tua prima lezione
 
 1. **🧒** in cima alla pagina: aggiungi la scheda di tuo figlio (nome, classe), perché le carte
