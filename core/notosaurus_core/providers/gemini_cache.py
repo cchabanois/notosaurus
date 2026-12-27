@@ -1,4 +1,4 @@
-"""The long rules many calls share (a figure family's: the maps', geometry's), kept at Google for
+"""The long rules many calls share (a figure family's: the maps', geometry's, the solids'), kept at Google for
 a few minutes (Gemini's explicit context cache): each call then pays a tenth of their price, where
 Gemini's automatic cache rarely takes them (measured: one map in five). The first call of the rules
 makes the cache and uses it, as do the next ones, whatever the lesson or the user: the rules only,
@@ -30,7 +30,7 @@ log = logging.getLogger("notosaurus")
 TTL_S = 300
 MARGIN_S = 40  # not used so near its end: a light call takes up to 30 s
 MAKING_S = 6  # how long a call waits for the cache (made in 2 to 3 s), then sent whole
-# Google refuses fewer than 4,096 tokens: shorter rules (3,950 tokens in 13,600 characters) aren't tried
+# Google refuses fewer than 4,096 tokens: shorter rules (3,930 tokens in 13,530 characters) aren't tried
 MIN_CHARS = 14_000
 REFUSED_S = 3600  # refused (a free key, a model without it…): not asked again before this
 FAILED_S = 120  # …but overloaded, without quota, not reached: soon

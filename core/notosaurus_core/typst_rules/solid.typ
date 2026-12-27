@@ -93,6 +93,31 @@
   line(a, b, stroke: 0.5pt, mark: (start: ">", end: ">", fill: black, scale: 0.6))
   _label(((a.at(0) + b.at(0)) / 2 + side.at(0), (a.at(1) + b.at(1)) / 2 + side.at(1)), body)
 }
+// A base's name (its area, "B") written on the base itself, tinted pale so that it reads as the
+// whole face's, never an edge's or a point's: at the roomiest place within its outline, clear of
+// what is drawn (obstacles, as _place-label's); a base too thin or crossed too much, beside the
+// solid (its outline `around`), a line from the name to a dot on the base
+#let _base-fill = luma(232)
+#let _base-name(outline, name, obstacles, around) = {
+  import cetz.draw: *
+  let sides = range(outline.len()).map(i => (outline.at(i), outline.at(calc.rem(i + 1, outline.len()))))
+  let inside(p) = calc.odd(sides.filter(((a, b)) => (a.at(1) > p.at(1)) != (b.at(1) > p.at(1)) and (
+    p.at(0) < a.at(0) + (b.at(0) - a.at(0)) * (p.at(1) - a.at(1)) / (b.at(1) - a.at(1)))).len())
+  let (xs, ys) = (outline.map(p => p.at(0)), outline.map(p => p.at(1)))
+  let (x0, y0) = (calc.min(..xs), calc.min(..ys))
+  let (w, h) = (calc.max(..xs) - x0, calc.max(..ys) - y0)
+  let grid = range(1, 24).map(i => range(1, 12).map(j => (x0 + w * i / 24, y0 + h * j / 12))).flatten().chunks(2).filter(inside)
+  let (hw, hh) = (0.1 * _name-chars(name) + 0.03, 0.15)
+  let obstacles = obstacles + sides.map(s => (segment: s))
+  let found = _place-label(grid.map(p => _label-box(p, hw, hh)), obstacles, margin: 0.03, roomiest: true)
+  if found.room > 0 { return _label(found.c, name) }
+  let dot = _place-label(grid.map(p => _label-box(p, 0.03, 0.03)), obstacles, margin: 0, roomiest: true).c
+  let (right, low) = (calc.max(..around.map(p => p.at(0))), calc.min(..around.map(p => p.at(1))))
+  let to = (right + 0.45, low - 0.35)
+  line(dot, to, stroke: 0.5pt)
+  circle(dot, radius: 0.04, fill: black, stroke: none)
+  _label((to.at(0) + 0.06, to.at(1)), name, anchor: "west")
+}
 // `hidden: false`: a solid made of cubes, full: its hidden edges not drawn
 // segments: ((a, b), (a, b, colour), …) between named points (the vertices, the marks: a
 // height's foot, the section's points), each solid when a face seen holds it, else dashed (inside
@@ -100,7 +125,7 @@
 // fills: ((a, b, c, …, colour), …) a polygon of named points (a face, a triangle inside) tinted
 // in it, the edges seen through it. section-fill: the section's colour (none: grey)
 #let _tint(paint) = paint.transparentize(65%)
-#let _polyhedron(points, faces, names: (), edge-labels: (), extra: none, taken: at => (), largest: none, section: none, section-names: (), sides: (:), lines: (), marks: (), hidden: true, segments: (), fills: (), section-fill: none) = {
+#let _polyhedron(points, faces, names: (), edge-labels: (), extra: none, taken: at => (), largest: none, section: none, section-names: (), sides: (:), lines: (), marks: (), hidden: true, segments: (), fills: (), section-fill: none, base-label: none) = {
   let cut = if section == none { none } else { _section(points, faces, names, sides, section) }
   // every named point, in the solid's lengths: its vertices, its marks, its section's points
   let where = (:)
@@ -177,6 +202,8 @@
       let around = spots.values().sorted(key: q => calc.atan2(q.at(0) - m.at(0), q.at(1) - m.at(1)).deg())
       line(..around, close: true, fill: if section-fill == none { luma(225) } else { _tint(section-fill) }, stroke: none)
     }
+    let base = faces.first().map(i => _proj(points.at(i)))
+    if base-label != none { line(..base, close: true, fill: _base-fill, stroke: none) }
     for t in tinted { line(..t.corners.map(at), close: true, fill: _tint(t.paint), stroke: none) }
     for e in edges.values().filter(e => hidden or e.seen) {
       line(_proj(points.at(e.u)), _proj(points.at(e.v)),
@@ -224,7 +251,9 @@
       let k = calc.rem(int(calc.round(angle / 45deg)) + 8, 8)
       let side = ("west", "south-west", "south", "south-east", "east", "north-east", "north", "north-west").at(k)
       content(_away(m, middle, 0.15), text(11pt, label), anchor: side)
+      placed.push((point: _away(m, middle, 0.15), margin: 0.1 + 0.1 * _name-chars(label)))
     }
+    if base-label != none { _base-name(base, base-label, segments.map(sg => (segment: sg)) + placed, points.map(_proj)) }
   })
 }
 
@@ -232,11 +261,12 @@
 // B front right, C back right, D back left, EFGH above them
 // `cubes: true`: made of unit cubes, its lengths their counts, every cube's edges on its seen
 // faces (the front, the top, the right) drawn thin, to count them
-#let cuboid(length, width, height, names: (), length-label: none, width-label: none, height-label: none, largest: none, section: none, section-names: (), cubes: false, segments: (), fills: (), section-fill: none) = {
+#let cuboid(length, width, height, names: (), length-label: none, width-label: none, height-label: none, largest: none, section: none, section-names: (), cubes: false, segments: (), fills: (), section-fill: none, base-label: none) = {
   let (l, w, h) = (length, width, height)
   if cubes {
     assert((l, w, h).all(n => type(n) == int and n >= 1), message: "cubes: true, the lengths are counts of cubes: whole numbers")
     assert(section == none, message: "a cuboid of cubes has no section")
+    assert(base-label == none, message: "a cuboid of cubes hides its base: no base-label")
   }
   let grid = if not cubes { () } else {
     (range(1, l).map(i => ((i, 0, 0), (i, 0, h))) + range(1, h).map(k => ((0, 0, k), (l, 0, k))) +
@@ -248,13 +278,13 @@
   let faces = ((0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (3, 2, 6, 7), (0, 3, 7, 4), (1, 2, 6, 5))
   let labels = ((0, 1, length-label), (1, 2, width-label), (0, 4, height-label)).filter(e => e.at(2) != none)
   let sides = (base: 0, top: 1, front: 2, back: 3, left: 4, right: 5)
-  _polyhedron(points, faces, names: names, edge-labels: labels, extra: extra, largest: largest, section: section, section-names: section-names, sides: sides, lines: grid, hidden: not cubes, segments: segments, fills: fills, section-fill: section-fill)
+  _polyhedron(points, faces, names: names, edge-labels: labels, extra: extra, largest: largest, section: section, section-names: section-names, sides: sides, lines: grid, hidden: not cubes, segments: segments, fills: fills, section-fill: section-fill, base-label: base-label)
 }
 
 // A right prism: its base a polygon of (x, y) points (y away from the viewer), standing
 // (ABC… below, then the top's in the same order); lying: true, its base upright, (x, z)
 // points, the prism going away from the viewer
-#let prism(base, height, lying: false, names: (), height-label: none, largest: none, section: none, section-names: (), segments: (), fills: (), section-fill: none) = {
+#let prism(base, height, lying: false, names: (), height-label: none, largest: none, section: none, section-names: (), segments: (), fills: (), section-fill: none, base-label: none) = {
   let n = base.len()
   let points = if lying {
     base.map(((x, z)) => (x, 0, z)) + base.map(((x, z)) => (x, height, z))
@@ -263,13 +293,13 @@
   }
   let faces = (range(n), range(n, 2 * n)) + range(n).map(i => (i, calc.rem(i + 1, n), n + calc.rem(i + 1, n), n + i))
   let labels = if height-label == none { () } else { ((0, n, height-label),) }
-  _polyhedron(points, faces, names: names, edge-labels: labels, largest: largest, section: section, section-names: section-names, sides: (base: 0, top: 1), segments: segments, fills: fills, section-fill: section-fill)
+  _polyhedron(points, faces, names: names, edge-labels: labels, largest: largest, section: section, section-names: section-names, sides: (base: 0, top: 1), segments: segments, fills: fills, section-fill: section-fill, base-label: base-label)
 }
 
 // A pyramid: its base a square of side `side` (a rectangle with `depth`), or any polygon
 // of (x, y) points, its apex above the base's centre; names: the base's, then the apex's;
 // foot: the base's centre named, the height drawn to it (dashed) with its right angle
-#let pyramid(side: 4, height: 5, depth: none, base: none, names: (), foot: none, side-label: none, height-label: none, largest: none, section: none, section-names: (), segments: (), fills: (), section-fill: none) = {
+#let pyramid(side: 4, height: 5, depth: none, base: none, names: (), foot: none, side-label: none, height-label: none, largest: none, section: none, section-names: (), segments: (), fills: (), section-fill: none, base-label: none) = {
   let base = if base != none { base } else {
     let d = if depth == none { side } else { depth }
     ((0, 0), (side, 0), (side, d), (0, d))
@@ -321,7 +351,7 @@
   let taken = at => { let b = height-spot(at); if b == none { () } else { ((box: b),) } }
   let height-line = if foot == none and height-label == none { () } else { (((cx, cy, 0), (cx, cy, height)),) }
   let marks = if foot == none { () } else { (((cx, cy, 0), foot),) }
-  context _polyhedron(points, faces, names: names, edge-labels: labels, extra: extra, taken: taken, largest: largest, section: section, section-names: section-names, sides: (base: 0), lines: height-line, marks: marks, segments: segments, fills: fills, section-fill: section-fill)
+  context _polyhedron(points, faces, names: names, edge-labels: labels, extra: extra, taken: taken, largest: largest, section: section, section-names: section-names, sides: (base: 0), lines: height-line, marks: marks, segments: segments, fills: fills, section-fill: section-fill, base-label: base-label)
 }
 // Round solids as textbooks draw them: their circles as horizontal ellipses (half as deep:
 // _flat), the hidden half dashed; their sizes in proportion, scaled as polyhedra
@@ -403,6 +433,10 @@
 }
 // the new points' names (those of points:), clear of the lines drawn
 #let _rim-names(where, drawn) = for (name, q) in where.pairs() { if q.at("new", default: false) { _name(q.p, name, drawn) } }
+// what a base's name keeps clear of (_base-name): the points named, their names around them, and
+// the segments between them
+#let _round-obstacles(where, segments) = where.values().map(q => (point: q.p, margin: 0.45)) + segments.map(s => (
+  segment: (where.at(_plain(s.at(0))).p, where.at(_plain(s.at(1))).p)))
 #let _right-angle(o, r) = cetz.draw.line((o.at(0) + r, o.at(1)), (o.at(0) + r, o.at(1) + r), (o.at(0), o.at(1) + r), stroke: 0.6pt)
 
 // A cylinder standing on a base (lying: true, its axis horizontal, going to the right);
@@ -411,7 +445,7 @@
 // section-centre: its centre's name
 // points: on the base's circle by their angle, top-points: on the top's (standing); segments:,
 // fills: ("base" | "top" | "side", colour), section-fill: (_round-segments, _round-fills)
-#let cylinder(radius, height, lying: false, radius-label: none, height-label: none, centre-names: (), largest: none, section: none, section-centre: none, points: (:), top-points: (:), segments: (), fills: (), section-fill: none) = _round(
+#let cylinder(radius, height, lying: false, radius-label: none, height-label: none, centre-names: (), largest: none, section: none, section-centre: none, points: (:), top-points: (:), segments: (), fills: (), section-fill: none, base-label: none) = _round(
   calc.max(2 * radius, height), largest, s => {
     import cetz.draw: *
     let (r, h) = (radius * s, height * s)
@@ -439,6 +473,7 @@
       (base: _arc(b, r, r * _flat, 0, 360), top: _arc(t, r, r * _flat, 0, 360),
         side: _arc(b, r, r * _flat, 180, 360) + _arc(t, r, r * _flat, 360, 180))
     }
+    if base-label != none { line(..parts.base, close: true, fill: _base-fill, stroke: none) }
     _round-fills(parts, fills)
     if section != none {
       _within(section, 0, height, "its distance from the base")
@@ -482,6 +517,10 @@
     }
     _round-segments(where, segments, seen)
     _rim-names(where, parts.values() + ((b, t),))
+    if base-label != none {
+      let drawn = if centre-names.len() > 0 { ((segment: (b, t)),) } else { () }
+      _base-name(parts.base, base-label, drawn + _round-obstacles(where, segments), parts.values().flatten().chunks(2))
+    }
   },
 )
 
@@ -491,7 +530,7 @@
 // its centre's name
 // points: on the base's circle by their angle; segments:, fills: ("base" | "side", colour),
 // section-fill: (_round-segments, _round-fills)
-#let cone(radius, height, apex-name: none, centre-name: none, base-name: none, radius-label: none, height-label: none, slant-label: none, largest: none, section: none, section-centre: none, points: (:), segments: (), fills: (), section-fill: none) = context _round(
+#let cone(radius, height, apex-name: none, centre-name: none, base-name: none, radius-label: none, height-label: none, slant-label: none, largest: none, section: none, section-centre: none, points: (:), segments: (), fills: (), section-fill: none, base-label: none) = context _round(
   calc.max(2 * radius, height), largest, s => {
     import cetz.draw: *
     let (r, h, ry) = (radius * s, height * s, radius * s * _flat)
@@ -513,6 +552,7 @@
     let seen(u, v) = ((u == "apex" and rim(v)) or (v == "apex" and rim(u))) and (
       calc.sin((if rim(u) { u } else { v }).angle * 1deg) <= ty / ry + 1e-9)
     let parts = (base: _arc((0, 0), r, ry, 0, 360), side: _arc((0, 0), r, ry, 180 - t, 360 + t) + ((0, h),))
+    if base-label != none { line(..parts.base, close: true, fill: _base-fill, stroke: none) }
     _round-fills(parts, fills)
     if section != none {
       _within(section, 0, height, "its distance from the base")
@@ -546,6 +586,14 @@
     if slant-label != none { _label((tx / 2 + 0.3, (ty + h) / 2 + 0.1), slant-label, anchor: "west") }
     _round-segments(where, segments, seen)
     _rim-names(where, (parts.base, ((-tx, ty), (0, h), (tx, ty)), ((0, 0), (0, h))))
+    if base-label != none {
+      let drawn = ((segment: ((-tx, ty), (0, h))), (segment: ((tx, ty), (0, h))))
+      if centre-name != none or height-label != none { drawn += ((segment: (o, (0, h))), (point: (0.1, 0.1), margin: 0.15)) }
+      if radius-label != none {
+        drawn += ((segment: (o, (r, 0))), (box: _label-box((r / 2, -0.25), 0.1 * _name-chars(radius-label) + 0.03, 0.15)))
+      }
+      _base-name(parts.base, base-label, drawn + _round-obstacles(where, segments), parts.values().flatten().chunks(2))
+    }
   },
 )
 
