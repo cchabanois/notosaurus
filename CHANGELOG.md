@@ -9,6 +9,8 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Added
 
+- Android: a sixth example lesson, a dictation with its sounds (in French).
+- Android: a seventh example lesson, a poem to recite with its sounds (in French).
 - Android: a fifth example lesson, a volcano's diagram to label and sentences with gaps (in French).
 - Android: a fourth example lesson, a science quiz on the states of water (in French).
 - 📐 **A third example lesson** in the Android app: maths, the volumes of four solids, each formula with its figure. In French for now.
