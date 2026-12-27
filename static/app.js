@@ -278,7 +278,7 @@ document.addEventListener("alpine:init", () => {
     hiding: { open: false, index: -1, erase: false, crop: false, box: [0, 0, 1, 1], ratio: 1, pdf: false },  // part of a photo hidden or cropped before it is sent
     removal: { open: false, lesson: null, checking: false, available: false, count: 0, anki: false, busy: false },
     leftovers: { open: false, notes: [], lesson: null, busy: false },  // the lesson's notes in Anki no card has
-    exampleHere: false,  // the app has an example lesson, or may have: told the page's language (followExample)
+    exampleHere: false,  // the app has example lessons, or may have: told the page's language (followExample)
     welcome: { open: false, agreed: false, busy: false },  // the app's first launch: a parent's tool, Gemini
     asking: { open: false, message: "", ok: "", cancel: "", answer: null },  // a yes/no (ask-confirm.js)
     editor: { open: false, id: null, name: "", text: "", deck: "", voice: "", error: "" },

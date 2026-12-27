@@ -88,13 +88,14 @@ class Lessons(private val root: File) {
         get(id) ?: lesson // its pages, as read back
     }
 
-    /** The example shipped with the app (Example) added, its `files` by their path in its folder;
-     * its id. Dated a second ago: any change made to it, even at once, gives it a later date. */
-    fun addExample(content: JsonObject, files: Map<String, ByteArray>): String = locked {
+    /** An example shipped with the app (Example) added, its `files` by their path in its folder;
+     * its id. Dated a second ago: any change made to it, even at once, gives it a later date;
+     * a second more for each `rank`, so they are listed in their order. */
+    fun addExample(content: JsonObject, files: Map<String, ByteArray>, rank: Int): String = locked {
         val id = newId(content.string("deck"))
         staged(id) { dir ->
             for ((path, data) in files) dir.resolve(path).apply { parentFile!!.mkdirs() }.writeBytesSafely(data)
-            val date = JsonPrimitive(LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS).minusSeconds(1).toString())
+            val date = JsonPrimitive(LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS).minusSeconds(1L + rank).toString())
             write(JsonObject(DEFAULTS + content + mapOf("id" to JsonPrimitive(id), "photo_count" to JsonPrimitive(1), "created_at" to date, "updated_at" to date)), dir)
         }
         id

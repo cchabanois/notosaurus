@@ -238,9 +238,11 @@ def with_example(page):
         told.append(lang)
         before = there[-1] if there else ""
         if lang == before:
-            return route.fulfill(json={"added": "", "removed": ""})
+            return route.fulfill(json={"added": [], "removed": {}})
         there.append(lang if lang in ids else "")
-        route.fulfill(json={"added": ids.get(lang, ""), "removed": ids.get(before, "")})
+        now = ids.get(lang, "")
+        removed = {ids[before]: now} if before in ids else {}
+        route.fulfill(json={"added": [now] if now else [], "removed": removed})
 
     def listed(route):
         now = ids.get(there[-1] if there else "")
@@ -273,6 +275,11 @@ def test_the_example_lesson_open_after_the_welcome(page):
     sync_api.expect(page.locator(".flash").first).to_be_visible()
     assert page.evaluate(f"{APP}.lessonId") == ids["fr"]
     assert told == ["fr"]
+    others = notice.get_by_text("D'autres exemples sont dans 📚 Leçons.")
+    sync_api.expect(others).to_be_hidden()  # the only one
+    page.evaluate(f"{APP}.lessons.push({{ ...{APP}.lessons[0], id: 'another' }})")
+    sync_api.expect(others).to_be_visible()
+    page.evaluate(f"{APP}.lessons.pop()")
     page.get_by_role("button", name="Leçons").first.click()
     sync_api.expect(page.locator(".lessons-sheet .badge", has_text="exemple")).to_be_visible()
     page.keyboard.press("Escape")
@@ -298,7 +305,7 @@ def test_the_example_lesson_follows_the_pages_language(page):
 
 def test_no_example_asked_of_the_computer(page):
     asked = []
-    page.route("**/api/example", lambda route: (asked.append(1), route.fulfill(json={"added": "", "removed": ""})))
+    page.route("**/api/example", lambda route: (asked.append(1), route.fulfill(json={"added": [], "removed": {}})))
     page.goto("/")
     page.locator(".tagline").wait_for()
     page.evaluate("setLanguage('es')")

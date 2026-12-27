@@ -42,7 +42,7 @@ class LessonsTransfer(
     private val prompts: Prompts,
     private val speech: Speech,
     private val version: String,
-    private val leftOut: (JsonObject) -> Boolean = { false }, // a lesson not to export (the example, untouched)
+    private val leftOut: (JsonObject) -> Boolean = { false }, // a lesson not to export (an example, untouched)
 ) {
     /** This installation's id, made once: an export says where it comes from. */
     fun installId(): String = prefs[INSTALL]?.takeIf { it.isNotEmpty() } ?: UUID.randomUUID().toString().replace("-", "").also { prefs[INSTALL] = it }

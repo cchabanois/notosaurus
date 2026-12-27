@@ -42,6 +42,7 @@
     "example": {
       "badge": "example",
       "hint": "An example lesson, already made: its photo, then its cards. Try anything on it, or delete it.",
+      "others": "More examples are in 📚 Lessons.",
       "cards": "👇 See the cards",
       "mine": "📷 Make my own"
     },

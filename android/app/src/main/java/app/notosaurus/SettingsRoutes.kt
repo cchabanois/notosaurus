@@ -30,9 +30,12 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 import java.io.File
 import java.net.URI
 import java.time.OffsetDateTime
@@ -86,10 +89,13 @@ internal fun Route.settingsRoutes(server: LocalServer) {
             val asked = json.decodeFromJsonElement(ListSerializer(Child.serializer()), json.parseToJsonElement(call.receiveText()))
             json.encodeToJsonElement(ListSerializer(Child.serializer()), children.save(asked))
         }
-        // The example lesson (Example): the page says its language as it starts and when it changes
+        // The example lessons (Example): the page says its language as it starts and when it changes
         api("POST", "/api/example") {
             val followed = withContext(Dispatchers.IO) { example.follow(body().string("lang")) }
-            buildJsonObject { put("added", followed.added); put("removed", followed.removed) }
+            buildJsonObject {
+                putJsonArray("added") { followed.added.forEach { add(it) } }
+                putJsonObject("removed") { followed.removed.forEach { (id, inPlace) -> put(id, inPlace) } }
+            }
         }
         api("POST", "/api/welcome") {
             if (prefs[WELCOME].isNullOrEmpty()) example.firstLaunch() // not when what it says changed

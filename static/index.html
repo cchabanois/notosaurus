@@ -127,9 +127,9 @@
       <span x-text="$t('app.update.available')"></span>
       <a class="btn soft" :href="switches.store" target="_blank" rel="noopener" x-text="$t('app.update.open')"></a>
     </div>
-    <!-- The example lesson open (the Android app): what it is, and the way to one's own -->
+    <!-- An example lesson open (the Android app): what it is, and the way to one's own -->
     <div class="notice-bar example" x-cloak x-show="isExample()" role="note">
-      <span x-text="$t('app.example.hint')"></span>
+      <span><span x-text="$t('app.example.hint')"></span> <span x-show="otherExamples()" x-text="$t('app.example.others')"></span></span>
       <button type="button" class="btn soft" @click="$refs.review.scrollIntoView({ behavior: 'smooth' })" x-text="$t('app.example.cards')"></button>
       <button type="button" class="btn soft" @click="newLesson()" x-text="$t('app.example.mine')"></button>
     </div>

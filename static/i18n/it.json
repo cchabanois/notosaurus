@@ -42,6 +42,7 @@
     "example": {
       "badge": "esempio",
       "hint": "Una lezione di esempio, già fatta: la foto, poi le carte. Puoi provare tutto, oppure eliminarla.",
+      "others": "Altri esempi sono in 📚 Lezioni.",
       "cards": "👇 Vedere le carte",
       "mine": "📷 Fare la mia lezione"
     },

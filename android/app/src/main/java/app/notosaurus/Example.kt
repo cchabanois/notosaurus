@@ -3,76 +3,103 @@ package app.notosaurus
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * The example lesson: one already made (its photo, its cards, their pictures), shipped with the
- * app (assets/examples/<language>/), among the lessons from the first launch on, to see what
+ * The example lessons: a few already made (their photo, their cards, their pictures), shipped
+ * with the app (assets/examples/), among the lessons from the first launch on, to see what
  * Notosaurus makes before making anything: no AI, no licence, no trial started.
  *
- * One at most, in the page's language (`follow`, told by the page as it starts and when its
- * language changes): another language's takes its place while nothing was done with it. Changed,
- * sent to Anki or put in a test, it is the user's, left as it is; deleted, it never comes back. A
- * language without one: none, until another language is chosen.
+ * Each has a name, the same in every language (`<language>/<name>/`); index.json says the names,
+ * in their order. They are in the page's language (`follow`, told by the page as it starts and
+ * when its language changes): another language's takes the place of the one of its name while
+ * nothing was done with it. Changed, sent to Anki or put in a test, it is the user's, left as it
+ * is; deleted, it never comes back, in any language; the others go on. One a language doesn't
+ * have: none, until another language is chosen.
  *
- * Kept in the preferences (KEY): nothing (an installation from before it: never any), AWAY (to
- * be added), its lesson's id, or OVER (deleted, or the user's now).
+ * Kept in the preferences (KEY), by name: AWAY (to be added), its lesson's id, or OVER (deleted,
+ * or the user's now). A name not there (an installation, or an example, from before or after the
+ * first launch): never added.
  */
 class Example(
     private val lessons: Lessons,
     private val exams: Exams,
     private val prefs: Preferences,
-    private val shipped: (String) -> ByteArray?, // a file of assets/examples/, by its path ("fr/lesson.json")
+    private val shipped: (String) -> ByteArray?, // a file of assets/examples/, by its path ("fr/history/lesson.json")
 ) {
-    /** The first launch (its welcome accepted): one is to be added. Not for who already has
-     * lessons, nor once it was (the welcome shown again). */
+    /** The first launch (its welcome accepted): they are to be added. Not for who already has
+     * lessons, nor once they were (the welcome shown again). */
     fun firstLaunch() {
-        if (prefs[KEY] == null && lessons.list().isEmpty()) prefs[KEY] = AWAY
+        if (prefs[KEY] == null && lessons.list().isEmpty()) save(names().associateWith { AWAY })
     }
 
     /** Whether the page has to say its language (follow): there is one, or there may be. */
-    fun follows(): Boolean = prefs[KEY].let { it != null && it != OVER }
+    fun follows(): Boolean = states().values.any { it != OVER }
 
-    /** What `follow` did: the lesson added, the one it took the place of ("" none). */
-    data class Followed(val added: String = "", val removed: String = "")
+    /** What `follow` did: the lessons added, in their order; those which went, each with the one
+     * in its place ("" none). */
+    data class Followed(val added: List<String>, val removed: Map<String, String>)
 
     fun follow(language: String): Followed = lessons.locked {
-        val state = prefs[KEY]
-        if (state == null || state == OVER) return@locked Followed()
-        val before = if (state == AWAY) null else lessons.get(state)
-        if (state != AWAY && (before == null || !untouched(before))) {
-            prefs[KEY] = OVER
-            return@locked Followed()
+        val states = states().toMutableMap()
+        val added = mutableListOf<String>()
+        val removed = mutableMapOf<String, String>()
+        for ((rank, name) in names().withIndex()) {
+            val state = states[name] ?: continue
+            if (state == OVER) continue
+            val before = if (state == AWAY) null else lessons.get(state)
+            if (state != AWAY && (before == null || !untouched(before))) {
+                states[name] = OVER
+                save(states)
+                continue
+            }
+            if (before?.string(FIELD) == language) continue
+            val id = read(language, name)?.let { (lesson, files) -> lessons.addExample(lesson, files, rank) }.orEmpty()
+            states[name] = id.ifEmpty { AWAY }
+            save(states) // before the other goes: never taken for deleted by the user
+            if (id.isNotEmpty()) added += id
+            before?.string("id")?.let {
+                lessons.delete(it)
+                removed[it] = id
+            }
         }
-        if (before?.string(FIELD) == language) return@locked Followed()
-        val added = read(language)?.let { (lesson, files) -> lessons.addExample(lesson, files) }.orEmpty()
-        prefs[KEY] = added.ifEmpty { AWAY } // before the other goes: never taken for deleted by the user
-        before?.let { lessons.delete(it.string("id")) }
-        Followed(added, before?.string("id").orEmpty())
+        Followed(added, removed)
     }
 
-    /** `lesson` the example, as it was shipped: left out of the exports. */
+    /** `lesson` an example, as it was shipped: left out of the exports. */
     fun untouched(lesson: JsonObject): Boolean =
-        lesson.string(FIELD).isNotEmpty() && lesson.string("id") == prefs[KEY] &&
+        lesson.string(FIELD).isNotEmpty() && lesson.string("id") in states().values &&
             lesson.string("updated_at") == lesson.string("created_at") && lesson.string("exported_at").isEmpty() &&
             (lesson["anki_notes"] as? JsonObject).isNullOrEmpty() &&
             exams.list().none { exam -> exam.lessons.any { it.lesson == lesson.string("id") } }
 
-    /** `language`'s: its lesson.json (saying its language) and its files, its photo and those
+    private fun names(): List<String> =
+        shipped("index.json")?.let { json.parseToJsonElement(it.decodeToString()).jsonArray.map { name -> name.jsonPrimitive.content } }.orEmpty()
+
+    private fun states(): Map<String, String> =
+        prefs[KEY]?.let { json.parseToJsonElement(it).jsonObject.mapValues { (_, state) -> state.jsonPrimitive.content } }.orEmpty()
+
+    private fun save(states: Map<String, String>) {
+        prefs[KEY] = JsonObject(states.mapValues { JsonPrimitive(it.value) }).toString()
+    }
+
+    /** `name` in `language`: its lesson.json (saying its language) and its files, its photo and those
      * its cards name. */
-    private fun read(language: String): Pair<JsonObject, Map<String, ByteArray>>? {
+    private fun read(language: String, name: String): Pair<JsonObject, Map<String, ByteArray>>? {
         if (!LANGUAGE.matches(language)) return null
-        val lesson = shipped("$language/lesson.json")?.let { json.parseToJsonElement(it.decodeToString()).jsonObject } ?: return null
+        val lesson = shipped("$language/$name/lesson.json")?.let { json.parseToJsonElement(it.decodeToString()).jsonObject } ?: return null
         val pictures = lesson.cards().flatMap { card ->
             val origin = card["picture_source"] as? JsonObject
             listOf(card.string("picture")) + (origin?.get("sources") as? JsonArray).orEmpty().map { it.jsonObject.string("file") }
         }.filter { it.isNotEmpty() }.map { "images/$it" }
-        val files = (listOf("page-1.jpg") + pictures).associateWith { shipped("$language/$it") ?: error("example $language: no $it") }
+        val files = (listOf("page-1.jpg") + pictures).associateWith { shipped("$language/$name/$it") ?: error("example $language/$name: no $it") }
         return JsonObject(lesson + (FIELD to JsonPrimitive(language))) to files
     }
 
     companion object {
-        const val KEY = "example"
+        const val KEY = "examples"
         const val FIELD = "example" // the lesson's: its language, "" for any other lesson
         const val AWAY = "-"
         const val OVER = "over"
