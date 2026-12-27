@@ -41,8 +41,8 @@ te pide que aceptes su [política de privacidad](../app-privacy/):
 
 Después se abre una **lección de ejemplo**, ya hecha: la foto de una página y sus tarjetas, para
 ver el resultado antes de hacer nada. No pide nada a la IA ni inicia la prueba gratuita. Elimínala
-cuando quieras: no volverá. Hay otra en **📚**: vocabulario de inglés con
-imágenes y sonido. (Por ahora solo en francés: en otro idioma, la aplicación se abre con
+cuando quieras: no volverá. Hay otras dos en **📚**: vocabulario de inglés con
+imágenes y sonido, y matemáticas con fórmulas y cuerpos geométricos. (Por ahora solo en francés: en otro idioma, la aplicación se abre con
 una lección nueva.)
 
 ## Tu primera lección

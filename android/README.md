@@ -76,7 +76,9 @@ computer image (Blender; the wood: Poly Haven's `oak_veneer_01`, CC0); its maps 
 Notosaurus; its two photos, chosen by hand, are in the public domain (Ferdinand Schmutzer, about 1914;
 Agence Rol, 1915; Wikimedia Commons, their pages in `lesson.json`'s `picture_source`). The French
 vocabulary one (English words): its photo made the same way, six of its pictures cut
-out of the page by the app, four drawn by the app's image model, its sounds read by the relay's default British voice.
+out of the page by the app, four drawn by the app's image model, its sounds read by the relay's default British voice. The
+French maths one (volumes): its "photo" an exercise book made in Blender too (the cloth: Poly Haven's `rough_linen`,
+CC0; the handwriting: Playwrite FR Moderne and Kalam, OFL), its solids drawn by Notosaurus.
 
 ## Two modes
 
