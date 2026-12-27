@@ -57,31 +57,36 @@ def _key(s: AIConfig, model: str, system: str) -> str:
     return hashlib.sha256(said.encode()).hexdigest()
 
 
-async def ready(client: "genai.Client", s: AIConfig, model: str, system: str) -> tuple[str, int]:
-    """The name of these rules' cache ("": send them whole), and the tokens paid to make it when
-    this call did (else 0)."""
+async def ready(client: "genai.Client", s: AIConfig, model: str, system: str) -> "tuple[str, asyncio.Task | None]":
+    """The name of these rules' cache ("": send them whole), and its making when this call
+    started it (else None): what it cost is asked once the call is answered (`written`)."""
     # The cards' rules (each lesson's) aren't kept: under the minimum, what follows them differs
     if len(system) < MIN_CHARS or system == SYSTEM_PROMPT:
-        return "", 0
+        return "", None
     kept, now = _KEPT.setdefault(_key(s, model, system), _Kept()), time.monotonic()
     if kept.name and now < kept.until - MARGIN_S:
         if now > kept.until - TTL_S / 2 and not _busy(kept):
             kept.task = asyncio.create_task(_lengthened(client, kept))
-        return kept.name, 0
+        return kept.name, None
     if not _busy(kept):
         kept.name = ""
         if now < kept.not_before:
-            return "", 0
+            return "", None
         kept.task = asyncio.create_task(_made(client, kept, model, system))
         mine = True
     else:
         mine = False
     task = kept.task
     if task is None or task.get_loop() is not asyncio.get_running_loop():
-        return "", 0  # made by another thread's loop: not waited for from this one
+        return "", None  # made by another thread's loop: not waited for from this one
     await asyncio.wait({task}, timeout=MAKING_S)
-    written = task.result() if mine and task.done() and not task.cancelled() else 0
-    return kept.name, written or 0
+    return kept.name, task if mine else None
+
+
+def written(making: "asyncio.Task | None") -> int:
+    """The tokens paid to make a cache, by the call that started it: asked once it is answered, a
+    cache too long to wait for (MAKING_S) being made meanwhile, and paid all the same."""
+    return making.result() if making and making.done() and not making.cancelled() else 0
 
 
 def lost(name: str) -> None:
