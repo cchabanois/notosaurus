@@ -55,6 +55,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Fixed
 
+- The "Prepare for a test…" button changes language with the page, without opening it again.
 - Figures: a solid's base given by its area or its name ("a pyramid of base B") has it written on the base, tinted, no longer along an edge or left out.
 - Automatic: a printed map with its names (cities, rivers, seas…) is a map to complete again, one card per name, not questions about where each place is.
 - Maps of 1939, 1990 and 1991 drawn with their own borders (Poland whole in 1939, Germany one again in 1990); East Prussia the Reich's between the wars.
