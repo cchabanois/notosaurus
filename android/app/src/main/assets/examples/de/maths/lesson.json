@@ -1,0 +1,187 @@
+{
+ "deck": "Mathematik::Volumen",
+ "choice": "Volumenformeln der geometrischen Körper mit erklärenden Figuren auf der Rückseite.",
+ "prompt": "Sieh dir die Lektion an und wähle die nützlichsten Karten, um sie zu lernen:\n- Vokabeln einer Sprache: eine Karte pro Wort oder Ausdruck, vorne in meiner Sprache, hinten in der gelernten Sprache;\n- Lernstoff eines Fachs (Geschichte, Naturwissenschaften, Erdkunde …): kurze Fragen / Antworten oder Lückentexte für die Sätze, die man sich merken muss;\n- Formeln: eine Karte pro Formel (vorne: was sie berechnet, hinten: die Formel);\n- ein Begriff, den eine Figur verständlich macht (Geometrie oder jede Figur der Lektion): Karten mit einer genauen Figur, wenn sie hilft;\n- Daten und Messwerte (eine Tabelle von Häufigkeiten oder Messwerten, ein Diagramm der Statistik, die Kurve eines Versuchs): Karten, die sie ablesen lassen, vorne: das Diagramm oder die Kurve neu gezeichnet mit den Werten der Lektion und eine Frage (ein Wert, der höchste, wie er sich ändert, eine relative Häufigkeit, ein Winkel), hinten: die Antwort; nie ein erfundener Wert;\n- Abbildung mit Beschriftungen (auf der Zeichnung, mit ihr verbunden oder in einer Liste daneben, deren Nummern auf der Zeichnung stehen), oder gedruckte, gut lesbare Landkarte, auf der Namen an ihrem Ort stehen (Städte, Regionen, Flüsse, Meere…): zum Beschriften, eine Karte pro Beschriftung oder Name;\n- Abbildung, die nur eine daneben stehende Definition oder einen Begriff veranschaulicht, auch an einem Einzelfall: nicht zum Beschriften, keine Karte für ihre Beschriftungen, sondern mit ihnen neu gezeichnet auf der Rückseite der Karte dieses Begriffs;\n- ein Diktat zum Vorbereiten (ein Text oder eine Liste von Wörtern, die man schreiben können muss): nur Diktatkarten, für die ganze Lektion; für jedes Wort, Vorderseite: ein kurzer Satz damit, das Wort durch „…“ ersetzt, Rückseite: das Wort allein; für einen Text eine Karte pro Satz, und bei einem Satz mit mehr als zwölf Wörtern eine Karte pro sinnvoller Wortgruppe von höchstens zwölf Wörtern, Vorderseite: „Satz 1“, „Satz 2“ … in der Reihenfolge des Textes, Rückseite: der Satz oder die Wortgruppe, genau wie im Text, mit Satzzeichen;\n- Konjugation eines Verbs in meiner Sprache (nicht in einer Fremdsprache): eine einzige Karte pro Verb und Zeitform, Vorderseite: „Konjugiere ‚…‘“ und die Zeitform, Rückseite: alle Formen, die die Lektion angibt, mit ihren Pronomen, in ihrer Reihenfolge, durch Kommas getrennt, Info: die Endungen; Antwort nicht getippt;\n- eine Tabelle zum Auswendiglernen (Deklination, Konjugation in einer Fremdsprache, unregelmäßige Verben…): eine Karte pro Feld, außer dem, aus dem das Musterwort stammt (seine Grundform) (Vorderseite: das Musterwort und die Überschriften des Feldes, Rückseite: das Feld, Info: die Endung), oder eine pro Zeile, wenn jede Zeile ein anderes Wort ist (Vorderseite: das erste Element und in Klammern die Überschriften der anderen Spalten, Rückseite: diese Spalten durch Kommas getrennt); Antwort eintippen;\n- Daten und Ereignisse (eine Zeitleiste, wichtige Daten): eine Karte pro Ereignis, Vorderseite: das Ereignis, Rückseite: sein Datum, Info: das Jahrhundert; mit der umgekehrten Karte;\n- Länder oder Regionen, in Gruppen geordnet (Bündnisse, Blöcke, Reiche, Unionen): wenn der Text sagt, welche, eine Karte pro Gruppe, vorne: welche Länder zu ihr gehören, hinten: diese Länder; wenn nur eine Landkarte der Lektion sie zeigt, eine einzige Karte für alle Gruppen, vorne: welche Gruppen es sind, hinten: ihre Namen; in beiden Fällen, auch ohne Landkarte in der Lektion, hinten eine Landkarte, auf der jede Gruppe der Lektion ihre Farbe und ihre Legende hat, nur mit den Ländern, die die Lektion ihr zuordnet, in ihrer Beschreibung einzeln genannt, im Jahr, das sie angibt;\n- Eigenschaften und Sätze (eine Eigenschaft oder ein Satz, den die Lektion nennt oder einrahmt: „Satz des …“, „Eigenschaft“): eine Karte Name → vollständige Aussage („Wenn …, dann …“), mit dem formuliert, was die Lektion sagt (ihre Bedingungen, ihre Folgerung), eine Karte Voraussetzungen → Folgerung, die Umkehrung extra, wenn die Lektion sie gibt; Info: wozu er dient;\n- Begriffe mit Beispielen (Stilmittel, Wortarten oder Satzglieder…): eine Karte pro Beispiel der Lektion, Vorderseite: eine kurze Frage, was zu erkennen ist, dann das Beispiel, Rückseite: der Begriff, Info: seine Definition; nie ein erfundenes Beispiel;\n- ein Text zum Auswendiglernen (Gedicht, Vortrag, Rede; kein Diktat): eine Karte pro Vers ab dem zweiten, Vorderseite: der Titel, die Versnummer und die zwei Verse davor, Rückseite: der Vers, der Anfang einer Strophe auf der Vorderseite gesagt; eine Karte Titel → erster Vers; der genaue Text; vorgelesen;\nNimm für jeden Teil der Lektion den Fall der Liste, der ihn beschreibt, und folge seiner Form genau: so viele Karten, wie er sagt, seine Vorder- und Rückseiten, seine zusätzlichen Karten; Fragen / Antworten nur für das, was kein Fall beschreibt.\nMische sie, wenn die Seite mehreres davon enthält, außer bei einem Diktat zum Vorbereiten: dann nur das Diktat.\nSag in einem Satz, was du gewählt hast.",
+ "cards": [
+  {
+   "front": "Wie lautet die Formel für das Volumen eines Quaders?",
+   "back": "\\(V = a \\cdot b \\cdot c\\)",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Ein Quader in Kavalierperspektive mit den Kantenlängen a (Breite nach rechts), b (Tiefe nach hinten-rechts) und c (Höhe nach oben).",
+   "figure_kind": "solid",
+   "fun_fact": "",
+   "explanation": "Du multiplizierst einfach die Grundfläche \\(a \\cdot b\\) mit der Höhe \\(c\\).",
+   "mnemonic": "",
+   "picture_on_back": true,
+   "sound": "none",
+   "doubt": null,
+   "page": 1,
+   "picture": "picture-2801fd9c164e-600cc0c3.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-2801fd9c164e-600cc0c3.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "2801fd9c164e",
+   "voice": ""
+  },
+  {
+   "front": "Wie lautet die Formel für das Volumen eines Zylinders?",
+   "back": "\\(V = \\pi \\cdot r^2 \\cdot h\\)",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Ein gerader Kreiszylinder mit der Höhe h als gestrichelte Mittellinie und dem Radius r der kreisförmigen Grundfläche, an dem ein rechter Winkel zur Höhe markiert ist.",
+   "figure_kind": "solid",
+   "fun_fact": "",
+   "explanation": "Das Volumen ist Grundfläche mal Höhe: Die Grundfläche ist ein Kreis mit dem Flächeninhalt \\(\\pi \\cdot r^2\\), multipliziert mit der Höhe \\(h\\).",
+   "mnemonic": "",
+   "picture_on_back": true,
+   "sound": "none",
+   "doubt": null,
+   "page": 1,
+   "picture": "picture-0f920f552ffe-e8732480.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-0f920f552ffe-e8732480.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "0f920f552ffe",
+   "voice": ""
+  },
+  {
+   "front": "Wie lautet die Formel für das Volumen einer Pyramide?",
+   "back": "\\[V = \\frac{G \\cdot h}{3}\\]",
+   "choices": [],
+   "fixed_order": false,
+   "info": "G: Grundfläche, h: Höhe",
+   "subdeck": "",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Eine Pyramide mit viereckiger Grundfläche G und der senkrechten Höhe h von der Spitze zum Mittelpunkt der Grundfläche gestrichelt eingezeichnet.",
+   "figure_kind": "solid",
+   "fun_fact": "Eine Pyramide hat genau ein Drittel des Volumens eines Prismas mit derselben Grundfläche und Höhe.",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": true,
+   "sound": "none",
+   "doubt": null,
+   "page": 1,
+   "picture": "picture-9a50dbbe660c-809fc733.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-9a50dbbe660c-809fc733.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "9a50dbbe660c",
+   "voice": ""
+  },
+  {
+   "front": "Wie lautet die Formel für das Volumen eines Kegels?",
+   "back": "\\[V = \\frac{\\pi \\cdot r^2 \\cdot h}{3}\\]",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Ein gerader Kreiskegel mit kreisförmiger Grundfläche, Radius r, gestrichelter Höhe h von der Spitze zum Grundflächenmittelpunkt und einem rechten Winkel zwischen h und r.",
+   "figure_kind": "solid",
+   "fun_fact": "",
+   "explanation": "Wie bei der Pyramide teilst du durch 3: Die Grundfläche ist ein Kreis (\\(\\pi \\cdot r^2\\)), multipliziert mit der Höhe \\(h\\) und geteilt durch 3.",
+   "mnemonic": "",
+   "picture_on_back": true,
+   "sound": "none",
+   "doubt": null,
+   "page": 1,
+   "picture": "picture-f0c61aac586d-c7c1110e.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-f0c61aac586d-c7c1110e.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "f0c61aac586d",
+   "voice": ""
+  }
+ ]
+}

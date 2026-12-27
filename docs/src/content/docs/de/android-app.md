@@ -42,9 +42,9 @@ bittet dich dann, ihre [Datenschutzerklärung](../app-privacy/) zu akzeptieren:
 Danach öffnet sich eine fertige **Beispiellektion**: das Foto einer Seite und ihre Karten, um das
 Ergebnis zu sehen, bevor du selbst etwas machst. Sie fragt die KI nichts und startet die
 kostenlose Testphase nicht. Lösche sie, wann du willst: Sie kommt nicht wieder.
-Sieben weitere sind unter **📚**: französische Vokabeln mit Bildern und Ton, Mathe mit Formeln und
-Körpern, ein Quiz in Naturwissenschaften, ein Schaubild zum Beschriften, ein Diktat, ein Gedicht zum Auswendiglernen sowie die Uhrzeit auf Spanisch, ohne Foto erstellt. (Es gibt sie auf
-Englisch und Französisch: In einer anderen Sprache erscheinen die englischen.)
+Sieben weitere sind unter **📚**: Vokabeln einer Fremdsprache mit Bildern und Ton, Mathe mit Formeln und
+Körpern, ein Quiz in Naturwissenschaften, ein Schaubild zum Beschriften, ein Diktat, ein Gedicht zum Auswendiglernen sowie die Uhrzeit auf Spanisch, ohne Foto erstellt.
+Jede Sprache der App hat ihre eigenen.
 
 Die Beispiele haben in **📚** einen eigenen Abschnitt, **Beispiele**, unter deinen Lektionen:
 **Ausblenden** entfernt ihn, ohne etwas zu löschen; Beispiele, die du geändert, an Anki gesendet

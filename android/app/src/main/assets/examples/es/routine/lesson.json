@@ -1,0 +1,594 @@
+{
+ "deck": "Francés::La hora y la rutina diaria",
+ "voice": "fr-FR-Chirp3-HD-Aoede",
+ "rate": "-10%",
+ "choice": "",
+ "prompt": "La hora y la rutina diaria en francés, nivel 1.º ESO.\n1. La hora: un reloj por tarjeta, con «Quelle heure est-il ?». En el reverso, la hora con todas las letras en francés; en info, la regla que hay que recordar, en español. Horas: 1:00, 3:00, 4:20, 7:15, 8:30, 9:45, 10:50.\n2. La rutina: del español al francés, con un reloj. Me levanto a las 7, desayuno a las 7:30, voy al instituto (le collège) a las 8, como a las 12, ceno a las 19 h, me acuesto a las 21 h.",
+ "cards": [
+  {
+   "front": "Quelle heure est-il ?",
+   "back": "Il est une heure.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "Con la una, se dice «heure» en singular («une heure») porque es solo una.",
+   "subdeck": "L'heure",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un reloj de agujas que marca la 1:00 (la aguja pequeña en el 1 y la grande en el 12).",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "En francés, la hora siempre empieza con la fórmula impersonal «Il est…».",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-07baabeecc2d-52cc85bc.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-07baabeecc2d-52cc85bc.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "07baabeecc2d",
+   "voice": ""
+  },
+  {
+   "front": "Quelle heure est-il ?",
+   "back": "Il est trois heures.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "A partir de las dos, «heures» siempre lleva una -s final de plural.",
+   "subdeck": "L'heure",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un reloj de agujas que marca las 3:00 (la aguja pequeña en el 3 y la grande en el 12).",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-a7f6f6d7ad2a-1586177e.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-a7f6f6d7ad2a-1586177e.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "a7f6f6d7ad2a",
+   "voice": ""
+  },
+  {
+   "front": "Quelle heure est-il ?",
+   "back": "Il est quatre heures vingt.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "Los minutos después de la hora se dicen directamente detrás de «heures», sin ninguna palabra de enlace como «y».",
+   "subdeck": "L'heure",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un reloj de agujas que marca las 4:20 (la aguja pequeña pasando un poco el 4 y la grande en el 4).",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-abd51a2e56e5-18c9e21d.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-abd51a2e56e5-18c9e21d.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "abd51a2e56e5",
+   "voice": ""
+  },
+  {
+   "front": "Quelle heure est-il ?",
+   "back": "Il est sept heures et quart.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "Para «y cuarto», se dice «et quart» (precedido de «et»).",
+   "subdeck": "L'heure",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un reloj de agujas que marca las 7:15 (la aguja pequeña un poco después del 7 y la grande en el 3).",
+   "figure_kind": "clock",
+   "fun_fact": "¿Sabías que la palabra francesa «quart» y el español «cuarto» vienen exactamente de la misma raíz latina «quartus»?",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-46d6564b9784-3dd5231d.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-46d6564b9784-3dd5231d.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "46d6564b9784",
+   "voice": ""
+  },
+  {
+   "front": "Quelle heure est-il ?",
+   "back": "Il est huit heures et demie.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "Para «y media», se utiliza «et demie» con -e final femenina, porque concuerda con «heure».",
+   "subdeck": "L'heure",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un reloj de agujas que marca las 8:30 (la aguja pequeña a mitad de camino entre el 8 y el 9 y la grande en el 6).",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-fa7cf3f0bfc2-15156767.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-fa7cf3f0bfc2-15156767.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "fa7cf3f0bfc2",
+   "voice": ""
+  },
+  {
+   "front": "Quelle heure est-il ?",
+   "back": "Il est dix heures moins le quart.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "Para «menos cuarto», se pasa a la hora siguiente y se añade «moins le quart» (¡con el artículo «le»!).",
+   "subdeck": "L'heure",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un reloj de agujas que marca las 9:45 (la aguja pequeña casi en el 10 y la grande en el 9).",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "A diferencia de «et quart», donde no hay artículo, en «menos cuarto» el francés exige obligatoriamente «moins le quart».",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-006abbabb89d-62b0c0b1.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-006abbabb89d-62b0c0b1.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "006abbabb89d",
+   "voice": ""
+  },
+  {
+   "front": "Quelle heure est-il ?",
+   "back": "Il est onze heures moins dix.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "En la segunda media hora se nombra la hora que viene y se restan los minutos con «moins».",
+   "subdeck": "L'heure",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un reloj de agujas que marca las 10:50 (la aguja pequeña casi en el 11 y la grande en el 10).",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-207f173f3fc1-eb50b258.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-207f173f3fc1-eb50b258.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "207f173f3fc1",
+   "voice": ""
+  },
+  {
+   "front": "Me levanto a las 7.",
+   "back": "Je me lève à sept heures.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "La routine quotidienne",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un reloj de agujas que marca las 7:00 (la aguja pequeña en el 7 y la grande en el 12).",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "Para indicar a qué hora ocurre una acción, se utiliza la preposición «à» («à sept heures»).",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-a664629149b0-cbe5d21b.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-a664629149b0-cbe5d21b.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "a664629149b0",
+   "voice": ""
+  },
+  {
+   "front": "Desayuno a las 7:30.",
+   "back": "Je prends mon petit-déjeuner à sept heures et demie.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "La routine quotidienne",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un reloj de agujas que marca las 7:30 (la aguja pequeña entre el 7 y el 8 y la grande en el 6).",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-abc2282e3f1d-a1975f0f.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-abc2282e3f1d-a1975f0f.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "abc2282e3f1d",
+   "voice": ""
+  },
+  {
+   "front": "Voy al instituto a las 8.",
+   "back": "Je vais au collège à huit heures.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "La routine quotidienne",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un reloj de agujas que marca las 8:00 (la aguja pequeña en el 8 y la grande en el 12).",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "En Francia, los cuatro años equivalentes a la ESO se cursan en «le collège», no en el «lycée» (que es el bachillerato).",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-07c60fa59d15-02c5e891.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-07c60fa59d15-02c5e891.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "07c60fa59d15",
+   "voice": ""
+  },
+  {
+   "front": "Como a las 12.",
+   "back": "Je déjeune à midi.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "La routine quotidienne",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un reloj de agujas que marca las 12:00 (las dos agujas en el 12).",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "Para las doce del mediodía se suele usar la palabra «midi», sin añadir «heures».",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-5ee9205aff7a-7f19edca.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-5ee9205aff7a-7f19edca.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "5ee9205aff7a",
+   "voice": ""
+  },
+  {
+   "front": "Ceno a las 19 h.",
+   "back": "Je dîne à dix-neuf heures.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "La routine quotidienne",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un reloj de agujas que marca las 7:00 (la aguja pequeña en el 7 y la grande en el 12).",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-6fe55abebed0-cbe5d21b.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-6fe55abebed0-cbe5d21b.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "6fe55abebed0",
+   "voice": ""
+  },
+  {
+   "front": "Me acuesto a las 21 h.",
+   "back": "Je me couche à vingt et une heures.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "La routine quotidienne",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un reloj de agujas que marca las 9:00 (la aguja pequeña en el 9 y la grande en el 12).",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-bf84736926c1-0acd0cb6.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-bf84736926c1-0acd0cb6.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "bf84736926c1",
+   "voice": ""
+  }
+ ]
+}

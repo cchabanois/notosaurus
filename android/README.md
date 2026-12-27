@@ -98,6 +98,22 @@ Dickens's *Oliver Twist* (Project Gutenberg's text), the poem William Blake's *T
 Wikisource, "&" and "sieze" written as today). Two fun facts taken out (inexact), one way to remember a
 spelling reworded, one word given its British spelling. They are also what a language without its own shows.
 
+The German, Spanish, Italian and Brazilian Portuguese ones are the same eight, for a pupil of each country, made the
+same way (the handwriting: Playwrite DE Grund, ES, IT Moderna and BR, OFL): the vocabulary is English words (the French
+lesson's pictures), the routine the time in Spanish, or in French for the Spanish one. Their dictations and poems are in
+the public domain, their texts as on Wikisource (Espronceda's as in Project Gutenberg's *El Estudiante de Salamanca and
+Other Selections*), spelled as today:
+
+| | Dictation | Poem |
+|---|---|---|
+| `de` | the Brothers Grimm, *Die Bremer Stadtmusikanten* | Eduard Mörike, *Er ist's* |
+| `es` | Miguel de Cervantes, *Don Quijote de la Mancha* | José de Espronceda, *Canción del pirata* (its beginning) |
+| `it` | Carlo Collodi, *Le avventure di Pinocchio* | Giosuè Carducci, *San Martino* |
+| `pt` | Machado de Assis, *Um Apólogo* | Gonçalves Dias, *Canção do Exílio* |
+
+In their cards, inexact fun facts and explanations taken out or reworded, a label the AI misread put right (the Italian
+"cratere"), and the Portuguese turned into Brazilian Portuguese where the AI wrote it as in Portugal.
+
 ## Two modes
 
 - **Without computer** (the default): the app's own page, the AI through the relay

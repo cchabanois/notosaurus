@@ -1,0 +1,212 @@
+{
+ "deck": "Geometria::I volumi",
+ "choice": "Formule dei volumi dei solidi ed esempio di calcolo dal quaderno.",
+ "prompt": "Guarda la lezione e scegli le carte più utili per ripassarla:\n- lessico di una lingua: una carta per parola o espressione, fronte nella mia lingua, retro nella lingua studiata;\n- lezione di una materia (storia, scienze, geografia…): domande / risposte brevi, o testo da completare per le frasi da ricordare;\n- formule: una carta per formula (fronte: cosa calcola, retro: la formula);\n- un concetto che una figura fa capire (geometria, o qualsiasi figura della lezione): carte con una figura esatta quando aiuta;\n- dati e misure (una tabella di frequenze o di misure, un grafico statistico, la curva di un esperimento): carte che li fanno leggere, fronte: il grafico o la curva ridisegnato con i valori della lezione e una domanda (un valore, il più alto, come cambia, una frequenza, un angolo), retro: la risposta; mai un valore inventato;\n- schema con i nomi (sul disegno, collegati ad esso, o in un elenco accanto i cui numeri sono sul disegno), o carta geografica stampata e leggibile con dei nomi scritti al loro posto (città, regioni, fiumi, mari…): da completare, una carta per nome;\n- schema che illustra soltanto una definizione o un concetto scritto accanto, anche con un caso particolare: non da completare, nessuna carta per i suoi nomi, ma ridisegnato con essi sul retro della carta di quel concetto;\n- un dettato da preparare (un testo o un elenco di parole da saper scrivere): solo carte di dettato, per tutta la lezione; per ogni parola, fronte: una frase breve che la usa, con la parola sostituita da “…”, retro: la parola da sola; per un testo, una carta per frase, e per una frase di più di dodici parole, una carta per gruppo di parole che ha un senso, di dodici parole al massimo, fronte: “Frase 1”, “Frase 2”… nell'ordine del testo, retro: la frase o il gruppo di parole, esattamente come nel testo, con la sua punteggiatura;\n- coniugazione di un verbo nella mia lingua (non in una lingua studiata): una sola carta per verbo e per tempo, fronte: “Coniuga «…»” e il tempo, retro: tutte le forme che dà la lezione, con i loro pronomi, nel suo ordine, separate da virgole, info: le desinenze; risposta non digitata;\n- una tabella da sapere a memoria (declinazione, coniugazione di una lingua studiata, verbi irregolari…): una carta per casella, tranne quella da cui viene la parola modello (la sua forma base) (fronte: la parola modello e le intestazioni della casella, retro: la casella, info: la desinenza), o una per riga se ogni riga è una parola diversa (fronte: il primo elemento e, tra parentesi, le intestazioni delle altre colonne, retro: quelle colonne separate da virgole); risposta da digitare;\n- date e tappe (una linea del tempo, date da ricordare): una carta per tappa, fronte: l'evento, retro: la sua data, info: il secolo; con la carta inversa;\n- paesi o regioni divisi in gruppi (alleanze, blocchi, imperi, unioni): quando il testo dice quali, una carta per gruppo, fronte: quali paesi lo compongono, retro: quei paesi; quando solo una cartina della lezione li mostra, una sola carta per tutti i gruppi, fronte: quali sono questi gruppi, retro: i loro nomi; in entrambi i casi, anche senza cartina nella lezione, sul retro una cartina geografica dove ogni gruppo della lezione ha il suo colore e la sua legenda, solo con i paesi che la lezione vi mette, nominati uno per uno nella sua descrizione, nell'anno che essa dà;\n- proprietà e teoremi (una proprietà o un teorema che la lezione nomina o incornicia: «Teorema di …», «Proprietà»): una carta nome → enunciato completo («Se …, allora …»), scritto con ciò che dice la lezione (le sue condizioni, la sua tesi), una carta ipotesi → tesi, l'inverso a parte quando la lezione lo dà; info: a cosa serve;\n- nozioni illustrate da esempi (figure retoriche, categorie o funzioni grammaticali…): una carta per esempio della lezione, fronte: una breve domanda che dica cosa riconoscere, poi l'esempio, retro: la nozione, info: la sua definizione; mai un esempio inventato;\n- un testo da imparare a memoria (poesia, recita, monologo; non un dettato): una carta per verso dal secondo, fronte: il titolo, il numero del verso e i due versi prima, retro: il verso, l'inizio di una strofa detto sul fronte; una carta titolo → primo verso; il testo esatto; letto ad alta voce;\nPer ogni parte della lezione, prendi il caso dell'elenco che la descrive e seguine la forma alla lettera: tante carte quante dice, i suoi fronti e retri, le sue carte in più; domande / risposte solo per ciò che nessun caso descrive.\nMescolale se la pagina contiene più di queste cose, tranne un dettato da preparare: allora solo il dettato.\nDi' in una frase cosa hai scelto.",
+ "cards": [
+  {
+   "front": "Qual è la formula per calcolare il volume di un parallelepipedo rettangolo con dimensioni di base \\(a\\), \\(b\\) e altezza \\(c\\)?",
+   "back": "\\[V = a \\cdot b \\cdot c\\]",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un parallelepipedo rettangolo in prospettiva con base rettangolare di lati a e b, e spigolo verticale di altezza c.",
+   "figure_kind": "solid",
+   "fun_fact": "",
+   "explanation": "Moltiplichi l'area della base rettangolare (\\(a \\cdot b\\)) per l'altezza \\(c\\).",
+   "mnemonic": "",
+   "picture_on_back": true,
+   "sound": "none",
+   "doubt": null,
+   "page": 1,
+   "picture": "picture-3bfec03e43d1-600cc0c3.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-3bfec03e43d1-600cc0c3.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "3bfec03e43d1",
+   "voice": ""
+  },
+  {
+   "front": "Qual è la formula per calcolare il volume di un cilindro di raggio di base \\(r\\) e altezza \\(h\\)?",
+   "back": "\\[V = \\pi \\cdot r^2 \\cdot h\\]",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un cilindro retto con raggio di base r segnato sulla base inferiore e altezza tratteggiata h lungo l'asse.",
+   "figure_kind": "solid",
+   "fun_fact": "",
+   "explanation": "L'area del cerchio di base è \\(\\pi r^2\\); moltiplicandola per l'altezza \\(h\\) ottieni lo spazio occupato dall'intero solido.",
+   "mnemonic": "",
+   "picture_on_back": true,
+   "sound": "none",
+   "doubt": null,
+   "page": 1,
+   "picture": "picture-8a526db8302d-29fc0db9.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-8a526db8302d-29fc0db9.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "8a526db8302d",
+   "voice": ""
+  },
+  {
+   "front": "Qual è la formula per calcolare il volume di una piramide con area di base \\(A_b\\) e altezza \\(h\\)?",
+   "back": "\\[V = \\frac{A_b \\cdot h}{3}\\]",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Una piramide a base quadrangolare con base indicata con A_b e altezza tratteggiata h che va dal vertice al centro della base.",
+   "figure_kind": "solid",
+   "fun_fact": "Il volume di un prisma è esattamente il triplo di quello della piramide con la stessa base e la stessa altezza.",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": true,
+   "sound": "none",
+   "doubt": null,
+   "page": 1,
+   "picture": "picture-c0d5c540d678-a0c15059.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-c0d5c540d678-a0c15059.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "c0d5c540d678",
+   "voice": ""
+  },
+  {
+   "front": "Qual è la formula per calcolare il volume di un cono di raggio di base \\(r\\) e altezza \\(h\\)?",
+   "back": "\\[V = \\frac{\\pi \\cdot r^2 \\cdot h}{3}\\]",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un cono retto con raggio r segnato sulla base circolare e altezza tratteggiata h che scende dal vertice al centro della base con un angolo retto evidenziato.",
+   "figure_kind": "solid",
+   "fun_fact": "",
+   "explanation": "È un terzo del volume del cilindro corrispondente: area di base (\\(\\pi r^2\\)) per altezza, tutto diviso 3.",
+   "mnemonic": "",
+   "picture_on_back": true,
+   "sound": "none",
+   "doubt": null,
+   "page": 1,
+   "picture": "picture-976b33b49f16-eb6055ef.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-976b33b49f16-eb6055ef.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "976b33b49f16",
+   "voice": ""
+  },
+  {
+   "front": "Calcola il volume di un cono avente raggio \\(r = 3\\,\\text{cm}\\) e altezza \\(h = 5\\,\\text{cm}\\).",
+   "back": "\\[V = \\frac{\\pi \\cdot 3^2 \\cdot 5}{3} = 15\\pi \\approx 47{,}1\\,\\text{cm}^3\\]",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "",
+   "figure_kind": "",
+   "fun_fact": "",
+   "explanation": "Semplificando \\(3^2 / 3\\) resta \\(3\\), quindi moltiplichi \\(3 \\cdot 5 = 15\\) e moltiplichi per \\(\\pi\\).",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "none",
+   "doubt": null,
+   "page": 1,
+   "picture": "",
+   "picture_source": null,
+   "id": "506c36fb54f1",
+   "voice": ""
+  }
+ ]
+}
