@@ -1,8 +1,10 @@
 """The long rules many calls share (a figure family's: the maps', geometry's), kept at Google for
 a few minutes (Gemini's explicit context cache): each call then pays a tenth of their price, where
-Gemini's automatic cache rarely takes them (measured: one map in five). The second call of the same
-rules within TTL_S makes the cache, the next ones use it, whatever the lesson or the user: the rules
-only, nothing of a lesson, are kept there. Used, it is made to last again; unused, it goes by itself.
+Gemini's automatic cache rarely takes them (measured: one map in five). The first call of the rules
+makes the cache and uses it, as do the next ones, whatever the lesson or the user: the rules only,
+nothing of a lesson, are kept there. Making it costs what sending them once does: a call that stays
+alone pays a tenth more, a second one pays it back. Used, it is made to last again; unused, it goes
+by itself.
 
 What was made is remembered by this process alone (_KEPT): started again, or another instance of the
 relay, it makes its own. A cache that can't be made or used never fails a call: the rules are sent
@@ -40,7 +42,6 @@ _NO_CONTENT = {"no_content": True}
 class _Kept:
     """One rules' cache, for a client's account and a model (monotonic times)."""
 
-    seen: float = 0.0  # the last call of these rules
     name: str = ""  # Google's, once made
     until: float = 0.0  # its end
     not_before: float = 0.0  # refused or failed: not made before this
@@ -63,14 +64,13 @@ async def ready(client: "genai.Client", s: AIConfig, model: str, system: str) ->
     if len(system) < MIN_CHARS or system == SYSTEM_PROMPT:
         return "", 0
     kept, now = _KEPT.setdefault(_key(s, model, system), _Kept()), time.monotonic()
-    again, kept.seen = bool(kept.seen) and now - kept.seen < TTL_S, now
     if kept.name and now < kept.until - MARGIN_S:
         if now > kept.until - TTL_S / 2 and not _busy(kept):
             kept.task = asyncio.create_task(_lengthened(client, kept))
         return kept.name, 0
     if not _busy(kept):
         kept.name = ""
-        if not again or now < kept.not_before:
+        if now < kept.not_before:
             return "", 0
         kept.task = asyncio.create_task(_made(client, kept, model, system))
         mine = True

@@ -1,5 +1,5 @@
-"""The long rules of the figures kept at Google (gemini_cache.py): made at the second drawing,
-used by the next ones, made to last, and never failing a drawing."""
+"""The long rules of the figures kept at Google (gemini_cache.py): made at the first drawing,
+used by it and the next ones, made to last, and never failing a drawing."""
 
 import asyncio
 import types as py_types
@@ -39,7 +39,7 @@ class CachingGemini:
             self.made.append("refused")
             raise _refused(self.refuses)
         self.made.append(f"cachedContents/{len(self.made) + 1}")
-        assert config.system_instruction == RULES
+        assert config.system_instruction.startswith(RULES)
         return types.CachedContent(
             name=self.made[-1], usage_metadata=types.CachedContentUsageMetadata(total_token_count=TOKENS)
         )
@@ -81,15 +81,15 @@ def _drawn(times: int, **kwargs):
     return made
 
 
-def test_the_second_drawing_makes_the_cache_the_next_ones_use_it(google):
+def test_the_first_drawing_makes_the_cache_the_next_ones_use_it(google):
     """Twenty maps of a lesson sent the maps' rules twenty times, paid whole each time."""
     made = _drawn(3)
     assert google.made == ["cachedContents/1"]
-    assert google.asked == [(None, RULES), ("cachedContents/1", None), ("cachedContents/1", None)]
-    # What was paid: the rules whole at first, then when kept (with the call that did), then a tenth
+    assert google.asked == [("cachedContents/1", None)] * 3
+    # What was paid: the rules whole once, when kept (with the call that did), and a tenth at each call
     price = asyncio.run(prices.estimate("gemini", "gemini-3.8-flash", 1_000_000, 0)) / 1e6
     out = asyncio.run(prices.estimate("gemini", "gemini-3.8-flash", 0, 1_000_000)) / 1e6 * 40
-    said = [TOKENS + 100, TOKENS + 100 + TOKENS / 10, 100 + TOKENS / 10]
+    said = [TOKENS + 100 + TOKENS / 10, 100 + TOKENS / 10, 100 + TOKENS / 10]
     assert [c.cost for c in made] == pytest.approx([n * price + out for n in said], abs=2e-6)
 
 
@@ -98,7 +98,7 @@ def test_drawings_asked_at_once_make_one_cache(google):
         await asyncio.gather(*(_draw() for _ in range(5)))
 
     asyncio.run(at_once())
-    assert len(google.made) == 1 and sum(cache is not None for cache, _ in google.asked) == 4
+    assert google.made == ["cachedContents/1"] and google.asked == [("cachedContents/1", None)] * 5
 
 
 def test_other_rules_another_model_or_account_another_cache(google):
@@ -108,7 +108,7 @@ def test_other_rules_another_model_or_account_another_cache(google):
     google.asked.clear()
     for other in others:
         _drawn(1, **other)
-    assert [cache for cache, _ in google.asked] == [None, None, None]
+    assert [cache for cache, _ in google.asked] == [f"cachedContents/{n}" for n in (2, 3, 4)]
 
 
 def test_a_cache_gone_the_drawing_is_made_all_the_same(google):
