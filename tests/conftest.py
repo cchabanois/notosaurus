@@ -18,6 +18,7 @@ from app.main import app
 from app.routes import admin as admin_routes
 from app.routes.devices import DEVICE_COOKIE
 from notosaurus_core import figures_typst, prices, stock, tts
+from notosaurus_core.providers import gemini_cache
 
 synthesized = []
 
@@ -79,6 +80,7 @@ def offline(monkeypatch):
     monkeypatch.setattr(prices, "_transport", httpx.MockTransport(model_list))
     monkeypatch.setattr(edge_tts, "list_voices", no_voices)
     monkeypatch.setattr(tts, "_voices", None)
+    monkeypatch.setattr(gemini_cache, "_KEPT", {})
     yield pictures
     assert not pictures.asked, f"a test reached {pictures.name}: {[str(r.url) for r in pictures.asked]}"
 
