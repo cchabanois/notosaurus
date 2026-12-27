@@ -9,6 +9,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Added
 
+- Android: an eighth example lesson, the time in Spanish, made without a photo (in French).
 - Android: a sixth example lesson, a dictation with its sounds (in French).
 - Android: a seventh example lesson, a poem to recite with its sounds (in French).
 - Android: a fifth example lesson, a volcano's diagram to label and sentences with gaps (in French).
