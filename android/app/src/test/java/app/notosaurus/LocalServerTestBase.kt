@@ -104,6 +104,7 @@ abstract class LocalServerTestBase {
     protected var micGranted = true // the user's answer to the microphone's dialog
     protected val mic = FakeMic()
     protected val ears = FakeListener()
+    protected val examples = mutableMapOf<String, ByteArray>() // example lessons' files, beside the app's ("it/history/lesson.json")
     protected lateinit var local: LocalServer
 
     protected class FakeAnki : AnkiTarget {
@@ -212,6 +213,7 @@ abstract class LocalServerTestBase {
             languages = { web.resolve("i18n").list().orEmpty().filter { it.endsWith(".json") }.map { it.removeSuffix(".json") } },
             anki = anki,
             prefs = prefs,
+            examples = { path -> examples[path] ?: File("src/main/assets/examples").resolve(path).takeIf { it.isFile }?.readBytes() },
             version = "0.1.0",
             apkgDb = ::JdbcApkgDb, // the JVM's SQLite: Android's isn't here
             requestAnkiPermission = {

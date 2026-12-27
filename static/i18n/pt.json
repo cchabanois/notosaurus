@@ -39,6 +39,13 @@
     "newLesson": "Nova lição",
     "newLessonShort": "＋ Nova",
     "newLessonHint": "Nova lição: a atual fica em 📚 Lições",
+    "example": {
+      "badge": "exemplo",
+      "hint": "Uma lição de exemplo, já pronta: a foto e depois os cartões. Você pode testar tudo nela ou excluí-la.",
+      "others": "Há mais exemplos em 📚 Lições.",
+      "cards": "👇 Ver os cartões",
+      "mine": "📷 Fazer a minha lição"
+    },
     "newLessonAction": "＋ Nova lição",
     "lessonKept": "“{deck}” fica em 📚 Lições.",
     "settings": "Configurações",

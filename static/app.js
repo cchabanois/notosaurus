@@ -278,6 +278,7 @@ document.addEventListener("alpine:init", () => {
     hiding: { open: false, index: -1, erase: false, crop: false, box: [0, 0, 1, 1], ratio: 1, pdf: false },  // part of a photo hidden or cropped before it is sent
     removal: { open: false, lesson: null, checking: false, available: false, count: 0, anki: false, busy: false },
     leftovers: { open: false, notes: [], lesson: null, busy: false },  // the lesson's notes in Anki no card has
+    exampleHere: false,  // the app has example lessons, or may have: told the page's language (followExample)
     welcome: { open: false, agreed: false, busy: false },  // the app's first launch: a parent's tool, Gemini
     asking: { open: false, message: "", ok: "", cancel: "", answer: null },  // a yes/no (ask-confirm.js)
     editor: { open: false, id: null, name: "", text: "", deck: "", voice: "", error: "" },
@@ -326,7 +327,7 @@ document.addEventListener("alpine:init", () => {
 
     async init() {
       // Notosaurus's prompts come in the page's language: again when it changes
-      document.addEventListener("i18n:changed", () => this.reloadPrompts());
+      document.addEventListener("i18n:changed", () => { this.reloadPrompts(); this.exampleInLanguage(); });
       // Any change to the open lesson is saved automatically.
       Alpine.effect(() => {
         const snapshot = this.snapshot();
@@ -376,11 +377,13 @@ document.addEventListener("alpine:init", () => {
         this.drawingCredits = config.drawing_credits ?? null;
         // The app (its own service, Gemini): until its welcome is accepted, it shows first
         this.welcome.open = Boolean(config.welcome) && !config.welcome_accepted;
+        this.exampleHere = config.example ?? false;
       } catch {}
       configKnown();
       this.loadSwitches();  // not waited for: the relay may be starting
       this.loadCredits();   // nor this: the figures' credits keep their default links until then
       this.$watch("quick", (on) => storage("set", on ? "0" : "1", CAREFUL));
+      if (this.exampleHere) await this.followExample();  // the language changed in the settings; before the lessons are read
       await Promise.all([this.loadPrompts(storage("get"), true), this.loadLessons(), this.loadChildren(), this.loadExams()]);
       this.checkAnki();
       // "✎ Notosaurus" on a card in Anki: the page opened on that lesson and card; else the

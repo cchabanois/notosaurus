@@ -39,6 +39,10 @@ leçons, puis vous demande d'accepter sa [politique de confidentialité](../app-
 
 ![L'accueil de l'application : un outil pour les parents, Gemini, l'essai gratuit, la politique de confidentialité à accepter](../../../assets/screenshots/fr/app-welcome.png)
 
+Une **leçon d'exemple**, déjà faite, s'ouvre ensuite : la photo d'une page et ses cartes, pour
+voir le résultat avant de faire quoi que ce soit. Elle ne demande rien à l'IA et ne démarre pas
+l'essai gratuit. Supprimez-la quand vous voulez : elle ne reviendra pas.
+
 ## Votre première leçon
 
 1. **🧒** en haut de la page : ajoutez la fiche de votre enfant (prénom, classe), pour que les

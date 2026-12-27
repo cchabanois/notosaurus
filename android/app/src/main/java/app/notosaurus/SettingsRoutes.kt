@@ -30,9 +30,12 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 import java.io.File
 import java.net.URI
 import java.time.OffsetDateTime
@@ -60,6 +63,7 @@ internal fun Route.settingsRoutes(server: LocalServer) {
                 // The welcome (a parent's tool, Gemini, the privacy policy): until this version is accepted
                 put("welcome", WELCOME_VERSION)
                 put("welcome_accepted", (prefs[WELCOME]?.toIntOrNull() ?: 0) >= WELCOME_VERSION)
+                put("example", example.follows()) // the page says its language (/api/example)
             }
         }
         // What the relay tells the app for now (Switches): read again, the last known when it can't be
@@ -85,7 +89,16 @@ internal fun Route.settingsRoutes(server: LocalServer) {
             val asked = json.decodeFromJsonElement(ListSerializer(Child.serializer()), json.parseToJsonElement(call.receiveText()))
             json.encodeToJsonElement(ListSerializer(Child.serializer()), children.save(asked))
         }
+        // The example lessons (Example): the page says its language as it starts and when it changes
+        api("POST", "/api/example") {
+            val followed = withContext(Dispatchers.IO) { example.follow(body().string("lang")) }
+            buildJsonObject {
+                putJsonArray("added") { followed.added.forEach { add(it) } }
+                putJsonObject("removed") { followed.removed.forEach { (id, inPlace) -> put(id, inPlace) } }
+            }
+        }
         api("POST", "/api/welcome") {
+            if (prefs[WELCOME].isNullOrEmpty()) example.firstLaunch() // not when what it says changed
             prefs[WELCOME] = WELCOME_VERSION.toString()
             buildJsonObject { put("accepted", WELCOME_VERSION) }
         }

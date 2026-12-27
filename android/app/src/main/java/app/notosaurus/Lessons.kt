@@ -88,6 +88,19 @@ class Lessons(private val root: File) {
         get(id) ?: lesson // its pages, as read back
     }
 
+    /** An example shipped with the app (Example) added, its `files` by their path in its folder;
+     * its id. Dated a second ago: any change made to it, even at once, gives it a later date;
+     * a second more for each `rank`, so they are listed in their order. */
+    fun addExample(content: JsonObject, files: Map<String, ByteArray>, rank: Int): String = locked {
+        val id = newId(content.string("deck"))
+        staged(id) { dir ->
+            for ((path, data) in files) dir.resolve(path).apply { parentFile!!.mkdirs() }.writeBytesSafely(data)
+            val date = JsonPrimitive(LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS).minusSeconds(1L + rank).toString())
+            write(JsonObject(DEFAULTS + content + mapOf("id" to JsonPrimitive(id), "photo_count" to JsonPrimitive(1), "created_at" to date, "updated_at" to date)), dir)
+        }
+        id
+    }
+
     /** A copy for another child (its `deck`): photos, cards, pictures; new card ids (other
      * notes in AnkiDroid, with their own history); not sent yet, no AI calls (nothing asked
      * of the AI), as the computer's lessons.copy. Null: no such lesson. */
@@ -116,7 +129,7 @@ class Lessons(private val root: File) {
             }
             val now = now()
             JsonObject(
-                lesson - "anki_notes" + mapOf(
+                lesson - "anki_notes" - Example.FIELD + mapOf(
                     "id" to JsonPrimitive(copyId), "deck" to JsonPrimitive(deck), "child" to JsonPrimitive(child),
                     "shared" to JsonPrimitive(false), "cards" to JsonArray(cards), "ai_calls" to JsonArray(emptyList()),
                     "created_at" to JsonPrimitive(now), "updated_at" to JsonPrimitive(now), "exported_at" to JsonNull,

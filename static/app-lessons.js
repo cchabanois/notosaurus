@@ -250,6 +250,64 @@ const lessonsPart = {
     } catch {}  // history is optional for creating a lesson
   },
 
+  // --- The example lessons (the Android app: Example.kt) -----------------
+  // A few already made, there from the first launch, in the page's language: the app is told that
+  // language, and puts that language's in the place of those nothing was done with. What it did:
+  // { added: [ids], removed: { id: the one in its place, "" none } }. One call at a time, each
+  // with the language then: the last one chosen wins.
+  followExample() {
+    const told = async () => {
+      try {
+        return await (await api("/api/example", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ lang: I18N.lang }),
+        })).json();
+      } catch {
+        return { added: [], removed: {} };  // told again at the next start
+      }
+    };
+    this.exampleTold = (this.exampleTold ?? Promise.resolve()).then(told);
+    return this.exampleTold;
+  },
+
+  // The welcome just accepted: the first example opened, unless something is there already (a page
+  // shared to the app, which opened it)
+  async openExample() {
+    this.exampleHere = true;
+    const { added } = await this.followExample();
+    if (!added.length) return;
+    await this.loadLessons();
+    if (this.lessonId || this.photos.length || this.sharePending || this.shareTaking) return;
+    await this.openLesson(added[0]);
+    this.$nextTick(() => window.scrollTo({ top: 0, behavior: "instant" }));  // from its photo on
+  },
+
+  // The language changed: the examples' too; the open one's counterpart open in its place
+  async exampleInLanguage() {
+    if (!this.exampleHere) return;
+    await this.saveUnsaved();  // an edit on its way makes the example the user's
+    const { added, removed } = await this.followExample();
+    if (!added.length && !Object.keys(removed).length) return;
+    if (this.lessonId in removed) {
+      const inPlace = removed[this.lessonId];
+      this.lessonId = null;  // gone: nothing to save
+      if (inPlace) await this.openLesson(inPlace);
+      else await this.newLesson();
+    }
+    await this.loadLessons();
+  },
+
+  // The open lesson is an example: said above its photos, with the way to one's own
+  isExample() {
+    return this.lessons.some((l) => l.id === this.lessonId && l.example);
+  },
+
+  // Others are in 📚: said too
+  otherExamples() {
+    return this.lessons.some((l) => l.id !== this.lessonId && l.example);
+  },
+
   formatDate(iso) {
     Alpine.store("i18n").version;  // re-render dates when the language changes
     return formatDate(iso);

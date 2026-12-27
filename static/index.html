@@ -127,6 +127,12 @@
       <span x-text="$t('app.update.available')"></span>
       <a class="btn soft" :href="switches.store" target="_blank" rel="noopener" x-text="$t('app.update.open')"></a>
     </div>
+    <!-- An example lesson open (the Android app): what it is, and the way to one's own -->
+    <div class="notice-bar example" x-cloak x-show="isExample()" role="note">
+      <span><span x-text="$t('app.example.hint')"></span> <span x-show="otherExamples()" x-text="$t('app.example.others')"></span></span>
+      <button type="button" class="btn soft" @click="$refs.review.scrollIntoView({ behavior: 'smooth' })" x-text="$t('app.example.cards')"></button>
+      <button type="button" class="btn soft" @click="newLesson()" x-text="$t('app.example.mine')"></button>
+    </div>
     <!-- What Notosaurus does, until a lesson is started (the mascot: the header's logo only) -->
     <p class="tagline" x-show="!lessonId && !photos.length" x-text="$t('app.tagline')"></p>
 
@@ -974,6 +980,7 @@
                     <span x-show="l.owner && (!anki.profile || l.owner !== anki.profile)" x-text="' · 👤 ' + l.owner"></span>
                   </small>
                 </button>
+                <span class="badge" x-show="l.example" x-text="$t('app.example.badge')"></span>
                 <span class="badge shared" x-show="l.shared" x-text="$t('app.lessons.sharedBadge')"></span>
                 <span class="badge" x-show="l.exported_at" x-text="$t('app.lessons.exported')"></span>
                 <button class="icon-btn muted" x-show="canDelete(l) && !lessonPick" @click="deleteLesson(l)" :aria-label="$t('app.lessons.delete')">🗑</button>

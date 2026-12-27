@@ -36,6 +36,11 @@ accettare la sua [informativa sulla privacy](../app-privacy/):
 
 ![Il benvenuto dell'app: uno strumento per genitori, Gemini, la prova gratuita, l'informativa sulla privacy da accettare](../../../assets/screenshots/en/app-welcome.png)
 
+Poi si apre una **lezione di esempio**, già fatta: la foto di una pagina e le sue carte, per
+vedere il risultato prima di fare qualsiasi cosa. Non chiede nulla all'IA e non avvia la prova
+gratuita. Eliminala quando vuoi: non tornerà. (Per ora solo in francese: in un'altra lingua, l'app
+si apre su una nuova lezione.)
+
 ## La tua prima lezione
 
 1. **🧒** in cima alla pagina: aggiungi la scheda di tuo figlio (nome, classe), perché le carte

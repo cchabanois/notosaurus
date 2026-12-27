@@ -26,7 +26,7 @@
   border-radius: var(--radius-sm); background: var(--primary-soft); color: var(--text); }
 .notice-bar > span { flex: 1; }
 .notice-bar small { display: block; color: var(--muted); }
-.notice-bar.ask { flex-wrap: wrap; }
+.notice-bar.ask, .notice-bar.example { flex-wrap: wrap; }
 .children .child-card { display: grid; gap: .5rem; }
 .children .child-name { font-weight: 700; }
 .child-rows { list-style: none; margin: 0 0 .75rem; padding: 0; display: grid; gap: .5rem; }
@@ -35,7 +35,7 @@
 .child-row:disabled { opacity: .55; cursor: not-allowed; }
 .child-rows li.current .child-row { border-color: var(--primary); background: var(--primary-soft); }
 .child-check { width: 1.1em; color: var(--primary); font-weight: 800; }
-.notice-bar.ask > span { flex-basis: 100%; }
+.notice-bar.ask > span, .notice-bar.example > span { flex-basis: 100%; }
 .found-pick { position: relative; }
 .found-best { position: absolute; top: .2rem; left: .2rem; font-size: 1rem; }
 .draw-ask { display: grid; gap: .4rem; margin-top: .6rem; padding: .6rem .8rem; border-radius: var(--radius-sm); background: var(--primary-soft); }
