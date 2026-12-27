@@ -92,6 +92,11 @@ test("the card preview: escaped, gaps numbered, line breaks kept", () => {
     review.previewHtml("a < b\nc {{c1::1789}} and {{c2::la Bastille::lieu}} end"),
     "a &lt; b<br>c <span class=\"gap\"><sup>1</sup>1789</span> and <span class=\"gap\"><sup>2</sup>la Bastille</span> end",
   );
+  // one number for all: one card, nothing to tell apart (read as "1lava and 1ash")
+  assert.equal(
+    review.previewHtml("{{c1::lava}} and {{c1::ash}}"),
+    '<span class="gap">lava</span> and <span class="gap">ash</span>',
+  );
   assert.equal(review.previewHtml(undefined), "");  // a card being typed
 });
 

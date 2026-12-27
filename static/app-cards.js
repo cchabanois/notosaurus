@@ -357,13 +357,15 @@ const cardsPart = {
     return CLOZE.test(text ?? "");
   },
 
-  // The text as Anki will show it: formulas drawn (MathJax, as Anki), gaps marked with their
-  // number (each number is a card), line breaks kept, the rest escaped.
+  // The text as Anki will show it: formulas drawn (MathJax, as Anki), gaps marked, with their
+  // number when there are several (each number is a card; a single one says nothing, and reads
+  // as a typo: "1lava and 1ash"), line breaks kept, the rest escaped.
   previewHtml(text) {
     text = text ?? "";
+    const numbered = new Set([...text.matchAll(GAP_START)].map((m) => m[1])).size > 1;
     const plain = (t) =>
       escapeHtml(t)
-        .replace(GAP_START, (_, n) => `<span class="gap"><sup>${n}</sup>`)
+        .replace(GAP_START, (_, n) => `<span class="gap">${numbered ? `<sup>${n}</sup>` : ""}`)
         .replace(GAP_END, "</span>")
         .replaceAll("\n", "<br>");
     if (!this.mathReady) return plain(text);
