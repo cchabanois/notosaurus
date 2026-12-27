@@ -30,6 +30,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Changed
 
+- The cards' list shows a multiple choice's wrong answers, small, under the right one.
 - With Gemini, a lesson with several solids costs less: their drawing rules are kept at Google for a few minutes, as the maps' and the geometry's.
 - With Gemini, a lesson with several maps or geometry figures costs less: their drawing rules are kept at Google for a few minutes rather than sent whole each time.
 - Automatic: a diagram numbered on the page, its names in a list beside it, is now one to complete, with the page's own numbers.
