@@ -81,6 +81,8 @@ French maths one (volumes): its "photo" an exercise book made in Blender too (th
 CC0; the handwriting: Playwrite FR Moderne and Kalam, OFL), its solids drawn by Notosaurus. The
 French science one (the states of water, a quiz): the same exercise book (the cloth: Poly Haven's
 `fabric_pattern_07`, CC0), its diagram our own; one inexact fun fact taken out of its cards.
+The French diagram one (a volcano in section: its labels hidden, sentences with gaps): a worksheet and a
+drawing of our own, on a wooden table (Poly Haven's `dark_wooden_planks`, CC0).
 
 ## Two modes
 
