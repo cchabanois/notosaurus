@@ -11,7 +11,7 @@ import statistics
 from collections.abc import Callable
 from pathlib import Path
 
-from bench_score import FAILED_CHECK
+from bench_score import FAILED_CHECK, mean, overall
 
 STATIC = Path(__file__).resolve().parents[1] / "static"
 WIDTH = 1100  # the photos made smaller: enough to read a page's handwriting
@@ -25,6 +25,7 @@ img{width:100%;border:1px solid #ddd}table{border-collapse:collapse;width:100%}
 td,th{border-bottom:1px solid #ddd;padding:5px 8px;text-align:left;vertical-align:top}
 .summary td,.summary th{text-align:right;white-space:nowrap}
 .summary :is(td,th):first-child{text-align:left;white-space:normal}
+.summary tfoot td{font-weight:bold;border-top:2px solid #999}.score{margin:0 0 10px}.score b{font-size:34px}
 .info{color:#666;font-size:13px}.bad{color:#a40000}.good{color:#176117}tr.problem{background:#fff0ee}
 ul{padding-left:18px}summary{cursor:pointer;margin-top:10px}
 td img{width:auto;max-width:220px;max-height:220px;display:block;margin-top:6px}
@@ -35,9 +36,9 @@ td .notosaurus-diagram{max-width:320px}td .notosaurus-diagram img{width:100%;max
 
 
 def summary(tries: dict[str, list[dict]], scores: dict[str, int], before: dict[str, int]) -> str:
-    """The lessons in one table, each a link to its section: its score and the one before
-    (bench_score), its cards, its seconds, its cost. `tries`: what run.json keeps of each; several:
-    the first's cards, the medians of the others' figures."""
+    """The run's score, then the lessons in one table, each a link to its section: its score and the
+    one before (bench_score), its cards, its seconds, its cost, and their total. `tries`: what
+    run.json keeps of each; several: the first's cards and pictures, the medians of the others' figures."""
 
     def middle(tried: list[dict], of: Callable[[dict], float | None]) -> float | None:
         known = [value for kept in tried if (value := of(kept)) is not None]
@@ -46,8 +47,14 @@ def summary(tries: dict[str, list[dict]], scores: dict[str, int], before: dict[s
     def cell(value: float | None, form: str) -> str:
         return f"<td>{'' if value is None else form.format(value)}</td>"
 
-    rows = []
+    # the pictures' cost is known with --media alone: the cards' only, else
+    pictured = any("pictures_cost" in tried[0] for tried in tries.values())
+    rows, costs, pictures_costs = [], [], []
     for name, tried in tries.items():
+        cost, pictures_cost = middle(tried, lambda kept: kept.get("cost")), tried[0].get("pictures_cost")
+        costs.append(cost)
+        pictures_costs.append(pictures_cost)
+        whole = cost + pictures_cost if cost is not None and pictures_cost is not None else cost
         failed = any("error" in kept or any(ok is False for ok, _ in kept["checks"]) for kept in tried)
         took = {
             key: middle(tried, lambda kept, key=key: kept.get("seconds", {}).get(key))
@@ -60,10 +67,30 @@ def summary(tries: dict[str, list[dict]], scores: dict[str, int], before: dict[s
             + cell(before.get(name), "{:.0f}")
             + cell(tried[0].get("cards"), "{:.0f}")
             + "".join(cell(took[key], "{:.0f} s") for key in ("first", "total", "pictures"))
-            + cell(middle(tried, lambda kept: kept.get("cost")), "{:.3f} $")
+            + cell(cost, "{:.3f} $")
+            + (cell(pictures_cost, "{:.3f} $") + cell(whole, "{:.3f} $") if pictured else "")
             + "</tr>"
         )
     heads = ("Lesson", "Score", "Before", "Cards", "First card", "All cards", "Then pictures", "Cards' cost")
+    heads += ("Pictures' cost", "Lesson's cost") if pictured else ()
+
+    def total(of: list[float | None]) -> float | None:
+        known = [value for value in of if value is not None]
+        return sum(known) if known else None
+
+    foot = (
+        "<td>Total (the score: the mean)</td>"
+        + cell(mean(scores), "{:.0f}")
+        + "<td></td>"
+        + cell(total([tried[0].get("cards") for tried in tries.values()]), "{:.0f}")
+        + "<td></td><td></td><td></td>"
+        + cell(total(costs), "{:.3f} $")
+        + (
+            cell(total(pictures_costs), "{:.3f} $") + cell(total(costs + pictures_costs), "{:.3f} $")
+            if pictured
+            else ""
+        )
+    )
     head = "".join(f"<th>{h}</th>" for h in heads)
     how = (
         "Score, out of 100: the share of cards the judge finds right (an unclear one counts half, something "
@@ -71,7 +98,9 @@ def summary(tries: dict[str, list[dict]], scores: dict[str, int], before: dict[s
         "A few points between two runs mean nothing."
     )
     told = f"<p class=info>{how}</p>" if scores else ""
-    return f"<section class=summary><table><tr>{head}</tr>{''.join(rows)}</table>{told}</section>"
+    score = "<p class=score><b>{}/100</b> {}</p>".format(*overall(scores, before)) if scores else ""
+    table = f"<table><tr>{head}</tr>{''.join(rows)}<tfoot><tr class=total>{foot}</tr></tfoot></table>"
+    return f"<section class=summary>{score}{table}{told}</section>"
 
 
 def _took(kept: dict) -> str:
@@ -201,6 +230,7 @@ def lesson(
         for ok, what in kept["checks"]
     )
     facts = f"{len(cards)} cards" + (f" · about {kept['cost']:.3f} $" if "cost" in kept else "")
+    facts += f" + {kept['pictures_cost']:.3f} $ for its pictures" if kept.get("pictures_cost") else ""
     facts += _took(kept)
     earlier = ""
     if before:

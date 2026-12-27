@@ -29,8 +29,8 @@ figures aren't counted). --vertex: Gemini on Vertex AI in that Google Cloud proj
 (the judge stays theirs), no other model answering in its place: two models compared, a run each.
 Each lesson's seconds (its first card's, as the app shows it, and the whole) and tokens are kept: runs
 to compare are made at the same time, with few --jobs. With --media, the seconds of its pictures and
-figures too ("pictures", once its cards are made). --quick: the AI thinking little, as the
-page's "Quick".
+figures too ("pictures", once its cards are made), and what they cost ("pictures_cost"). --quick: the
+AI thinking little, as the page's "Quick".
 
 --media (with --local): the cards' real sounds, and their pictures and figures as the app makes them
 unasked, in the report beside each card, taken from its Anki package (tools/bench_media.py). Kept
@@ -82,7 +82,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "core"), str(ROOT / "tests"), str(ROOT / "tools")]
 
 import bench_report  # noqa: E402
-from bench_score import mean, scores  # noqa: E402
+from bench_score import overall, scores  # noqa: E402
 
 DIRECTORY = "https://cchabanois.github.io/notosaurus/relay.json"
 CLIENT = "9.9.9"  # never refused as outdated
@@ -719,6 +719,7 @@ def main() -> int:
     calls: list[AiCall] = []  # every AI call made here (--local's, the judge's), for what the run cost
     # What each lesson's cards took, --local
     costs: dict[str, float] = {}
+    pictures_costs: dict[str, float] = {}  # its pictures and figures, --media
     seconds: dict[str, dict] = {}
     tokens: dict[str, list[int]] = {}  # in, out
 
@@ -783,8 +784,10 @@ def main() -> int:
         cards = result["deck"]["cards"]
         return judged_lesson(judge, folder, asked["prompt"], cards, before_cards[folder.name], calls)
 
+    judged_from = len(calls)
     with ThreadPoolExecutor(args.jobs) as pool:
         verdicts = dict(zip((name for _, name in work), pool.map(look, made), strict=True))
+    judge_cost = cost(calls[judged_from:])
 
     import bench_media
 
@@ -801,14 +804,17 @@ def main() -> int:
         wanted = any((c.get("picture_prompt") or c.get("figure") or "").strip() for c in result["deck"]["cards"])
         if wanted and cost(calls) >= args.budget:
             return {"not_made": f"the budget ({args.budget:.2f} $) is reached"}
-        started = time.monotonic()
+        started, own = time.monotonic(), []
         try:
-            drawn = bench_media.illustrated(local, pages(folder), result["deck"]["cards"], target, calls)
+            drawn = bench_media.illustrated(local, pages(folder), result["deck"]["cards"], target, own)
             if wanted:
                 seconds.setdefault(name, {})["pictures"] = round(time.monotonic() - started, 1)
             return drawn
         except Exception as e:  # the cards still checked
             return {"not_made": f"{type(e).__name__}: {str(e)[:200]}"}
+        finally:  # paid for, those that failed too
+            calls.extend(own)
+            pictures_costs[name] = cost(own)
 
     with ThreadPoolExecutor(args.jobs) as pool:
         pictured = dict(zip((name for _, name in work), pool.map(illustrate, made), strict=True))
@@ -834,6 +840,8 @@ def main() -> int:
         if isinstance(result, Exception):
             print(f"\n✗ {name}: the AI failed: {result}")
             run["lessons"][name] = {"error": str(result)} | ({"fault": True} if isinstance(result, Limit) else {})
+            if costs.get(name):  # paid for all the same
+                run["lessons"][name]["cost"] = round(costs[name], 4)
             failed += 1
             continue
         if result.get("dictation"):  # a dictation the AI recognised (Automatic): as the app does
@@ -881,6 +889,8 @@ def main() -> int:
         if name in costs:
             run["lessons"][name]["cost"] = round(costs[name], 4)
             run["lessons"][name]["tokens"] = tokens[name]
+        if name in pictures_costs:
+            run["lessons"][name]["pictures_cost"] = round(pictures_costs[name], 4)
         if seconds.get(name):
             run["lessons"][name]["seconds"] = seconds[name]
         if verdict:
@@ -925,7 +935,13 @@ def main() -> int:
                 print(f"  {'now passes' if ok_now else 'NOW FAILS'}: {name}")
     facts = [where, passed]
     facts += (
-        [f"about {cost(calls):.3f} $" + ("" if args.media or not args.figures else " (the figures not counted)")]
+        [
+            f"about {cost(calls):.3f} $"
+            + ("" if args.media or not args.figures else " (the figures not counted)")
+            + (f": the cards {sum(costs.values()):.3f} $" if costs else "")
+            + (f", the pictures and figures {sum(pictures_costs.values()):.3f} $" if pictures_costs else "")
+            + (f", the judge {judge_cost:.3f} $" if args.judge else "")
+        ]
         if calls
         else []
     )
@@ -946,13 +962,7 @@ def main() -> int:
         if was and name in (then := scores(json.loads((runs / was[0] / "run.json").read_text("utf-8"))["lessons"])):
             marks_before[name] = then[name]
     if marks:
-        both = marks.keys() & marks_before.keys()
-        now, then = (mean({n: of[n] for n in both}) for of in (marks, marks_before))
-        facts.append(
-            f"score: {mean(marks)}/100, the mean of {len(marks)} lessons"
-            + (f"; {now} against {then} before for the {len(both)} judged then too" if both else "")
-        )
-        print(facts[-1][0].upper() + facts[-1][1:] + ".")
+        print("Score: {}/100, {}.".format(*overall(marks, marks_before)))
     answer_of = {name: None if isinstance(res, Exception) else res for _, name, _, _, res in made}
     cards_of = {name: res["deck"]["cards"] if res else [] for name, res in answer_of.items()}
     sections = [
