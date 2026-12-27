@@ -142,6 +142,22 @@ class ExampleTest : LocalServerTestBase() {
         assertEquals(listOf("Storia::Prova"), client.decks())
     }
 
+    /** Its words read aloud with the sounds shipped: sent to Anki without the relay, whatever the
+     * speed set in the settings. */
+    @Test
+    fun theVocabularysSoundsComeWithIt() = app { client ->
+        examples["index.json"] = """["vocabulary"]""".toByteArray()
+        client.post("/api/welcome") { page() }
+        val id = client.follow("fr").added().single()
+        prefs[Speech.TTS_RATE] = "-25%"
+        val lesson = client.get("/api/lessons/$id") { page() }.json().jsonObject
+        client.sendLesson(id, voice = lesson.string("voice"))
+        assertEquals(10, anki.sent.single().cards.size)
+        assertEquals(lesson.cards().map { it.string("back") }.toSet(), anki.sounds.keys)
+        assertTrue(anki.sounds.values.all { it.length() > 1000 })
+        assertEquals("nothing asked of the relay", 0, relay.requestCount)
+    }
+
     /** What makes it the user's: another language leaves it as it is, and adds none. */
     private fun theirs(change: suspend HttpClient.(String) -> Unit) = app { client ->
         client.post("/api/welcome") { page() }
@@ -211,6 +227,8 @@ class ExampleTest : LocalServerTestBase() {
                 (listOf(card.string("picture")) + sources).filter { it.isNotEmpty() }
             }
             assertEquals(folder.name, named.sorted(), folder.resolve("images").list().orEmpty().sorted())
+            if (lesson.string("voice").isNotEmpty()) assertTrue("${folder.name}: its rate, whatever the settings'", lesson.string("rate") in Speech.RATES)
+            assertEquals("${folder.name}: its sounds", Example.sounds(lesson).sorted(), folder.resolve("audio").list().orEmpty().map { "audio/$it" }.sorted())
             assertTrue(folder.name, named.all { Pictures.NAME.matches(it) || Pictures.SOURCE_NAME.matches(it) })
             assertFalse("${folder.name}: a picture still to make", cards.any { Pictures.needsPicture(it) })
         }

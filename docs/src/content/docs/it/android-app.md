@@ -38,7 +38,8 @@ accettare la sua [informativa sulla privacy](../app-privacy/):
 
 Poi si apre una **lezione di esempio**, già fatta: la foto di una pagina e le sue carte, per
 vedere il risultato prima di fare qualsiasi cosa. Non chiede nulla all'IA e non avvia la prova
-gratuita. Eliminala quando vuoi: non tornerà. (Per ora solo in francese: in un'altra lingua, l'app
+gratuita. Eliminala quando vuoi: non tornerà. Un'altra è in **📚**: vocabolario inglese con
+immagini e audio. (Per ora solo in francese: in un'altra lingua, l'app
 si apre su una nuova lezione.)
 
 ## La tua prima lezione
