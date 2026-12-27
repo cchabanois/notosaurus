@@ -87,7 +87,7 @@ class Example(
         prefs[KEY] = JsonObject(states.mapValues { JsonPrimitive(it.value) }).toString()
     }
 
-    /** `name` in `language`: its lesson.json (saying its language) and its files: its photo, the pictures
+    /** `name` in `language`: its lesson.json (saying its language) and its files: its photo if any, the pictures
      * its cards name, and the sounds of those read aloud, where Speech looks for them (none asked
      * of the relay). */
     private fun read(language: String, name: String): Pair<JsonObject, Map<String, ByteArray>>? {
@@ -97,13 +97,15 @@ class Example(
             val origin = card["picture_source"] as? JsonObject
             listOf(card.string("picture")) + (origin?.get("sources") as? JsonArray).orEmpty().map { it.jsonObject.string("file") }
         }.filter { it.isNotEmpty() }.map { "images/$it" }
-        val files = (listOf("page-1.jpg") + pictures + sounds(lesson)).associateWith { shipped("$language/$name/$it") ?: error("example $language/$name: no $it") }
+        val photo = shipped("$language/$name/$PHOTO")?.let { mapOf(PHOTO to it) }.orEmpty() // none: made from its instructions alone
+        val files = photo + (pictures + sounds(lesson)).associateWith { shipped("$language/$name/$it") ?: error("example $language/$name: no $it") }
         return JsonObject(lesson + (FIELD to JsonPrimitive(language))) to files
     }
 
     companion object {
         const val KEY = "examples"
         const val FIELD = "example" // the lesson's: its language, "" for any other lesson
+        const val PHOTO = "page-1.jpg"
         const val AWAY = "-"
         const val OVER = "over"
         private val LANGUAGE = Regex("^[a-z]{2}$")
