@@ -152,8 +152,19 @@ def test_short_rules_and_the_cards_rules_are_sent_as_before(google):
     assert not google.made
 
 
-def test_the_maps_the_geometry_and_the_solids_are_long_enough():
-    """Under Google's 4,096 tokens, their rules would no longer be kept."""
-    for family in ("map", "geometry", "solid"):
-        rules = typst_families.FAMILIES[family].rules + typst_families.COMMON
-        assert len(rules) >= gemini_cache.MIN_CHARS, family
+# Characters per token of each kept rule, counted by Gemini 3.8 Flash (count_tokens, 2026-12-27: map
+# 18,424 for 4,823, geometry 16,355 for 4,989, solid 14,290 for 4,160): a rule's formulas and words
+# make it vary too much for one length in characters to tell for all
+CHARS_PER_TOKEN = {"map": 3.820, "geometry": 3.278, "solid": 3.435}
+GOOGLE_MIN_TOKENS = 4096
+
+
+@pytest.mark.parametrize("family", CHARS_PER_TOKEN)
+def test_the_long_rules_are_long_enough_to_be_kept(family):
+    """Shortened under Google's 4,096 tokens, a rule would no longer be kept, each drawing paying it
+    whole again, and nothing would say so. Failing here: count its tokens again (count_tokens), then
+    correct its ratio, or give up its cache knowingly by taking it off the list."""
+    rules = typst_families.FAMILIES[family].rules + typst_families.COMMON
+    tokens = len(rules) / CHARS_PER_TOKEN[family]
+    assert tokens >= GOOGLE_MIN_TOKENS + 20, f"{family}: about {tokens:.0f} tokens"
+    assert len(rules) >= gemini_cache.MIN_CHARS, f"{family}: never tried, under MIN_CHARS"
