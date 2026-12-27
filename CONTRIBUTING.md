@@ -121,6 +121,7 @@ come in as parameters), so that other programs can use it. A test keeps it that 
 | `tools/relay_openapi.py` | writes `core/relay-api-v1.json` from `relay_api.py` (run it after changing them; a test checks) |
 | `tools/bench.py` | the bench of real lessons: each made again by the test relay's AI (`--local`: by the AI of the app's settings, with this checkout's rules, before they are deployed), its Anki package built and checked (note types, voice and its side, masks, the lesson's `expect.json`); the lessons are private (`notes/bench/lessons`, never committed). Run it before changing a prompt, a rule or a model (~0.50 $ for 22 lessons; `--reuse` checks again for free) |
 | `tools/changelog_section.py` | release notes of a version, from `CHANGELOG.md` |
+| `tools/play_release.py` | puts a version of the Android app in Google Play, as a draft (run by `google-play.yml` once the version is published) |
 | `tools/atlas_fetch.py` | the maps' atlas: pins a release of [notosaurus-atlas](https://github.com/cchabanois/notosaurus-atlas) (its own repository: the packages `notosaurus-atlas` and `notosaurus-atlas-history`) in `core/notosaurus_core/typst/atlas.lock.json`, checked, its version where it is said; the archives themselves are fetched once, never committed (`python -m notosaurus_core.atlas_lock` puts them beside the other packages); `NOTOSAURUS_ATLAS_DIR=<its checkout>` draws with an atlas not released yet |
 | `tools/make_icons.py` | the logo images and the icons (home screen, browser), from `assets/notosaurus-logo.png` |
 
@@ -278,9 +279,13 @@ built from `main`, and the **Unreleased** section of [CHANGELOG.md](CHANGELOG.md
    `cp core/relay-api-v1.json core/relay-api-releases/X.Y.Z.json`. From then on, a test
    (`tools/relay_compat.py`) refuses any change to the relay's API that would break it:
    within `/v1` the API only grows (new routes, optional fields); a change that can't be
-   one goes in a `/v2` beside it. Once merged, the draft shows these notes.
+   one goes in a `/v2` beside it. It also writes what's new
+   for Google Play, `android/play/whatsnew/X.Y.Z/<locale>.txt`: one short text (500 characters
+   at most) per language of the listing. Once merged, the draft shows the changelog's notes.
 3. Review the draft on GitHub (*Releases*) and click *Publish release*: GitHub creates
-   the tag `vX.Y.Z` on that commit.
+   the tag `vX.Y.Z` on that commit. The *Google Play* workflow then waits for the maintainer's
+   approval, and puts the app (`notosaurus-X.Y.Z.aab`) in the production track as a **draft**:
+   send it for review from Play Console. *Run workflow* only checks its access to Google Play.
 4. Upload the add-on to AnkiWeb, with the description kept in [docs/ankiweb.md](docs/ankiweb.md)
    (check that it still matches what Notosaurus does).
 5. In the next pull request, set the next version in `pyproject.toml` (until then, the

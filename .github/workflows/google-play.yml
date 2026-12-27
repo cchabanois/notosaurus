@@ -1,0 +1,70 @@
+name: Google Play
+
+# A version published on GitHub: its .aab (Draft release's, signed with the upload key) put in
+# Google Play's production track as a draft, with its release notes. Sending it for review stays
+# a click in Play Console. Run by hand: only checks the access, changes nothing.
+#
+# No key is kept: Google trusts this repository's "google-play" environment alone (Workload
+# Identity Federation), which waits for the maintainer's approval and takes main and v* tags only.
+# The upload key isn't here: it stays in the "release" environment (draft-release.yml).
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: google-play
+
+jobs:
+  play:
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: google-play
+    permissions:
+      contents: read
+      actions: read
+      id-token: write  # who this job is, told to Google
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Published while it was still being built, the release holds the .aab of an earlier merge
+      - name: Its .aab, built from this very commit
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          built=$(gh run list --workflow draft-release.yml --commit "$GITHUB_SHA" --status success --json databaseId -q '.[].databaseId' |
+            while read -r run; do
+              gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" -q '.jobs[] | select(.name == "android" and .conclusion == "success") | .id'
+            done)
+          if [ -z "$built" ]; then
+            echo "::error::Draft release hasn't built the app from $GITHUB_SHA: once it has, re-run this workflow."
+            exit 1
+          fi
+          gh release download "$TAG" --pattern "notosaurus-${TAG#v}.aab"
+      - id: google
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ secrets.PLAY_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.PLAY_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          access_token_lifetime: 600s
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: The access checked
+        if: github.event_name == 'workflow_dispatch'
+        run: python3 tools/play_release.py --check
+        env:
+          PLAY_TOKEN: ${{ steps.google.outputs.access_token }}
+      - name: The draft in Google Play
+        if: github.event_name == 'release'
+        run: python3 tools/play_release.py "${TAG#v}" "notosaurus-${TAG#v}.aab" --status draft
+        env:
+          PLAY_TOKEN: ${{ steps.google.outputs.access_token }}
