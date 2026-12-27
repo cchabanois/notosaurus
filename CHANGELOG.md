@@ -26,6 +26,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Changed
 
+- With Gemini, a lesson with several solids costs less: their drawing rules are kept at Google for a few minutes, as the maps' and the geometry's.
 - With Gemini, a lesson with several maps or geometry figures costs less: their drawing rules are kept at Google for a few minutes rather than sent whole each time.
 - Automatic: a diagram numbered on the page, its names in a list beside it, is now one to complete, with the page's own numbers.
 - Automatic: a verb conjugated in the pupil's own language is asked whole, one card per verb and tense, no longer one card per person.
@@ -49,6 +50,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Fixed
 
+- Figures: a solid's base given by its area or its name ("a pyramid of base B") has it written on the base, tinted, no longer along an edge or left out.
 - Automatic: a printed map with its names (cities, rivers, seas…) is a map to complete again, one card per name, not questions about where each place is.
 - Maps of 1939, 1990 and 1991 drawn with their own borders (Poland whole in 1939, Germany one again in 1990); East Prussia the Reich's between the wars.
 - Maps: rivers drawn to the sea (the Garonne, the Elbe, the Rhône, the St. Lawrence).
