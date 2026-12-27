@@ -38,8 +38,9 @@ you to accept its [privacy policy](../app-privacy/):
 
 Then an **example lesson**, already made, opens: a page's photo and its cards, to see what you get
 before making anything. It asks nothing of the AI and doesn't start the free trial. Delete it when
-you like: it won't come back. Two
-others are in **📚**: English vocabulary with pictures and sound, and maths with formulas and solids. (In French only for now: in another language, the app opens on a new
+you like: it won't come back. Three
+others are in **📚**: English vocabulary with pictures and sound, maths with formulas and solids, and a
+science quiz. (In French only for now: in another language, the app opens on a new
 lesson.)
 
 ## Your first lesson
