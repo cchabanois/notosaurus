@@ -69,7 +69,8 @@ them, so none is asked of the relay), among the lessons from the first launch on
 the same name in every language; `index.json` lists the names in their order, the first one opened
 after the welcome. A language is added by its folders alone, and may lack some: the English ones are then shown. `ExampleTest`
 checks that each is whole. Its photo is shrunk as the page shrinks a pupil's (`resize` in
-`static/app-photos.js`: 1600 px, JPEG 85), since every phone downloads it.
+`static/app-photos.js`: 1600 px), its JPEG
+quality 65 instead of 85, since every phone downloads it.
 
 A page written for each (never a pupil's, nor a book's), its facts checked, its cards made by
 Notosaurus and their text left as the AI wrote it. The French history one: its page's "photo" is a

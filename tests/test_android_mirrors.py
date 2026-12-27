@@ -116,15 +116,18 @@ def test_the_pages_card_length_is_the_relays():
     assert declared and int(declared[1]) == MAX_CARD
 
 
-def test_the_example_lessons_photos_are_shrunk_as_the_pages_are():
-    """Each is in every phone's app: no larger than a photo the page itself would keep."""
+def test_the_example_lessons_photos_are_light():
+    """Each is in every phone's app: no larger than a photo the page itself would keep, and
+    more compressed."""
     declared = re.search(r"^const MAX_SIDE = (\d+);", (ROOT / "static/app.js").read_text(encoding="utf-8"), re.M)
     assert declared
     photos = sorted((ROOT / "android/app/src/main/assets/examples").glob("*/*/page-*.jpg"))
     assert photos
-    too_large = []
+    too_heavy = []
     for photo in photos:
         with Image.open(photo) as image:
-            if max(image.size) > int(declared[1]):
-                too_large.append(f"{photo.parent.parent.name}/{photo.parent.name}: {image.size}")
-    assert not too_large
+            if max(image.size) > int(declared[1]) or photo.stat().st_size > 300_000:
+                too_heavy.append(
+                    f"{photo.parent.parent.name}/{photo.parent.name}: {image.size}, {photo.stat().st_size} bytes"
+                )
+    assert not too_heavy
