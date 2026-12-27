@@ -91,6 +91,29 @@ async def record(
     )
 
 
+# The texts of the answers given up on, never logged (a lesson is in them), set by `keeping_dropped`
+_dropped: ContextVar[list[str] | None] = ContextVar("notosaurus_dropped_answers", default=None)
+
+
+@contextmanager
+def keeping_dropped() -> Iterator[list[str]]:
+    """Collect the text of each endless answer given up on inside (the bench: what was the AI
+    writing?). Kept nowhere otherwise."""
+    texts: list[str] = []
+    token = _dropped.set(texts)
+    try:
+        yield texts
+    finally:
+        _dropped.reset(token)
+
+
+def dropped(text: str) -> None:
+    """An answer given up on, kept if someone asked for it (`keeping_dropped`)."""
+    texts = _dropped.get()
+    if texts is not None:
+        texts.append(text)
+
+
 @dataclass
 class Image:
     data: bytes
@@ -108,15 +131,48 @@ class ExtractionError(AppError):
     status = 502
 
 
+# An AI at times never ends its answer: the same cards again and again, or one text without
+# end, up to the most its model may write (seen: 7 minutes, 30 times a lesson's price, no
+# card kept). Told by as many cards written already, by so long a text without a card
+# completed (a rich card, its helps and its figure described: 2,000 characters or so), or
+# sooner by a few words' field gone on so long: the part's name, where it writes its notes, the tags.
+REPEATS_MOST = 8
+WITHOUT_CARD_MOST = 12_000
+SHORT_FIELD_MOST = 300
+_SHORT_FIELD = re.compile(r'"subdeck"\s*:\s*"((?:[^"\\]|\\.)*)$|"tags"\s*:\s*\[([^\]]*)$')  # still being written
+
+
 class CardStream:
     """The cards of a JSON answer being written ({"cards": [{…}, {…}…], …}): fed the
-    text as it comes, it gives each card once it is complete."""
+    text as it comes, it gives each card once it is complete. `endless`: whether the answer
+    looks like one that will never end."""
 
     def __init__(self) -> None:
         self.text = ""
         self.at: int | None = None  # where the next card may start, once "cards": [ is read
+        self._seen: set[str] = set()
+        self._repeats = 0
+
+    @property
+    def endless(self) -> bool:
+        card = self.text[self.at or 0 :]  # the one being written
+        short = _SHORT_FIELD.search(card)
+        return (
+            self._repeats >= REPEATS_MOST
+            or len(card) > WITHOUT_CARD_MOST
+            or (short is not None and len(short[1] or short[2] or "") > SHORT_FIELD_MOST)
+        )
 
     def feed(self, more: str) -> list[dict]:
+        cards = self._completed(more)
+        for card in cards:
+            # What it shows: a question asked of several figures or labels is no repeat
+            key = json.dumps([card.get(k) for k in ("front", "back", "mask", "figure", "picture_prompt")])
+            self._repeats += key in self._seen
+            self._seen.add(key)
+        return cards
+
+    def _completed(self, more: str) -> list[dict]:
         self.text += more
         if self.at is None:
             found = re.search(r'"cards"\s*:\s*\[', self.text)

@@ -124,7 +124,9 @@ class Card(BaseModel):
     )
     info: str = Field(default="", description="Useful extra info: gender, plural, example… Empty if none.")
     subdeck: str = Field(
-        default="", description='Sub-deck (e.g. "Vocabulary", "Conjugation"). Empty for a single deck.'
+        default="",
+        description="Name of the part of the lesson the card belongs to: one to four words, nothing else "
+        '(e.g. "Vocabulary", "Conjugation"). Empty for a single deck.',
     )
     tags: list[str] = Field(default_factory=list)
     mask: Mask | None = Field(default=None, description="Only for a diagram label (see the rules); otherwise null.")

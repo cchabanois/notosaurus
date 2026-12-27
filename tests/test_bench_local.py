@@ -318,6 +318,21 @@ def test_each_lesson_s_cost_counts_its_pictures(lessons, monkeypatch, capsys):
     )
 
 
+def test_an_answer_without_end_is_kept_to_be_read(lessons, monkeypatch, capsys):
+    """Its text was lost with it: what the AI was writing couldn't be known."""
+    from notosaurus_core import calls
+
+    async def made(s, images, prompt, options, on_card):
+        calls.dropped('{"cards": [{"front": "la mère la mère')
+        raise llm.ExtractionError("llm.truncated")
+
+    monkeypatch.setattr(llm, "extract_cards", made)
+    run(monkeypatch, lessons)
+    kept = sorted((lessons / "runs").glob("*/endless/*.txt"))
+    assert len(kept) == 2 and kept[0].read_text(encoding="utf-8").endswith("la mère la mère")
+    assert "without end" in capsys.readouterr().out
+
+
 def test_a_dictation_is_heard_on_its_question_in_the_report(lessons, monkeypatch, capsys):
     """Shown with its answer, "Sentence 1" asked nothing."""
     name = "pc-1-espagnol-famille"

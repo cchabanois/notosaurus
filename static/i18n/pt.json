@@ -1163,7 +1163,7 @@
       "interrupted": "A conexão com o {provider} caiu durante a resposta: tente de novo.",
       "empty_answer": "{provider} não retornou nada (imagens recusadas ou ilegíveis?).",
       "invalid_answer": "O modelo não retornou cartões válidos, tente de novo.",
-      "truncated": "Resposta cortada: cartões demais de uma vez, tente com menos páginas.",
+      "truncated": "Resposta cortada: cartões demais de uma vez. Tente de novo, com menos páginas ou pedindo menos cartões.",
       "refused": "Pedido recusado: o Notosaurus só cria material de estudo adequado para alunos.",
       "missing_url": "Informe o endereço do serviço nas configurações (⚙️).",
       "no_audio": "O ditado passa pelo Gemini: {provider} não ouve gravações.",

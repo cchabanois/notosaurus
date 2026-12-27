@@ -45,6 +45,8 @@ and whether they are better or worse than those of an earlier run (the latest wi
 made with the same --prompt, --model and --quick, or --against). The AI: Gemini on Vertex AI (BENCH_JUDGE_PROJECT, as
 bench_figures.py), else --local's. A lesson's reference.md, if any, says what its pages say.
 
+An answer the AI never ends, given up on (then asked once more), is kept in the run's endless/ folder.
+
 Every run writes its report.html: the pages beside their cards, the checks, the judge, the cards before.
 
 The test relay's licence: RELAY_KEY, else ~/git/notosaurus-cloud/licences/test-licence-bench
@@ -189,11 +191,20 @@ def on_vertex(s: "Settings", project: str) -> "Settings":
 
 
 def extract_local(
-    s: "AIConfig", folder: Path, asked: dict, lesson: dict, calls: "list[AiCall]", took: dict, quick: bool = False
+    s: "AIConfig",
+    folder: Path,
+    asked: dict,
+    lesson: dict,
+    calls: "list[AiCall]",
+    took: dict,
+    quick: bool = False,
+    endless: list[str] | None = None,
 ) -> dict:
     """The lesson made here, with this checkout's rules, as the relay answers it; its AI calls
     added to `calls`, those of a lesson that failed too (paid for). `took`: filled with the seconds
-    to its "first" card (streamed, as the app asks for it) and to its last ("total")."""
+    to its "first" card (streamed, as the app asks for it) and to its last ("total"). `endless`: the
+    texts of its answers without end, given up on, added to it."""
+    from notosaurus_core.calls import keeping_dropped
     from notosaurus_core.llm import ExtractOptions, Image, extract_cards, recording
 
     photos = [Image(p.read_bytes(), "image/jpeg") for p in pages(folder)]
@@ -206,12 +217,14 @@ def extract_local(
         else:
             took.setdefault("first", round(time.monotonic() - started, 1))
 
-    with recording("extract") as made:
+    with recording("extract") as made, keeping_dropped() as dropped:
         try:
             found = asyncio.run(extract_cards(s, photos, asked["prompt"], options, on_card))
             took["total"] = round(time.monotonic() - started, 1)
         finally:
             calls.extend(made)
+            if endless is not None:
+                endless.extend(dropped)
     return found.model_dump()
 
 
@@ -747,13 +760,19 @@ def main() -> int:
             try:
                 if local:
                     own: list[AiCall] = []
+                    endless: list[str] = []
                     try:
                         made = extract_local(
-                            local, folder, asked, lesson, own, seconds.setdefault(name, {}), args.quick
+                            local, folder, asked, lesson, own, seconds.setdefault(name, {}), args.quick, endless
                         )
                     finally:
                         calls.extend(own)
                         costs[name] = cost(own)
+                        for n, text in enumerate(endless, 1):  # what was the AI writing?
+                            path = answers.parent / "endless" / f"{name}-{n}.txt"
+                            path.parent.mkdir(exist_ok=True)
+                            path.write_text(text, encoding="utf-8")
+                            print(f"{name}: an answer without end, given up on: {path}", flush=True)
                         tokens[name] = [sum(c.input_tokens or 0 for c in own), sum(c.output_tokens or 0 for c in own)]
                 else:
                     made = extract(url, key, folder, asked, lesson, args.quick)

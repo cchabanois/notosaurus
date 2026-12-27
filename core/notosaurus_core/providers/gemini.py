@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
 
-from ..calls import CardStream, ExtractionError, Image, OnCard, record, tell
+from ..calls import CardStream, ExtractionError, Image, OnCard, dropped, record, tell
 from ..config import AIConfig, GeminiRouting
 from ..prompts import SYSTEM_PROMPT
 from . import gemini_cache
@@ -81,6 +81,12 @@ _NO_MINIMAL_THINKING: set[str] = set()
 FIRST_PART_S = 90
 NEXT_PART_S = 45
 WHOLE_ANSWER_S = 180
+
+# The most a model may write, its thinking included (its own most: 65,536): what ends an
+# endless answer that nothing else tells (calls.CardStream.endless). A lesson of 71 cards took 16,000
+OUTPUT_MOST = 50_000
+# What an answer given up on cost isn't told by Gemini: estimated, 4 characters a token, a photo's 1,100
+PHOTO_CHARS = 4_400
 
 # A light call (a few seconds: a figure drawn, checked) at times hangs for a minute or more,
 # the model's own wait, not the work (seen on Vertex AI): not answered after this, it is
@@ -152,6 +158,14 @@ def _network_errors() -> tuple[type[Exception], ...]:
 
 class _Stalled(Exception):
     """The model stopped answering."""
+
+
+class _Endless(ExtractionError):
+    """The model writing without end, given up on: `response`, what came of its answer."""
+
+    def __init__(self, response: Any) -> None:
+        super().__init__("llm.truncated")
+        self.response = response
 
 
 @dataclass
@@ -297,7 +311,13 @@ async def _gemini[T: BaseModel](
     models = [s.model_for_provider()]
     models += [m.strip() for m in s.fallback_models.split(",") if m.strip()]
     request = _Request(client, s, contents, config, light, quick, on_card, routing=s.gemini_routing, system=system)
-    response = await _fallback(request, models, routes)
+    try:
+        response = await _fallback(request, models, routes)
+    except _Endless:
+        # A matter of chance: the same asked again ends as it should. Its cards aren't kept:
+        # the deck's name and the voice's language are written after them
+        log.warning("Gemini's answer without end: asked again")
+        response = await _fallback(request, models, routes)
     return _read_answer(response, schema)
 
 
@@ -356,9 +376,11 @@ async def _call_one_model(request: _Request, model: str):
     refusing the "minimal" thinking of a light task is asked again at once, "low"."""
     from google.genai import errors
 
-    config = request.config
+    config, written = request.config, 0
+    endless: _Endless | None = None
     try:
         config.thinking_config = _thinking(model, request.light, request.quick)
+        config.max_output_tokens = _output_most(model)
         request.cache, written = await gemini_cache.ready(
             request.client, request.sent_by or request.s, model, request.system
         )
@@ -381,6 +403,8 @@ async def _call_one_model(request: _Request, model: str):
     except _Stalled:
         log.warning("Gemini %s stopped answering", model)
         raise ExtractionError("llm.timeout", provider="Gemini") from None
+    except _Endless as e:
+        response, endless = e.response, e  # what it wrote is paid for: recorded, then raised
     usage = response.usage_metadata
     if usage:
         output = (usage.candidates_token_count or 0) + (usage.thoughts_token_count or 0)  # thinking is billed too
@@ -388,8 +412,20 @@ async def _call_one_model(request: _Request, model: str):
         sent = usage.prompt_token_count
         if sent is not None:
             sent += written  # the cache this call made: paid once, whole, with it
-        await record(request.s, "gemini", model, sent, output, cached_tokens=cached)
+        if not endless or sent:
+            await record(request.s, "gemini", model, sent, output, cached_tokens=cached)
+    if endless:
+        if not (usage and usage.prompt_token_count):  # told with an answer's last part only: about
+            sent = sum(len(p) if isinstance(p, str) else PHOTO_CHARS for p in [request.system, *request.contents])
+            await record(request.s, "gemini", model, sent // 4 + written, len(response.text) // 4)
+        dropped(response.text)
+        raise endless
     return response
+
+
+def _output_most(model: str) -> int | None:
+    """OUTPUT_MOST; None (its own most) for the older models, some refusing as much."""
+    return OUTPUT_MOST if model.startswith("gemini-3") else None
 
 
 def _thinking(model: str, light: bool, quick: bool) -> "types.ThinkingConfig | None":
@@ -490,7 +526,8 @@ async def _asked_again(call, again=None):
 
 async def _streamed(request: _Request, model: str, on_card: OnCard):
     """The answer as it comes, each card told as soon as written (those of a model tried
-    before dropped first); given up on when its next part is too long in coming."""
+    before dropped first); given up on when its next part is too long in coming, or when it
+    looks like it will never end."""
     if request.told:  # another model starts again
         await on_card(None)
         request.told = 0
@@ -513,6 +550,9 @@ async def _streamed(request: _Request, model: str, on_card: OnCard):
             for card in cards.feed(chunk.text or ""):
                 await on_card(card)
                 request.told += 1
+            ended = chunk.candidates and chunk.candidates[0].finish_reason
+            if cards.endless and not ended:
+                raise _Endless(_joined(chunks))
     finally:
         with suppress(Exception):  # given up on: the connection goes too
             await stream.aclose()

@@ -1163,7 +1163,7 @@
       "interrupted": "La connessione con {provider} si è interrotta durante la risposta: riprova.",
       "empty_answer": "{provider} non ha restituito nulla (immagini rifiutate o illeggibili?).",
       "invalid_answer": "Il modello non ha restituito carte valide, riprova.",
-      "truncated": "Risposta interrotta: troppe carte in una volta, prova con meno pagine.",
+      "truncated": "Risposta interrotta: troppe carte in una volta. Riprova, con meno pagine o chiedendo meno carte.",
       "refused": "Richiesta rifiutata: Notosaurus crea solo materiale di studio adatto agli alunni.",
       "missing_url": "Inserisci l'indirizzo del servizio nelle impostazioni (⚙️).",
       "no_audio": "La dettatura passa da Gemini: {provider} non sente le registrazioni.",
