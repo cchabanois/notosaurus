@@ -298,7 +298,8 @@ document.addEventListener("alpine:init", () => {
       this.transferring = "export";
       try {
         const r = await api("/api/admin/transfer/export", { method: "POST" });
-        if (!r.cancelled) this.notice = t("admin.transfer.exported", { name: r.name });
+        // The examples nothing was done with are left out: with them alone, no lesson in it
+        if (!r.cancelled) this.notice = t(r.lessons ? "admin.transfer.exported" : "android.transfer.none", { name: r.name });
       } catch (e) {
         this.error = e.message;
       } finally {
