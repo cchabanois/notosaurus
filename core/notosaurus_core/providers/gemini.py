@@ -385,12 +385,12 @@ async def _call_one_model(request: _Request, model: str):
     refusing the "minimal" thinking of a light task is asked again at once, "low"."""
     from google.genai import errors
 
-    config, written = request.config, 0
+    config, making = request.config, None
     endless: _Endless | None = None
     try:
         config.thinking_config = _thinking(model, request.light, request.quick)
         config.max_output_tokens = _output_most(model)
-        request.cache, written = await gemini_cache.ready(
+        request.cache, making = await gemini_cache.ready(
             request.client, request.sent_by or request.s, model, request.system
         )
         try:
@@ -415,6 +415,7 @@ async def _call_one_model(request: _Request, model: str):
     except _Endless as e:
         response, endless = e.response, e  # what it wrote is paid for: recorded, then raised
     usage = response.usage_metadata
+    written = gemini_cache.written(making)
     if usage:
         output = (usage.candidates_token_count or 0) + (usage.thoughts_token_count or 0)  # thinking is billed too
         cached = getattr(usage, "cached_content_token_count", None) or 0

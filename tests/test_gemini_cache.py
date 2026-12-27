@@ -93,6 +93,21 @@ def test_the_first_drawing_makes_the_cache_the_next_ones_use_it(google):
     assert [c.cost for c in made] == pytest.approx([n * price + out for n in said], abs=2e-6)
 
 
+def test_a_cache_too_long_to_wait_for_is_counted_all_the_same(google, monkeypatch):
+    """Made while the drawing that asked for it is, its rules sent whole: Google has it paid."""
+    monkeypatch.setattr(gemini_cache, "MAKING_S", 0.001)
+    answered = google.generate
+
+    async def slowly(**asked):
+        await asyncio.sleep(0.05)
+        return await answered(**asked)
+
+    google.aio.models.generate_content = slowly
+    made = _drawn(2)
+    assert google.asked == [(None, RULES), ("cachedContents/1", None)]
+    assert [c.input_tokens for c in made] == [TOKENS + 100 + TOKENS, TOKENS + 100]
+
+
 def test_drawings_asked_at_once_make_one_cache(google):
     async def at_once():
         await asyncio.gather(*(_draw() for _ in range(5)))
