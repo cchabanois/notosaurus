@@ -52,7 +52,9 @@ class ExtractOptions:
     little; `existing`: the lesson's cards made from its earlier pages ("front [part]"),
     when these photos are its next pages: not made again; `card_pages`: each card keeps
     the page the AI gives it (Card.page), else 0, for a client that would store it
-    without numbering it among the lesson's (relay_api.ExtractRequest.card_pages)."""
+    without numbering it among the lesson's (relay_api.ExtractRequest.card_pages);
+    `language`: the app's, its English name ("Brazilian Portuguese"), "" not known: which
+    variety of it to write, never which language (the instructions say)."""
 
     deck: str = ""
     decks: Sequence[str] = ()
@@ -64,6 +66,7 @@ class ExtractOptions:
     quick: bool = False
     existing: Sequence[str] = ()
     card_pages: bool = True
+    language: str = ""
 
 
 def _user_text(
@@ -74,6 +77,12 @@ def _user_text(
     fmt: str = "",
 ) -> str:
     text = f"Instructions: {prompt.strip()}"
+    if options.language.strip():
+        text += (
+            f"\nThe pupil's app is in {options.language.strip()}: whatever you write in that language (questions, "
+            "info, fun facts, explanations…), write it as that very variety is written and spoken, its forms "
+            "of address and its grammar included. Which languages the cards are in, the instructions say."
+        )
     if options.fun_facts:
         text += "\n" + FUN_FACTS
     if options.helps:

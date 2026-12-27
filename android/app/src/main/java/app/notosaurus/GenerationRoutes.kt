@@ -43,7 +43,7 @@ internal fun Route.generationRoutes(server: LocalServer) {
                 c.string("front").trim() + c.string("subdeck").trim().let { if (it.isEmpty()) "" else " [$it]" }
             }
             // Its deck and voice are the lesson's: only the cards, photos and frames are taken
-            val asked = GenerationForm(form.fields + mapOf("deck" to old.string("deck"), "voice" to ""), form.images, form.lang)
+            val asked = GenerationForm(form.fields + mapOf("deck" to old.string("deck"), "voice" to ""), form.images, form.lang, form.language)
             val made = generation.make(asked, onCard, existing, but = old.string("id"))
             (lessons.completed(old.string("id"), made.content, made.photos) ?: notFound()).also(::soundsSoon)
         }

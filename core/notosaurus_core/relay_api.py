@@ -172,6 +172,12 @@ class ExtractRequest(BaseModel):
         "client that numbers them among the lesson's when the photos are its next pages. Not asked (the "
         "apps 1.1.x, which store a card's fields unchanged): every card's \"page\" 0, in the answer and its lines.",
     )
+    language: str = Field(
+        default="",
+        max_length=50,
+        description='English name of the app\'s language ("Brazilian Portuguese"): the variety of it to write. '
+        "Not said (the apps up to 1.2.2): the instructions' own.",
+    )
 
     def options(self) -> ExtractOptions:
         """All but the prompt, as llm.extract_cards takes them (card_pages too: unlike the

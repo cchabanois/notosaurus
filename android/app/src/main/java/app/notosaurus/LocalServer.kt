@@ -402,7 +402,7 @@ class LocalServer(
                 else -> {}
             }
         }
-        return GenerationForm(fields, images, lang())
+        return GenerationForm(fields, images, lang(), languageName())
     }
 
     companion object {

@@ -845,3 +845,23 @@ def test_the_ai_s_notes_never_name_a_part_of_the_deck():
     name = "Méthode générale d'étude des variations d'une fonction : résumé de cours et méthodes"
     cards = [Card(front="a", back="b", subdeck=name), Card(front="c", back="d", subdeck="La masse volumique. " * 20)]
     assert [c.subdeck for c in without_repeats(cards)] == [name, ""]
+
+
+def test_the_variety_of_the_apps_language_is_told(client, monkeypatch):
+    """Brazil's Portuguese, not Portugal's: without its name, the AI mixed them (10 lessons of 16
+    made with Brazilian instructions). Not known (an older app): nothing said."""
+    from app.routes import generation
+
+    asked = []
+
+    async def extract_cards(s, images, prompt, options, **kwargs):
+        asked.append(prompts._user_text(prompt, options, len(images)))
+        return await llm.extract_cards(s, images, prompt, options)
+
+    monkeypatch.setattr(generation, "extract_cards", extract_cards)
+    for lang in ("pt-BR", None):
+        headers = {"X-Notosaurus-Lang": lang} if lang else {}
+        res = client.post("/api/extract", data={"prompt": "FR → ES"}, headers=headers)
+        assert res.status_code == 201
+    assert "app is in Brazilian Portuguese" in asked[0]
+    assert "app is in" not in asked[1]
