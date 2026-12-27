@@ -55,6 +55,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Fixed
 
+- A lesson that sometimes took minutes and ended in "answer cut off": the AI writing without end is stopped within seconds and asked again.
 - The "Prepare for a test…" button changes language with the page, without opening it again.
 - Figures: a solid's base given by its area or its name ("a pyramid of base B") has it written on the base, tinted, no longer along an edge or left out.
 - Automatic: a printed map with its names (cities, rivers, seas…) is a map to complete again, one card per name, not questions about where each place is.
