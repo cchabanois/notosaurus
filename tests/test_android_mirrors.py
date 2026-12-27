@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
 from app import draft
 from app.note_types import formulas
@@ -113,3 +114,17 @@ def test_the_pages_card_length_is_the_relays():
     page = (ROOT / "static/app-pictures.js").read_text(encoding="utf-8")
     declared = re.search(r"const MAX_CARD = (\d+);", page)
     assert declared and int(declared[1]) == MAX_CARD
+
+
+def test_the_example_lessons_photos_are_shrunk_as_the_pages_are():
+    """Each is in every phone's app: no larger than a photo the page itself would keep."""
+    declared = re.search(r"^const MAX_SIDE = (\d+);", (ROOT / "static/app.js").read_text(encoding="utf-8"), re.M)
+    assert declared
+    photos = sorted((ROOT / "android/app/src/main/assets/examples").glob("*/*/page-*.jpg"))
+    assert photos
+    too_large = []
+    for photo in photos:
+        with Image.open(photo) as image:
+            if max(image.size) > int(declared[1]):
+                too_large.append(f"{photo.parent.parent.name}/{photo.parent.name}: {image.size}")
+    assert not too_large
