@@ -2661,7 +2661,7 @@
           "subdeck": {
             "type": "string",
             "title": "Subdeck",
-            "description": "Sub-deck (e.g. \"Vocabulary\", \"Conjugation\"). Empty for a single deck.",
+            "description": "Name of the part of the lesson the card belongs to: one to four words, nothing else (e.g. \"Vocabulary\", \"Conjugation\"). Empty for a single deck.",
             "default": ""
           },
           "tags": {

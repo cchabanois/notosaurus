@@ -11,7 +11,7 @@ from conftest import extract_lesson
 from google.genai import errors, types
 from helpers import run
 
-from notosaurus_core import llm
+from notosaurus_core import calls, llm
 from notosaurus_core.config import AIConfig
 from notosaurus_core.llm import CardStream
 from notosaurus_core.providers import gemini
@@ -133,6 +133,113 @@ def test_an_answer_that_stops_coming_is_given_up_on(monkeypatch):
     with pytest.raises(llm.ExtractionError) as e:
         run(llm.extract_cards(s, [], "FR → ES", on_card=on_card))
     assert (e.value.code, e.value.params) == ("llm.timeout", {"provider": "Gemini"})
+
+
+class EndlessGemini(StreamingGemini):
+    """A Gemini whose first answers never end (`endless`: how many): `start`, then `again` for ever."""
+
+    def __init__(self, answer, start, again, endless=1):
+        super().__init__(answer)
+        self.start, self.again, self.endless, self.parts, self.most = start, again, endless, 0, []
+
+    async def stream(self, model, contents, config):
+        self.most.append(config.max_output_tokens)
+        if len(self.models) >= self.endless:
+            return await super().stream(model, contents, config)
+        self.models.append(model)
+
+        async def chunks():
+            # Its counts, told by Gemini with an answer's last part only
+            usage = py_types.SimpleNamespace(
+                prompt_token_count=None, candidates_token_count=None, thoughts_token_count=None
+            )
+            for n in range(400):  # far past what is waited for: the test ends all the same
+                self.parts += 1
+                text = self.again if n else self.start
+                candidate = py_types.SimpleNamespace(finish_reason=None)
+                yield py_types.SimpleNamespace(
+                    text=text, candidates=[candidate], usage_metadata=usage, prompt_feedback=None
+                )
+
+        return chunks()
+
+
+CARD = '{"front": "la mère", "back": "la madre"},'
+WHOLE = json.dumps({"cards": [{"front": "le père", "back": "el padre"}], "deck": "D"})
+
+
+@pytest.mark.parametrize(
+    "start, again",
+    [
+        ('{"cards": [', CARD),  # the same card for ever
+        ('{"cards": [' + CARD + '{"front": "le père", "back": "', "el padre " * 20),  # one text without end
+        ('{"cards": [' + CARD + "],", " " * 100),  # nothing more, the cards written
+        ('{"cards": [{"front": "la mère", "subdeck": "', "La famille, "),  # its notes, for a part's name
+        ('{"cards": [{"front": "la mère", "tags": [', '"famille", '),
+    ],
+)
+def test_an_answer_without_end_is_given_up_on_and_asked_again(monkeypatch, start, again):
+    """Seen once: 7 minutes of writing up to the model's limit, 0.28 $, and no card. Stopped early,
+    what it wrote counted, and the same model asked once more."""
+    fake = EndlessGemini(WHOLE, start, again)
+    monkeypatch.setattr(gemini, "_gemini_client", lambda s: fake)
+    told = []
+
+    async def on_card(card):
+        told.append(card)
+
+    s = AIConfig(gemini_api_key="k", model="gemini-3.8-flash", fallback_models="gemini-y")
+    paid, dropped = [], []
+
+    async def lesson():
+        with calls.keeping_dropped() as texts, llm.recording("extract") as made:
+            try:
+                return await llm.extract_cards(s, [], "FR → ES", on_card=on_card)
+            finally:
+                paid.extend(made)
+                dropped.extend(texts)
+
+    found = run(lesson())
+    assert fake.models == ["gemini-3.8-flash"] * 2 and fake.parts < 200
+    assert fake.most == [gemini.OUTPUT_MOST] * 2
+    assert [c.back for c in found.deck.cards] == ["el padre"] and found.deck.deck == "D"
+    assert told[-1] == {"front": "le père", "back": "el padre"}
+    assert len(told) == 1 or told[-2] is None  # the first answer's cards, if any, dropped
+    written = len(dropped[0]) // 4  # estimated
+    assert [c.output_tokens for c in paid] == [written, 50] and (paid[0].input_tokens or 0) > 1000
+    assert len(dropped) == 1 and dropped[0].startswith(start)
+
+
+def test_two_answers_without_end_are_said(monkeypatch):
+    fake = EndlessGemini(WHOLE, '{"cards": [', CARD, endless=9)
+    monkeypatch.setattr(gemini, "_gemini_client", lambda s: fake)
+
+    async def on_card(card):
+        pass
+
+    with pytest.raises(llm.ExtractionError) as e:
+        run(llm.extract_cards(AIConfig(gemini_api_key="k", model="gemini-x"), [], "FR → ES", on_card=on_card))
+    assert e.value.code == "llm.truncated" and len(fake.models) == 2
+    assert fake.most == [None, None]  # an older model may refuse as much
+
+
+def test_a_long_lesson_is_not_one_without_end():
+    """Cards alike but for their picture, a few written twice, a long explanation: all read."""
+    stream = CardStream()
+    for n in range(300):
+        card = {
+            "subdeck": "L'heure",
+            "tags": ["heure"],
+            "front": "Quelle heure est-il ?",
+            "back": "",
+            "figure": f"une horloge : {n}",
+            "explanation": "x" * 3000,
+        }
+        assert stream.feed(('{"cards": [' if not n else ",") + json.dumps(card)) == [card]
+        assert not stream.endless
+    for _ in range(calls.REPEATS_MOST - 1):
+        stream.feed("," + json.dumps(card))
+    assert not stream.endless
 
 
 def lines(res) -> list[dict]:

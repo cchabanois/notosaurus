@@ -1163,7 +1163,7 @@
       "interrupted": "Die Verbindung zu {provider} ist während der Antwort abgebrochen: versuch es noch einmal.",
       "empty_answer": "{provider} hat nichts zurückgegeben (Bilder abgelehnt oder unlesbar?).",
       "invalid_answer": "Das Modell hat keine gültigen Karten geliefert, versuch es noch einmal.",
-      "truncated": "Antwort abgeschnitten: zu viele Karten auf einmal, versuch es mit weniger Seiten.",
+      "truncated": "Antwort abgeschnitten: zu viele Karten auf einmal. Versuch es noch einmal, mit weniger Seiten oder weniger Karten.",
       "refused": "Anfrage abgelehnt: Notosaurus erstellt nur Lernmaterial, das für Schüler geeignet ist.",
       "missing_url": "Gib die Adresse des Dienstes in den Einstellungen an (⚙️).",
       "no_audio": "Das Diktat läuft über Gemini: {provider} kann keine Aufnahmen hören.",
