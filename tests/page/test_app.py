@@ -281,13 +281,39 @@ def test_the_example_lesson_open_after_the_welcome(page):
     sync_api.expect(others).to_be_visible()
     page.evaluate(f"{APP}.lessons.pop()")
     page.get_by_role("button", name="Leçons").first.click()
-    sync_api.expect(page.locator(".lessons-sheet .badge", has_text="exemple")).to_be_visible()
+    examples = page.locator(".lesson-group", has=page.get_by_role("button", name="Exemples"))
+    sync_api.expect(examples.locator(".lesson")).to_be_visible()  # no lesson of one's own yet: unfolded
     page.keyboard.press("Escape")
     notice.get_by_role("button", name="👇 Voir les cartes").click()
     sync_api.expect(page.locator(".flash").first).to_be_in_viewport()
     notice.get_by_role("button", name="📷 Faire ma leçon").click()
     sync_api.expect(notice).to_be_hidden()
     sync_api.expect(page.locator(".tagline")).to_be_visible()
+
+
+def test_the_example_lessons_hidden_then_shown_again(page):
+    """ "Hide" takes them out of 📚, kept so on this device; the app's settings show them again."""
+    with_example(page)
+    page.get_by_role("note").filter(has_text="Une leçon d'exemple").wait_for()
+    page.get_by_role("button", name="Leçons").first.click()
+    sheet = page.locator(".lessons-sheet")
+    # The test server's lesson was changed since it was made: as one the app has just added
+    page.evaluate(f"{APP}.lessons = {APP}.lessons.map((l) => ({{ ...l, updated_at: l.created_at }}))")
+    sheet.get_by_role("button", name="Masquer les leçons d'exemple").click()
+    sync_api.expect(sheet.get_by_text("Aucune leçon.")).to_be_visible()
+    sync_api.expect(page.locator(".toast.ok")).to_contain_text("Réglages")
+    page.reload()
+    page.wait_for_function(f"{APP}.examplesHidden")
+
+    android_settings(page, {})
+    page.route("**/api/admin/data", lambda route: route.fulfill(json={"lessons": 1, "examples": 1, "bytes": 1000}))
+    page.reload()
+    shown = page.get_by_label("Afficher les leçons d'exemple")
+    sync_api.expect(shown).not_to_be_checked()
+    page.get_by_text("Afficher les leçons d'exemple").click()
+    sync_api.expect(shown).to_be_checked()
+    page.goto("/")
+    page.wait_for_function(f"{APP}.examplesHidden === false")
 
 
 def test_the_example_lesson_follows_the_pages_language(page):

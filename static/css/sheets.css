@@ -77,6 +77,11 @@ html.sheet-open { overflow: hidden; overscroll-behavior: none; }
 .group-head:disabled { cursor: default; opacity: 1; }
 .group-head:not(:disabled) { min-height: 2.25rem; }  /* a finger's size */
 .group-head .fold { width: 1em; }
+/* "Hide", at the end of the examples' heading */
+.group-hide {
+  flex: none; min-height: 2.25rem; padding: 0 .35rem; border: none; background: none; color: var(--primary);
+  font: inherit; letter-spacing: normal; text-transform: none;
+}
 /* The lessons' sheet: as tall as the screen allows (the lessons the room), its tools in one line */
 .sheet.lessons-sheet { max-height: calc(100dvh - .75rem); }
 .lesson-tools { display: flex; align-items: center; gap: .4rem; margin-top: .5rem; }

@@ -41,6 +41,10 @@
     "newLessonHint": "Neue Lektion: Die aktuelle bleibt unter 📚 Lektionen",
     "example": {
       "badge": "Beispiel",
+      "section": "Beispiele",
+      "hide": "Ausblenden",
+      "hideLabel": "Beispiellektionen ausblenden",
+      "hidden": "Beispiellektionen ausgeblendet. Wieder anzeigen: ⚙️ Einstellungen.",
       "hint": "Eine fertige Beispiellektion: ihr Foto, dann ihre Karten. Probiere alles daran aus, oder lösche sie.",
       "others": "Weitere Beispiele findest du unter 📚 Lektionen.",
       "cards": "👇 Karten ansehen",
@@ -1039,6 +1043,7 @@
     "data": {
       "title": "🗂️ Lektionen auf diesem Handy",
       "size": "{lessons} · {size} MB",
+      "examples": "Beispiellektionen anzeigen",
       "deleteAll": "Alle Lektionen löschen",
       "confirm": "Alle Lektionen auf diesem Handy löschen, samt Ton? Die Karten, die schon in AnkiDroid sind, bleiben, mit ihrem Ton.",
       "deleted": "Lektionen gelöscht."

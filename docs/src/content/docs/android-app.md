@@ -43,6 +43,10 @@ others are in **📚**: English vocabulary with pictures and sound, maths with f
 science quiz, a diagram to label, a dictation, a poem to recite, and the time in Spanish, made without a photo. (In French only for now: in another language, the app opens on a new
 lesson.)
 
+The examples have a section of their own in **📚**, **Examples**, below your lessons: **Hide**
+takes it away without deleting anything; the examples you changed, sent to Anki or put in a test
+stay. To see them again: **⚙️ Settings → Show the example lessons**.
+
 ## Your first lesson
 
 1. **🧒** at the top of the page: add your child's card (first name, class), so that the cards

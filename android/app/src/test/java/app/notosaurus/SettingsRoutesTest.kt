@@ -488,6 +488,7 @@ class SettingsRoutesTest : LocalServerTestBase() {
         fun bytes() = runBlocking { client.get("/api/admin/data") { page() }.json().jsonObject["bytes"]!!.jsonPrimitive.content.toLong() }
         val data = client.get("/api/admin/data") { page() }.json().jsonObject
         assertEquals(2, data["lessons"]!!.jsonPrimitive.int)
+        assertEquals(0, data["examples"]!!.jsonPrimitive.int)
         val lessonsOnly = bytes()
         assertTrue(lessonsOnly > 0)
 

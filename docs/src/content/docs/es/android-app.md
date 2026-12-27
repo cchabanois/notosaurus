@@ -45,6 +45,10 @@ cuando quieras: no volverá. Hay otras siete en **📚**: vocabulario de inglés
 imágenes y sonido, matemáticas con fórmulas y cuerpos geométricos, un cuestionario de ciencias, un esquema para completar, un dictado, un poema para recitar y la hora en español, hecha sin foto. (Por ahora solo en francés: en otro idioma, la aplicación se abre con
 una lección nueva.)
 
+Los ejemplos tienen su propia sección en **📚**, **Ejemplos**, debajo de tus lecciones: **Ocultar** la
+quita sin borrar nada; los ejemplos que hayas modificado, enviado a Anki o puesto en un examen se
+quedan. Para volver a verlos: **⚙️ Ajustes → Mostrar las lecciones de ejemplo**.
+
 ## Tu primera lección
 
 1. **🧒** arriba de la página: añade la ficha de tu hijo (nombre, curso), para que las tarjetas se

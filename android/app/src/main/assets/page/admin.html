@@ -228,6 +228,12 @@
       <p x-show="data" x-text="data && $t('android.data.size', {
            lessons: $t('common.count.lessons', { count: data.lessons }),
            size: (data.bytes / 1e6).toLocaleString($store.i18n.lang, { maximumFractionDigits: 1 }) })"></p>
+      <!-- The example lessons, hidden from 📚 there (static/app-lessons.js, hideExamples) -->
+      <label class="switch field" x-show="data?.examples">
+        <input type="checkbox" :checked="examplesShown" @change="showExamples($event.target.checked)">
+        <span class="track"><span class="knob"></span></span>
+        <span><span x-text="$t('android.data.examples')"></span></span>
+      </label>
       <button class="btn danger-soft" x-show="data?.lessons" @click="deleteLessons()"
               x-text="$t('android.data.deleteAll')"></button>
       <!-- The lessons in a file (LessonsTransfer): kept (Drive, the SD card…), or opened elsewhere -->

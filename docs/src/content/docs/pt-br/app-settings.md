@@ -23,6 +23,7 @@ salvas na hora.
   língua**, com **Ouvir**. Veja [Vozes e áudio](../voices/).
 - **🗂️ Lições neste celular**: quantas são e o tamanho delas. **Apagar todas as lições** as remove,
   com o som; os cartões que já estão no AnkiDroid ficam.
+  **Mostrar as lições de exemplo** (se houver) as coloca de volta em **📚**, ou as retira.
 - **ℹ️ Sobre**: a versão, a licença, o código-fonte, a
   [política de privacidade](../app-privacy/) e as licenças das bibliotecas usadas.
 

@@ -24,6 +24,7 @@ et à mesure.
   langue**, avec **Écouter**. Voir [Les voix et l'audio](../voices/).
 - **🗂️ Leçons sur ce téléphone** : combien il y en a et leur taille. **Supprimer toutes les
   leçons** les efface, avec leur son ; les cartes déjà dans AnkiDroid restent.
+  **Afficher les leçons d'exemple** (s'il y en a) les remet dans **📚**, ou les en retire.
 - **ℹ️ À propos** : la version, la licence, le code source, la
   [politique de confidentialité](../app-privacy/) et les licences des bibliothèques utilisées.
 

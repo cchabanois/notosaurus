@@ -11,6 +11,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -63,6 +64,7 @@ class ExampleTest : LocalServerTestBase() {
         val id = client.follow("fr").added().single()
         assertEquals(listOf(id), client.lessons().map { it.string("id") })
         assertEquals("fr", client.lessons().single().string("example"))
+        assertEquals("the settings' switch", 1, client.get("/api/admin/data") { page() }.json().jsonObject["examples"]!!.jsonPrimitive.int)
         assertEquals(HttpStatusCode.OK, client.get("/api/lessons/$id/photos/1") { page() }.status)
         val lesson = client.get("/api/lessons/$id") { page() }.json().jsonObject
         assertEquals(12, lesson.cards().size)

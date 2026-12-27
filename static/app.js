@@ -132,6 +132,7 @@ const CAREFUL = "notosaurus.careful";  // "Careful" chosen over "Quick" (the def
 const OPEN_SUBJECTS = "notosaurus.openSubjects";  // subjects opened or closed in the lessons, on this device
 const MANY_LESSONS = 8;  // beyond: a search, the recent lessons first, the subjects folded
 const RECENT_LESSONS = 3;
+const EXAMPLES_HIDDEN = "notosaurus.examplesHidden";  // the example lessons hidden from the lessons (shown again: the app's settings.js)
 // For a search: no case, no accents ("lecon" finds "Leçon")
 const fold = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();
 const deckParts = (deck) => deck.split("::").map((part) => part.trim()).filter(Boolean);
@@ -278,6 +279,7 @@ document.addEventListener("alpine:init", () => {
     hiding: { open: false, index: -1, erase: false, crop: false, box: [0, 0, 1, 1], ratio: 1, pdf: false },  // part of a photo hidden or cropped before it is sent
     removal: { open: false, lesson: null, checking: false, available: false, count: 0, anki: false, busy: false },
     leftovers: { open: false, notes: [], lesson: null, busy: false },  // the lesson's notes in Anki no card has
+    examplesHidden: storage("get", undefined, EXAMPLES_HIDDEN) === "1",
     exampleHere: false,  // the app has example lessons, or may have: told the page's language (followExample)
     welcome: { open: false, agreed: false, busy: false },  // the app's first launch: a parent's tool, Gemini
     asking: { open: false, message: "", ok: "", cancel: "", answer: null },  // a yes/no (ask-confirm.js)
