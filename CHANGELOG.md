@@ -26,6 +26,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Changed
 
+- Automatic: a diagram numbered on the page, its names in a list beside it, is now one to complete, with the page's own numbers.
 - Automatic: a verb conjugated in the pupil's own language is asked whole, one card per verb and tense, no longer one card per person.
 - A dictation to prepare: its long sentences are cut into groups of words, a card each, rather than heard and written at once.
 - Typed answers in the pupil's own language (a French conjugation table for a French pupil) are no longer read aloud; dictations, texts to recite and languages being learned still are.
