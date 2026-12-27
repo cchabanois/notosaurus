@@ -212,6 +212,18 @@ def test_a_rule_in_the_pupils_language_is_not_read_by_the_voice_learned(
     assert all(check in kept["lessons"][name]["checks"] for check in checks), kept["lessons"][name]["checks"]
 
 
+def test_a_lesson_to_be_heard_silent_altogether_fails(lessons, monkeypatch, capsys):
+    """A poem read aloud, each of its cards silenced by the AI: only told, it passed."""
+    name = "pc-1-espagnol-famille"
+    answers = lessons / "runs" / "1999-01-01" / "answers"
+    answers.mkdir(parents=True)
+    cards = [{"front": f"v. {n}", "back": f"Vers {n}", "sound": "none"} for n in (1, 2)]
+    made = {"deck": {"deck": "x", "cards": cards}, "read_aloud": True}
+    (answers / f"{name}.json").write_text(json.dumps(made), encoding="utf-8")
+    code, kept = run(monkeypatch, lessons, "--only", name, "--reuse", str(answers.parent), "--prompt", "recitation")
+    assert code == 1 and [False, "to be heard, but every card silent"] in kept["lessons"][name]["checks"]
+
+
 def test_a_long_answer_is_not_typed_in_a_lesson_of_typed_ones(lessons, monkeypatch, capsys):
     """The app has short answers typed and long ones said: neither note type fails the check."""
     name = "pc-1-espagnol-famille"
