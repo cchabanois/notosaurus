@@ -86,6 +86,9 @@ drawing of our own, on a wooden table (Poly Haven's `dark_wooden_planks`, CC0).
 The French dictation one: a passage of Victor Hugo's *Les Misérables* (public domain, its text as on
 Wikisource), an exercise book and a drawing of our own (the cloth: Poly Haven's `fabric_pattern_05`,
 CC0), its sounds the relay's voice; one unchecked fun fact taken out, one explanation reworded.
+The French recitation one: Arthur Rimbaud's *Le Dormeur du val* (public domain, its text as in two editions
+on Wikisource), an exercise book and a drawing of our own (the table: Poly Haven's `oak_veneer_01`, CC0), its
+sounds the relay's voice; one inexact fun fact taken out.
 
 ## Two modes
 
