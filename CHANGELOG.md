@@ -9,6 +9,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Added
 
+- Android: the eight example lessons in English, also shown in German, Spanish, Italian and Portuguese.
 - Android: in a language without its own example lessons, the English ones are shown.
 - Android: an eighth example lesson, the time in Spanish, made without a photo (in French).
 - Android: a sixth example lesson, a dictation with its sounds (in French).
