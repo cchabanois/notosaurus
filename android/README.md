@@ -89,6 +89,8 @@ CC0), its sounds the relay's voice; one unchecked fun fact taken out, one explan
 The French recitation one: Arthur Rimbaud's *Le Dormeur du val* (public domain, its text as in two editions
 on Wikisource), an exercise book and a drawing of our own (the table: Poly Haven's `oak_veneer_01`, CC0), its
 sounds the relay's voice; one inexact fun fact taken out.
+The French routine one (the time and the daily routine in Spanish): no photo, made from its instructions alone,
+its clocks drawn by the app, its sounds the relay's voice; one fun fact reworded (the age of the "instituto").
 
 ## Two modes
 

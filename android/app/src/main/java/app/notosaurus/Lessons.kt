@@ -96,7 +96,7 @@ class Lessons(private val root: File) {
         staged(id) { dir ->
             for ((path, data) in files) dir.resolve(path).apply { parentFile!!.mkdirs() }.writeBytesSafely(data)
             val date = JsonPrimitive(LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS).minusSeconds(1L + rank).toString())
-            write(JsonObject(DEFAULTS + content + mapOf("id" to JsonPrimitive(id), "photo_count" to JsonPrimitive(1), "created_at" to date, "updated_at" to date)), dir)
+            write(JsonObject(DEFAULTS + content + mapOf("id" to JsonPrimitive(id), "photo_count" to JsonPrimitive(if (Example.PHOTO in files) 1 else 0), "created_at" to date, "updated_at" to date)), dir)
         }
         id
     }

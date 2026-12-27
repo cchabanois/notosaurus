@@ -158,6 +158,22 @@ class ExampleTest : LocalServerTestBase() {
         assertEquals("nothing asked of the relay", 0, relay.requestCount)
     }
 
+    /** Made from its instructions alone: no photo, its clocks and sounds there. */
+    @Test
+    fun theRoutineHasNoPhoto() = app { client ->
+        examples["index.json"] = """["routine"]""".toByteArray()
+        client.post("/api/welcome") { page() }
+        val id = client.follow("fr").added().single()
+        val lesson = client.get("/api/lessons/$id") { page() }.json().jsonObject
+        assertEquals("0", lesson["photo_count"]!!.jsonPrimitive.content)
+        assertEquals(HttpStatusCode.NotFound, client.get("/api/lessons/$id/photos/1") { page() }.status)
+        assertEquals(13, lesson.cards().size)
+        for (card in lesson.cards()) assertEquals(HttpStatusCode.OK, client.get("/api/lessons/$id/pictures/${card.string("picture")}") { page() }.status)
+        client.sendLesson(id, voice = lesson.string("voice"))
+        assertEquals(14, anki.sounds.size)
+        assertEquals("nothing asked of the relay", 0, relay.requestCount)
+    }
+
     /** What makes it the user's: another language leaves it as it is, and adds none. */
     private fun theirs(change: suspend HttpClient.(String) -> Unit) = app { client ->
         client.post("/api/welcome") { page() }
@@ -221,6 +237,7 @@ class ExampleTest : LocalServerTestBase() {
         for (folder in folders) {
             val lesson = json.parseToJsonElement(folder.resolve("lesson.json").readText()).jsonObject
             val cards = lesson.cards()
+            assertEquals("${folder.name}: its photo", folder.name != "routine", folder.resolve(Example.PHOTO).isFile)
             assertEquals(folder.name, cards.size, cards.map { it.string("id") }.filter { it.isNotEmpty() }.distinct().size)
             val named = cards.flatMap { card ->
                 val sources = ((card["picture_source"] as? JsonObject)?.get("sources") as? JsonArray).orEmpty().map { it.jsonObject.string("file") }
