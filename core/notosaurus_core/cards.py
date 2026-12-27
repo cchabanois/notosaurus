@@ -160,12 +160,21 @@ SUBDECK_MOST = 100
 
 
 def without_repeats(cards: list[Card]) -> list[Card]:
-    """The cards once each (the same front, back and label's place: never useful twice), and
-    each card's first TAGS_MOST tags, no part of the deck named by a text (SUBDECK_MOST)."""
-    seen: set[tuple[str, str, str]] = set()
+    """The cards once each (the same front, back, label's place, choices and figure asked about:
+    never useful twice), and each card's first TAGS_MOST tags, no part of the deck named by a
+    text (SUBDECK_MOST)."""
+    seen: set[tuple] = set()
     kept: list[Card] = []
     for card in cards:
-        key = (text_key(card.front), text_key(card.back), card.mask.model_dump_json() if card.mask else "")
+        key = (
+            text_key(card.front),
+            text_key(card.back),
+            card.mask.model_dump_json() if card.mask else "",
+            frozenset(text_key(choice) for choice in card.choices),
+            # On the question, it is what is asked about (three angles, each to say acute or not);
+            # with the answer, it only illustrates it
+            "" if card.picture_on_back else text_key(card.figure),
+        )
         if key in seen:
             continue
         seen.add(key)

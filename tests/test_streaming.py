@@ -224,7 +224,8 @@ def test_two_answers_without_end_are_said(monkeypatch):
 
 
 def test_a_long_lesson_is_not_one_without_end():
-    """Cards alike but for their picture, a few written twice, a long explanation: all read."""
+    """Cards alike but for their picture or their choices, a few written twice, a long
+    explanation: all read."""
     stream = CardStream()
     for n in range(300):
         card = {
@@ -237,6 +238,10 @@ def test_a_long_lesson_is_not_one_without_end():
         }
         assert stream.feed(('{"cards": [' if not n else ",") + json.dumps(card)) == [card]
         assert not stream.endless
+    for n in range(calls.REPEATS_MOST * 2):
+        asked = {"front": "Quelle phrase est au passé composé ?", "back": "J'ai mangé.", "choices": [f"Phrase {n}"]}
+        stream.feed("," + json.dumps(asked))
+    assert not stream.endless
     for _ in range(calls.REPEATS_MOST - 1):
         stream.feed("," + json.dumps(card))
     assert not stream.endless

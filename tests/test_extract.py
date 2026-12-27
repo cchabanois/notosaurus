@@ -698,6 +698,25 @@ def test_a_label_on_another_place_is_no_repeat():
     assert [c.mask.n for c in without_repeats(cards) if c.mask] == [18, 19]
 
 
+def test_a_question_asked_of_another_figure_or_other_choices_is_no_repeat():
+    """Three angles, each to say acute or not: the first alone was kept, without a word."""
+    from notosaurus_core.cards import without_repeats
+    from notosaurus_core.models import Card
+
+    def figures(**more):
+        asked = {"front": "Cet angle est-il aigu ou obtus ?", "back": "aigu", **more}
+        cards = [Card(**asked, figure=f"un angle de {n}°") for n in (30, 50, 30)]
+        return [c.figure for c in without_repeats(cards)]
+
+    assert figures() == ["un angle de 30°", "un angle de 50°"]
+    assert figures(picture_on_back=True) == ["un angle de 30°"]  # the same question, the same answer
+
+    asked = {"front": "Quelle phrase est au passé composé ?", "back": "J'ai mangé."}
+    choices = [["Je mange.", "Je mangeais."], ["Il finit.", "Il finira."], ["Je mangeais.", "Je mange."]]
+    kept = without_repeats([Card(**asked, choices=c) for c in choices])
+    assert [c.choices for c in kept] == choices[:2]  # the same ones in another order: a repeat
+
+
 def test_the_ai_asked_for_tags_only_when_the_instructions_want_some(monkeypatch):
     """A card's tags were a list nothing asked to fill: the AI caught in a loop on it (1,866
     and 2,420 tags on a card, the lesson's other cards never written). Left out of the
