@@ -1,0 +1,187 @@
+{
+ "deck": "Maths::Volumes",
+ "choice": "Volume formulas: one card per formula with an exact figure of the corresponding solid on the back.",
+ "prompt": "Look at the lesson and choose the most useful cards to review it:\n- vocabulary of a language: one card per word or phrase, front in my language, back in the language being learned;\n- a lesson (history, science, geography…): short questions / answers, or fill in the blanks for the sentences to remember;\n- formulas: one card per formula (front: what it calculates, back: the formula);\n- a notion a figure makes clear (geometry, or any figure of the lesson): cards with an exact figure when it helps;\n- data and measures (a table of counts or of measures, a statistics chart, an experiment's curve): cards that make you read them, front: the chart or the curve redrawn with the lesson's own values and a question (a value, the highest, how it changes, a frequency, an angle), back: the answer; never a made-up value;\n- a diagram with labels (on the drawing, joined to it, or in a list beside it whose numbers are on the drawing), or a printed, readable map with names written on their places (cities, regions, rivers, seas…): to complete, one card per label or name;\n- a diagram that only illustrates a definition or a notion written beside it, even by one particular case: not to complete, no card for its labels, but redrawn with them on the back of that notion's card;\n- a dictation to prepare (a text or a list of words to learn to spell): dictation cards only, for the whole lesson; for each word, front: a short sentence using it, the word replaced by \"…\", back: the word alone; for a text, one card per sentence, and for a sentence of more than twelve words, one card per meaningful group of words, of twelve words at most, front: \"Sentence 1\", \"Sentence 2\"… in the text's order, back: the sentence or group of words, exactly as in the text, with its punctuation;\n- a verb's conjugation in my own language (not in a language being learned): a single card per verb and tense, front: \"Conjugate “…”\" and the tense, back: every form the lesson gives, with its pronoun, in its order, separated by commas, info: the endings; answer not typed;\n- a table to know by heart (declension, conjugation in a language being learned, irregular verbs…): one card per cell, except the one the model word comes from (its base form) (front: the model word and the cell's headings, back: the cell, info: the ending), or one per row when each row is a different word (front: the first item and, in brackets, the other columns' headings, back: those columns separated by commas); typed answer;\n- dates and landmarks (a timeline, dates to remember): one card per landmark, front: the event, back: its date, info: the century; with the reverse card;\n- countries or regions sorted into groups (alliances, blocs, empires, unions): when the text says which ones, one card per group, front: which countries make it up, back: those countries; when only a map of the lesson shows them, a single card for all the groups, front: what these groups are, back: their names; in both cases, even with no map in the lesson, on the back a geographical map where each of the lesson's groups has its colour and its legend, with only the countries the lesson puts in it, named one by one in its description, in the year it gives;\n- properties and theorems (a property or a theorem the lesson names or boxes: “… theorem”, “Property”): a card name → full statement (“If …, then …”), written with what the lesson says (its conditions, its conclusion), a card hypotheses → conclusion, the converse on its own when the lesson gives it; info: what it is for;\n- notions shown with examples (figures of speech, word classes or grammatical functions…): one card per example of the lesson, front: a short question saying what to recognise, then the example, back: the notion, info: its definition; never a made-up example;\n- a text to learn by heart (a poem, a recitation, a speech; not a dictation): one card per line from the second, front: the title, the line number and the two lines before, back: the line, a stanza's start said on the front; one card title → first line; the exact text; read aloud;\nFor each part of the lesson, take the case of the list that describes it and follow its form to the letter: as many cards as it says, its fronts and backs, its extra cards; questions / answers only for what no case describes.\nMix them if the page holds several of these, but a dictation to prepare: then it alone.\nSay in one sentence what you chose.",
+ "cards": [
+  {
+   "front": "What is the formula for the volume of a cuboid (rectangular prism)?",
+   "back": "\\(V = l \\times w \\times h\\)",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "A cuboid (rectangular prism) in perspective with length l along the front horizontal edge, width w along the receding edge, and height h along the vertical edge.",
+   "figure_kind": "solid",
+   "fun_fact": "",
+   "explanation": "You multiply the area of the rectangular base (\\(l \\times w\\)) by the height (\\(h\\)) to fill the whole 3D space.",
+   "mnemonic": "",
+   "picture_on_back": true,
+   "sound": "none",
+   "doubt": null,
+   "page": 1,
+   "picture": "picture-2f81c5a497c2-d62d4669.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-2f81c5a497c2-d62d4669.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "2f81c5a497c2",
+   "voice": ""
+  },
+  {
+   "front": "What is the formula for the volume of a cylinder?",
+   "back": "\\(V = \\pi \\times r^2 \\times h\\)",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "A vertical cylinder with height h marked along its central axis and base radius r marked from the centre of the bottom circular base to its edge, with a right-angle symbol between the height and radius.",
+   "figure_kind": "solid",
+   "fun_fact": "",
+   "explanation": "It is the area of the circular base (\\(\\pi r^2\\)) multiplied by the height (\\(h\\)).",
+   "mnemonic": "",
+   "picture_on_back": true,
+   "sound": "none",
+   "doubt": null,
+   "page": 1,
+   "picture": "picture-80d3f55466d6-5dea4032.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-80d3f55466d6-5dea4032.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "80d3f55466d6",
+   "voice": ""
+  },
+  {
+   "front": "What is the formula for the volume of a pyramid?",
+   "back": "\\(V = \\frac{B \\times h}{3}\\)",
+   "choices": [],
+   "fixed_order": false,
+   "info": "B: area of the base",
+   "subdeck": "",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "A pyramid with base area B and vertical height h dropped perpendicularly from the apex to the base.",
+   "figure_kind": "solid",
+   "fun_fact": "A pyramid has exactly one third the volume of a prism with the same base and height.",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": true,
+   "sound": "none",
+   "doubt": null,
+   "page": 1,
+   "picture": "picture-536e5538eff9-9f378248.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-536e5538eff9-9f378248.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "536e5538eff9",
+   "voice": ""
+  },
+  {
+   "front": "What is the formula for the volume of a cone?",
+   "back": "\\(V = \\frac{\\pi \\times r^2 \\times h}{3}\\)",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "A cone with vertical height h from the apex perpendicular to the circular base, and base radius r marked with a right-angle symbol.",
+   "figure_kind": "solid",
+   "fun_fact": "",
+   "explanation": "A cone is like a circular pyramid, so its volume is one third of the cylinder with the same base (\\(\\pi r^2\\)) and height (\\(h\\)).",
+   "mnemonic": "",
+   "picture_on_back": true,
+   "sound": "none",
+   "doubt": null,
+   "page": 1,
+   "picture": "picture-90f28b75606f-eb6055ef.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-90f28b75606f-eb6055ef.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "90f28b75606f",
+   "voice": ""
+  }
+ ]
+}

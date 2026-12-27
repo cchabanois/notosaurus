@@ -1,0 +1,594 @@
+{
+ "deck": "Spanish::Time and daily routine",
+ "voice": "es-ES-Chirp3-HD-Aoede",
+ "rate": "-10%",
+ "choice": "",
+ "prompt": "The time and the daily routine in Spanish (Spain), Year 8.\n1. The time: one clock per card, with \"¿Qué hora es?\". On the back, the time in full words in Spanish; in info, the rule to remember, in English. Times: 1:00, 3:00, 4:20, 7:15, 8:30, 9:45, 10:50.\n2. The routine: from English to Spanish, with a clock. I get up at 7 am, I have breakfast at 7:30 am, I go to school (el instituto) at 8 am, I have lunch at 2 pm, I have dinner at 9 pm, I go to bed at 10 pm.",
+ "cards": [
+  {
+   "front": "¿Qué hora es?",
+   "back": "Es la una.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "Use \"es la\" for one o'clock (singular).",
+   "subdeck": "The time",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "A clock showing 1:00",
+   "figure_kind": "clock",
+   "fun_fact": "Spain is geographically aligned with Greenwich Mean Time, but has followed Central European Time since 1940.",
+   "explanation": "Because one hour is singular, we say \"Es la una\" instead of \"Son las\".",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-bf6efa4d4478-52cc85bc.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-bf6efa4d4478-52cc85bc.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "bf6efa4d4478",
+   "voice": ""
+  },
+  {
+   "front": "¿Qué hora es?",
+   "back": "Son las tres.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "Use \"son las\" for all hours except one (plural).",
+   "subdeck": "The time",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "A clock showing 3:00",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "All hours from two onwards are plural, so use \"Son las\".",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-882057e464a0-1586177e.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-882057e464a0-1586177e.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "882057e464a0",
+   "voice": ""
+  },
+  {
+   "front": "¿Qué hora es?",
+   "back": "Son las cuatro y veinte.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "Use \"y\" to add minutes past the hour.",
+   "subdeck": "The time",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "A clock showing 4:20",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-cfe0d5277fa4-18c9e21d.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-cfe0d5277fa4-18c9e21d.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "cfe0d5277fa4",
+   "voice": ""
+  },
+  {
+   "front": "¿Qué hora es?",
+   "back": "Son las siete y cuarto.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "Use \"cuarto\" (quarter) for 15 minutes past.",
+   "subdeck": "The time",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "A clock showing 7:15",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "\"Cuarto\" means a quarter of an hour (15 minutes).",
+   "mnemonic": "\"Cuarto\" comes from the Latin \"quartus\", meaning fourth part.",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-6aca60e5fa7d-3dd5231d.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-6aca60e5fa7d-3dd5231d.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "6aca60e5fa7d",
+   "voice": ""
+  },
+  {
+   "front": "¿Qué hora es?",
+   "back": "Son las ocho y media.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "Use \"media\" (half) for 30 minutes past.",
+   "subdeck": "The time",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "A clock showing 8:30",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "\"Media\" means half past the hour (30 minutes).",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-002afde6d4d6-15156767.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-002afde6d4d6-15156767.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "002afde6d4d6",
+   "voice": ""
+  },
+  {
+   "front": "¿Qué hora es?",
+   "back": "Son las diez menos cuarto.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "After half past, state the next hour and subtract minutes with \"menos\".",
+   "subdeck": "The time",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "A clock showing 9:45",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "At 9:45, you count toward the next hour (10) and subtract 15 minutes: \"menos cuarto\".",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-234165cae12b-62b0c0b1.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-234165cae12b-62b0c0b1.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "234165cae12b",
+   "voice": ""
+  },
+  {
+   "front": "¿Qué hora es?",
+   "back": "Son las once menos diez.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "State the upcoming hour and subtract with \"menos diez\" (10 to).",
+   "subdeck": "The time",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "A clock showing 10:50",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "Past the half-hour mark, Spanish looks forward to the next hour and subtracts the remaining minutes.",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-ea63df01ecfe-eb50b258.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-ea63df01ecfe-eb50b258.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "ea63df01ecfe",
+   "voice": ""
+  },
+  {
+   "front": "I get up at 7 am",
+   "back": "Me levanto a las siete de la mañana.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "Daily routine",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "A clock showing 7:00",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "\"Levantarse\" is a reflexive verb, so you need the reflexive pronoun \"me\" before the verb.",
+   "mnemonic": "\"Levantar\" shares the same root as the English verb \"to elevate\" (to raise up).",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-3b803ba2c28d-cbe5d21b.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-3b803ba2c28d-cbe5d21b.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "3b803ba2c28d",
+   "voice": ""
+  },
+  {
+   "front": "I have breakfast at 7:30 am",
+   "back": "Desayuno a las siete y media de la mañana.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "Daily routine",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "A clock showing 7:30",
+   "figure_kind": "clock",
+   "fun_fact": "A typical breakfast in Spain often includes \"pan con tomate\" (toasted bread rubbed with fresh tomato and olive oil) or \"churros\".",
+   "explanation": "",
+   "mnemonic": "\"Des-ayuno\" literally means \"un-fasting\", exactly like the English \"break-fast\".",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-f5ed6ffd3578-a1975f0f.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-f5ed6ffd3578-a1975f0f.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "f5ed6ffd3578",
+   "voice": ""
+  },
+  {
+   "front": "I go to school at 8 am",
+   "back": "Voy al instituto a las ocho de la mañana.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "Daily routine",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "A clock showing 8:00",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "\"A\" plus \"el\" contracts into \"al\": \"a + el instituto = al instituto\".",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-d399f1c3e56b-02c5e891.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-d399f1c3e56b-02c5e891.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "d399f1c3e56b",
+   "voice": ""
+  },
+  {
+   "front": "I have lunch at 2 pm",
+   "back": "Como a las dos de la tarde.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "Daily routine",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "A clock showing 2:00",
+   "figure_kind": "clock",
+   "fun_fact": "Lunch (\"la comida\") is the main meal of the day in Spain and is traditionally eaten between 2:00 pm and 3:30 pm.",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-54e54688fce5-ea205b51.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-54e54688fce5-ea205b51.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "54e54688fce5",
+   "voice": ""
+  },
+  {
+   "front": "I have dinner at 9 pm",
+   "back": "Ceno a las nueve de la noche.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "Daily routine",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "A clock showing 9:00",
+   "figure_kind": "clock",
+   "fun_fact": "People in Spain generally have dinner later than most Europeans, usually between 9:00 pm and 10:30 pm.",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-0540c66bbdfe-0acd0cb6.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-0540c66bbdfe-0acd0cb6.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "0540c66bbdfe",
+   "voice": ""
+  },
+  {
+   "front": "I go to bed at 10 pm",
+   "back": "Me acuesto a las diez de la noche.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "Daily routine",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "A clock showing 10:00",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "\"Acostarse\" is a stem-changing verb: the \"o\" changes to \"ue\" in the present tense (\"me acuesto\").",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-c751eacb1d80-e6f6b1d8.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-c751eacb1d80-e6f6b1d8.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "c751eacb1d80",
+   "voice": ""
+  }
+ ]
+}
