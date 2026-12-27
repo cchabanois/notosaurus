@@ -67,7 +67,7 @@ Alpine.js and MathJax come with the page (`static/vendor/`), so it works offline
 them, so none is asked of the relay), among the lessons from the first launch on, in the page's language
 (`Example.kt`: when each is added, takes another language's place, or is the user's). A lesson has
 the same name in every language; `index.json` lists the names in their order, the first one opened
-after the welcome. A language is added by its folders alone, and may lack some. `ExampleTest`
+after the welcome. A language is added by its folders alone, and may lack some: the English ones are then shown. `ExampleTest`
 checks that each is whole.
 
 A page written for each (never a pupil's, nor a book's), its facts checked, its cards made by
