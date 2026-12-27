@@ -63,6 +63,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Fixed
 
+- With the app in Portuguese, the cards are written in Brazil's Portuguese, no longer mixed with Portugal's.
 - A card's preview no longer numbers its gaps when they are all hidden together ("1lava and 1ash").
 - A lesson in several parts no longer fails, or stops after one card, because the AI lost itself in a part's name; what the instructions ask for in a card's extra info is filled in more reliably.
 - 🔊 A poem to recite is always read aloud: it sometimes came out without any sound.
