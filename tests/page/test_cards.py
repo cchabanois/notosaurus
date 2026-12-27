@@ -481,6 +481,24 @@ def test_cancel_while_a_card_correction_is_dictated(page):
     sync_api.expect(page.locator(".error")).to_be_hidden()
 
 
+def test_multiple_choice_wrong_answers_shown_in_the_list(page):
+    """In the list, under the right answer, smaller than it; nothing to add or remove one there."""
+    generate_free(page, "QCM sur la Révolution")
+    first = page.locator(".flash").first
+    wrong = first.locator(".choice .math-preview.shown")
+    sync_api.expect(wrong).to_have_text(["1715", "1799", "1804"])
+    back = first.locator(".math-preview.back.shown")
+    for n in range(3):
+        sync_api.expect(wrong.nth(n)).to_be_visible()
+        assert wrong.nth(n).bounding_box()["y"] > back.bounding_box()["y"]
+    size = "e => parseFloat(getComputedStyle(e).fontSize)"
+    assert wrong.first.evaluate(size) < back.evaluate(size)
+    sync_api.expect(first.get_by_role("button", name="+ mauvaise réponse")).to_be_hidden()
+    sync_api.expect(first.get_by_role("button", name="Retirer cette réponse").first).to_be_hidden()
+    open_card(first)
+    sync_api.expect(first.get_by_role("button", name="+ mauvaise réponse")).to_be_visible()
+
+
 def test_multiple_choice_wrong_answers_edited(page):
     generate_free(page, "QCM sur la Révolution")
     first = page.locator(".flash").first

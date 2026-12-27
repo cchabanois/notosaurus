@@ -205,11 +205,15 @@ body:has(.flash.editing) { overflow: hidden; }  /* the list behind it stays wher
 .cards.compact .flash:not(.editing, .peek) { position: relative; cursor: pointer; flex-wrap: wrap; gap: .3rem .6rem;
   align-items: flex-start; }
 /* None of its actions but 🔊, beside its back (heard there, the card not opened) */
-.cards.compact .flash:not(.editing, .peek) :is(.flash-actions, .choices, .meta, .fun-fact, .card-help, .card-fix-open,
+.cards.compact .flash:not(.editing, .peek) :is(.flash-actions, .meta, .fun-fact, .card-help, .card-fix-open,
   .explain, .figure-check-row, .figure-check) { display: none; }
 .cards.compact .flash:not(.editing, .peek) .flash-body { flex: 1 1 0; }
 .cards.compact .flash:not(.editing, .peek) .math-preview.shown { display: -webkit-box; -webkit-line-clamp: 2;
   -webkit-box-orient: vertical; overflow: hidden; }
+/* A multiple choice's wrong answers under the right one, small, side by side while they fit */
+.cards.compact .flash:not(.editing, .peek) .choices { display: flex; flex-wrap: wrap; gap: 0 .9rem; font-size: .85rem; }
+.cards.compact .flash:not(.editing, .peek) .choice { min-width: 0; max-width: 100%; }
+.cards.compact .flash:not(.editing, .peek) .choice .math-preview { flex: 0 1 auto; font-size: inherit; }
 /* Its picture where Anki shows it, smaller: above the front, or after the back */
 .cards.compact .flash:not(.editing, .peek) .card-picture { flex: 1 0 100%; justify-content: center; margin: 0; }
 .cards.compact .flash:not(.editing, .peek) .card-picture img { width: 120px; height: auto; max-height: 120px; }
