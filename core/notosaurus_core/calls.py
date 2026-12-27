@@ -166,8 +166,9 @@ class CardStream:
     def feed(self, more: str) -> list[dict]:
         cards = self._completed(more)
         for card in cards:
-            # What it shows: a question asked of several figures or labels is no repeat
-            key = json.dumps([card.get(k) for k in ("front", "back", "mask", "figure", "picture_prompt")])
+            # What it shows: a question asked of several figures, labels or choices is no repeat
+            shown = ("front", "back", "choices", "mask", "figure", "picture_prompt")
+            key = json.dumps([card.get(k) for k in shown])
             self._repeats += key in self._seen
             self._seen.add(key)
         return cards
