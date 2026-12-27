@@ -143,6 +143,11 @@ async def extract_cards(
         result = await _fuller(result, lambda: asked(options.quick), on_card)
     plain_cards(result.cards)  # a tag the AI wrote all the same would show as it is
     result.cards = without_repeats(result.cards)  # an AI caught in a loop
+    if result.read_aloud and all(c.sound == "none" for c in result.cards):
+        # To be heard, yet every card silenced (seen: a French poem to recite, its lines in the
+        # pupil's own language): as usual, their backs read
+        for card in result.cards:
+            card.sound = ""
     # Numbered among this call's photos (lessons.completed: the lesson's); none for a client
     # that doesn't number them so
     pages_within(result.cards, len(images) if options.card_pages else 0)

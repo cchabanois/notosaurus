@@ -3,6 +3,7 @@ decks the AI is told about, the PDF pages' text, the fun facts, the AI correctio
 
 import json
 
+import pytest
 from conftest import extract_lesson
 from helpers import run
 
@@ -812,6 +813,28 @@ def test_few_cards_are_not_asked_again_when_they_are_expected(monkeypatch):
     ):
         asked, *_ = _answers(monkeypatch, backs)
         assert _made(**options) == backs and len(asked) == 1
+
+
+@pytest.mark.parametrize(
+    ("read_aloud", "said", "kept"),
+    [
+        (True, ["none", "none"], ["", ""]),  # to be heard, yet all silent
+        (True, ["none", "back"], ["none", "back"]),  # some silent: the AI's choice
+        (False, ["none", "none"], ["none", "none"]),
+    ],
+)
+def test_a_text_to_be_heard_is_never_silent_altogether(monkeypatch, read_aloud, said, kept):
+    """A French poem to recite, read aloud: the AI at times silenced each of its lines, as a
+    back in the pupil's own language."""
+    from notosaurus_core.config import AIConfig
+
+    async def answer(s, images, text, schema, *args, **options):
+        cards = [{"front": f"v. {n}", "back": f"Vers {n}", "sound": sound} for n, sound in enumerate(said, 1)]
+        return schema.model_validate({"deck": "Poème", "cards": cards, "read_aloud": read_aloud})
+
+    monkeypatch.setattr(ai, "_ask_provider", answer)
+    found = run(llm.extract_cards(AIConfig(), [], "Récitation, lue à voix haute"))
+    assert [c.sound for c in found.deck.cards] == kept
 
 
 def test_the_ai_s_notes_never_name_a_part_of_the_deck():

@@ -467,6 +467,8 @@ def check(
         ]
         if words:
             results.append((not heard, "no rule read aloud" + (f" (read: {heard[:3]})" if heard else "")))
+        if own_language_heard(asked, made) and cards and all(c.get("sound") == "none" for c in cards):
+            results.append((False, "to be heard, but every card silent"))
         wrong = [b for b in sorted(said_silent) if not any(w in b for w in words)]
         if wrong:
             results.append((False if words else None, f"silent, as the AI said: {wrong[:3]}"))
