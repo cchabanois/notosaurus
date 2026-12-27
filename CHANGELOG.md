@@ -9,6 +9,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Added
 
+- 📱 **An example lesson** in the Android app: at the first launch, a lesson already made opens, with its photo, its cards and its maps, to see the result before making your own. It uses no credit and doesn't start the free trial. In French for now.
 - Maps: a wall, a closed border or a front line drawn exactly on the border it follows (the Iron Curtain, the Korean demilitarized zone); Berlin divided in two, with its Wall.
 - "Automatic" adds a map to the cards about countries sorted into groups: alliances, blocs, empires.
 - Charts of measures draw their error bars when the description gives their uncertainties (± on the values, on one axis or both).
