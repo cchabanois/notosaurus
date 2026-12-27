@@ -35,7 +35,10 @@ function docsUrl(page = "") {
   return DOCS + lang + (page ? `${page}/` : "");
 }
 
+// Reads the store's `version`: whatever shows a text, $t() or a method calling this, is rendered
+// again when the language changes.
 function t(key, params = {}) {
+  globalThis.Alpine?.store?.("i18n")?.version;
   let value = lookup(I18N.messages, key) ?? lookup(I18N.fallback, key);
   if (value && typeof value === "object" && "count" in params) {
     value = value[new Intl.PluralRules(I18N.lang).select(params.count)] ?? value.other;
@@ -156,17 +159,16 @@ async function setLanguage(choice) {
   await useLanguage(choice || I18N.auto);
   const store = Alpine.store("i18n");
   Object.assign(store, { choice, lang: I18N.lang });
-  store.version++;  // re-renders every $t()
+  store.version++;  // re-renders every text (t())
   document.dispatchEvent(new CustomEvent("i18n:changed", { detail: I18N.lang }));
 }
 
 document.addEventListener("alpine:init", () => {
-  // Reading `version` makes every $t() re-render when the messages change.
+  // Reading `version` (t() does) re-renders what shows a text when the messages change.
   Alpine.store("i18n", { ready: false, version: 0, lang: "en", choice: "", auto: "en", available: [], names: {} });
-  const track = () => Alpine.store("i18n").version;
-  Alpine.magic("t", () => (key, params) => (track(), t(key, params)));
-  Alpine.magic("th", () => (key, params) => (track(), tHtml(key, params)));
-  Alpine.magic("docs", () => (page) => (track(), docsUrl(page)));
+  Alpine.magic("t", () => t);
+  Alpine.magic("th", () => tHtml);
+  Alpine.magic("docs", () => (page) => (Alpine.store("i18n").version, docsUrl(page)));
   i18nReady.then(() => {
     const { lang, choice, auto, available, names } = I18N;
     Object.assign(Alpine.store("i18n"), { ready: true, lang, choice, auto, available, names });

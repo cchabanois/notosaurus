@@ -55,6 +55,15 @@ def test_a_childs_class_typed_freely_the_countrys_suggested(page):
     assert (child["grade"], child["decks"]) == ("Maths Sup", "Léa::Maths Sup")
 
 
+def test_the_tests_button_follows_the_language(page):
+    """Its label comes from a method, not from $t(): another language chosen, it is said in it too."""
+    generate_free(page, FRONT_PROMPT)
+    button = page.locator("button.copy-lesson", has_text="📝")
+    sync_api.expect(button).to_have_text("📝 Préparer un contrôle…")
+    page.evaluate("setLanguage('es')")
+    sync_api.expect(button).to_have_text("📝 Preparar un examen…")
+
+
 def test_a_tests_lessons_sent_from_its_sheet(page):
     """Lessons of a test not in Anki yet: sent from the test's sheet, one or all, without
     opening each."""
