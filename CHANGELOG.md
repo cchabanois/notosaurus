@@ -9,6 +9,8 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Added
 
+- Android: a sixth example lesson, a dictation with its sounds (in French).
+- Android: a seventh example lesson, a poem to recite with its sounds (in French).
 - Android: a fifth example lesson, a volcano's diagram to label and sentences with gaps (in French).
 - Android: a fourth example lesson, a science quiz on the states of water (in French).
 - 📐 **A third example lesson** in the Android app: maths, the volumes of four solids, each formula with its figure. In French for now.
@@ -56,6 +58,8 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Fixed
 
+- A lesson in several parts no longer fails, or stops after one card, because the AI lost itself in a part's name; what the instructions ask for in a card's extra info is filled in more reliably.
+- 🔊 A poem to recite is always read aloud: it sometimes came out without any sound.
 - A lesson that sometimes took minutes and ended in "answer cut off": the AI writing without end is stopped within seconds and asked again.
 - The "Prepare for a test…" button changes language with the page, without opening it again.
 - Figures: a solid's base given by its area or its name ("a pyramid of base B") has it written on the base, tinted, no longer along an edge or left out.

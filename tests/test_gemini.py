@@ -203,7 +203,7 @@ def _assert_light_request(request, schema, rules):
     assert model == "gemini-3.8-flash"
     assert config.system_instruction == rules
     assert config.response_mime_type == "application/json"
-    assert config.response_json_schema == schema.model_json_schema()
+    assert config.response_json_schema == gemini._in_order(schema.model_json_schema())
     assert config.thinking_config.thinking_level == types.ThinkingLevel.MINIMAL  # light: thinks as little as it can
     assert config.automatic_function_calling.disable and config.safety_settings  # the stricter filters too
     assert len(contents) == 1 and isinstance(contents[0], str)  # text only, no photo
@@ -263,7 +263,7 @@ def test_check_figure_with_gemini(monkeypatch):
     (_, contents, config) = fake.calls[0]
     assert config.system_instruction == figure_making.CHECK_RULES
     assert config.thinking_config.thinking_level == types.ThinkingLevel.MINIMAL  # light
-    assert config.response_json_schema == figure_making.Checked.model_json_schema()
+    assert config.response_json_schema == gemini._in_order(figure_making.Checked.model_json_schema())
     picture = contents[0]
     assert picture.inline_data.mime_type == "image/png" and picture.inline_data.data.startswith(b"\x89PNG")
     assert contents[-1] == "Description: a right triangle ABC"
@@ -491,6 +491,28 @@ def test_one_models_answer_is_recorded():
         ("gemini", "gemini-3.8-flash", 100, 25)  # the thinking billed too
     ]
     assert run(recorded(Scripted(a=503), "a")) == []  # no answer, nothing paid
+
+
+def test_a_card_s_part_is_written_first_and_every_field_in_its_order(monkeypatch):
+    """Left to the end of a card, the part's name got Gemini's notes, without end; left free
+    of the order, it skipped fields it was asked for (a card's info)."""
+    seen = []
+
+    async def answer(request, models, routes=None):
+        seen.append(request.config.response_json_schema)
+        return _response(text='{"deck": "D", "cards": [{"front": "a", "back": "b"}]}')
+
+    monkeypatch.setattr(gemini, "_fallback", answer)
+    found = run(llm.extract_cards(AIConfig(gemini_api_key="k"), [], "FR → ES"))
+    assert found.deck.cards[0].subdeck == ""  # an answer without it still read
+    card = seen[0]["$defs"]["Card"]
+    assert card["propertyOrdering"] == list(card["properties"]) and card["propertyOrdering"][:3] == [
+        "subdeck",
+        "front",
+        "back",
+    ]
+    assert "subdeck" in card["required"]
+    assert seen[0]["propertyOrdering"][:2] == ["refused", "cards"]
 
 
 def _response(text=SVG, finish=types.FinishReason.STOP, block_reason=None, candidates=True):
