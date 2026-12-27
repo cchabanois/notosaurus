@@ -1163,7 +1163,7 @@
       "interrupted": "The connection to {provider} dropped while it was answering: try again.",
       "empty_answer": "{provider} returned nothing (images refused or unreadable?).",
       "invalid_answer": "The model didn't return valid cards, try again.",
-      "truncated": "Answer cut off: too many cards at once, try with fewer pages.",
+      "truncated": "Answer cut off: too many cards at once. Try again, with fewer pages or asking for fewer cards.",
       "refused": "Request refused: Notosaurus only makes learning material suited to pupils.",
       "missing_url": "Enter the service address in the settings (⚙️).",
       "no_audio": "Dictation goes through Gemini: {provider} can't hear recordings.",

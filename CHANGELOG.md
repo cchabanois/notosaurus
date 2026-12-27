@@ -9,6 +9,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Added
 
+- Android: a fifth example lesson, a volcano's diagram to label and sentences with gaps (in French).
 - Android: a fourth example lesson, a science quiz on the states of water (in French).
 - 📐 **A third example lesson** in the Android app: maths, the volumes of four solids, each formula with its figure. In French for now.
 - 🔊 **A second example lesson** in the Android app: English vocabulary, the picture on the front, the word read aloud on the back. In French for now.
@@ -55,6 +56,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Fixed
 
+- A lesson that sometimes took minutes and ended in "answer cut off": the AI writing without end is stopped within seconds and asked again.
 - The "Prepare for a test…" button changes language with the page, without opening it again.
 - Figures: a solid's base given by its area or its name ("a pyramid of base B") has it written on the base, tinted, no longer along an edge or left out.
 - Automatic: a printed map with its names (cities, rivers, seas…) is a map to complete again, one card per name, not questions about where each place is.
