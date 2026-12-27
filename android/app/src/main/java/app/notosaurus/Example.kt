@@ -113,7 +113,7 @@ class Example(
             val voice = lesson.string("voice")
             if (!Speech.reads(voice)) return emptyList()
             return json.decodeFromJsonElement(ListSerializer(Card.serializer()), lesson["cards"]!!)
-                .flatMap { Speech.spokenSides(it, dictation = false).toList() }.filter { it.isNotEmpty() }.distinct()
+                .flatMap { Speech.spokenSides(it, lesson.dictation()).toList() }.filter { it.isNotEmpty() }.distinct()
                 .map { "audio/${Speech.fileName(it, voice, lesson.string("rate"))}" }
         }
     }

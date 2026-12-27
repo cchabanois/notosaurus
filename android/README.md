@@ -83,6 +83,9 @@ French science one (the states of water, a quiz): the same exercise book (the cl
 `fabric_pattern_07`, CC0), its diagram our own; one inexact fun fact taken out of its cards.
 The French diagram one (a volcano in section: its labels hidden, sentences with gaps): a worksheet and a
 drawing of our own, on a wooden table (Poly Haven's `dark_wooden_planks`, CC0).
+The French dictation one: a passage of Victor Hugo's *Les Misérables* (public domain, its text as on
+Wikisource), an exercise book and a drawing of our own (the cloth: Poly Haven's `fabric_pattern_05`,
+CC0), its sounds the relay's voice; one unchecked fun fact taken out, one explanation reworded.
 
 ## Two modes
 

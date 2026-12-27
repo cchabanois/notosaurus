@@ -42,8 +42,8 @@ leçons, puis vous demande d'accepter sa [politique de confidentialité](../app-
 Une **leçon d'exemple**, déjà faite, s'ouvre ensuite : la photo d'une page et ses cartes, pour
 voir le résultat avant de faire quoi que ce soit. Elle ne demande rien à l'IA et ne démarre pas
 l'essai gratuit. Supprimez-la quand vous voulez : elle ne reviendra pas.
-Quatre autres sont dans **📚** : du vocabulaire anglais avec images et son, des maths avec formules
-et solides, un QCM de physique-chimie, et un schéma à légender.
+Cinq autres sont dans **📚** : du vocabulaire anglais avec images et son, des maths avec formules
+et solides, un QCM de physique-chimie, un schéma à légender, et une dictée.
 
 ## Votre première leçon
 
