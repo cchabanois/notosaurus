@@ -63,7 +63,8 @@ Alpine.js and MathJax come with the page (`static/vendor/`), so it works offline
 ### The example lessons
 
 `app/src/main/assets/examples/<language>/<name>/`: lessons already made (`lesson.json`,
-`page-1.jpg`, `images/`), among the lessons from the first launch on, in the page's language
+`page-1.jpg`, `images/`, and `audio/` when it has a voice: its sounds, named as `Speech` names
+them, so none is asked of the relay), among the lessons from the first launch on, in the page's language
 (`Example.kt`: when each is added, takes another language's place, or is the user's). A lesson has
 the same name in every language; `index.json` lists the names in their order, the first one opened
 after the welcome. A language is added by its folders alone, and may lack some. `ExampleTest`
@@ -73,7 +74,9 @@ A page written for each (never a pupil's, nor a book's), its facts checked, its 
 Notosaurus and their text left as the AI wrote it. The French history one: its page's "photo" is a
 computer image (Blender; the wood: Poly Haven's `oak_veneer_01`, CC0); its maps drawn by
 Notosaurus; its two photos, chosen by hand, are in the public domain (Ferdinand Schmutzer, about 1914;
-Agence Rol, 1915; Wikimedia Commons, their pages in `lesson.json`'s `picture_source`).
+Agence Rol, 1915; Wikimedia Commons, their pages in `lesson.json`'s `picture_source`). The French
+vocabulary one (English words): its photo made the same way, six of its pictures cut
+out of the page by the app, four drawn by the app's image model, its sounds read by the relay's default British voice.
 
 ## Two modes
 

@@ -1,5 +1,6 @@
 package app.notosaurus
 
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -8,7 +9,8 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * The example lessons: a few already made (their photo, their cards, their pictures), shipped
+ * The example lessons: a few already made (their photo, their cards, their pictures
+ * and sounds), shipped
  * with the app (assets/examples/), among the lessons from the first launch on, to see what
  * Notosaurus makes before making anything: no AI, no licence, no trial started.
  *
@@ -85,8 +87,9 @@ class Example(
         prefs[KEY] = JsonObject(states.mapValues { JsonPrimitive(it.value) }).toString()
     }
 
-    /** `name` in `language`: its lesson.json (saying its language) and its files, its photo and those
-     * its cards name. */
+    /** `name` in `language`: its lesson.json (saying its language) and its files: its photo, the pictures
+     * its cards name, and the sounds of those read aloud, where Speech looks for them (none asked
+     * of the relay). */
     private fun read(language: String, name: String): Pair<JsonObject, Map<String, ByteArray>>? {
         if (!LANGUAGE.matches(language)) return null
         val lesson = shipped("$language/$name/lesson.json")?.let { json.parseToJsonElement(it.decodeToString()).jsonObject } ?: return null
@@ -94,7 +97,7 @@ class Example(
             val origin = card["picture_source"] as? JsonObject
             listOf(card.string("picture")) + (origin?.get("sources") as? JsonArray).orEmpty().map { it.jsonObject.string("file") }
         }.filter { it.isNotEmpty() }.map { "images/$it" }
-        val files = (listOf("page-1.jpg") + pictures).associateWith { shipped("$language/$name/$it") ?: error("example $language/$name: no $it") }
+        val files = (listOf("page-1.jpg") + pictures + sounds(lesson)).associateWith { shipped("$language/$name/$it") ?: error("example $language/$name: no $it") }
         return JsonObject(lesson + (FIELD to JsonPrimitive(language))) to files
     }
 
@@ -104,5 +107,14 @@ class Example(
         const val AWAY = "-"
         const val OVER = "over"
         private val LANGUAGE = Regex("^[a-z]{2}$")
+
+        /** The files of the sounds of `lesson` (none without a voice), by their path in its folder. */
+        internal fun sounds(lesson: JsonObject): List<String> {
+            val voice = lesson.string("voice")
+            if (!Speech.reads(voice)) return emptyList()
+            return json.decodeFromJsonElement(ListSerializer(Card.serializer()), lesson["cards"]!!)
+                .flatMap { Speech.spokenSides(it, dictation = false).toList() }.filter { it.isNotEmpty() }.distinct()
+                .map { "audio/${Speech.fileName(it, voice, lesson.string("rate"))}" }
+        }
     }
 }
