@@ -1038,7 +1038,8 @@
       "saved": "Computer: {address}"
     },
     "transfer": {
-      "hint": "Un solo file con tutte le lezioni (foto, carte, immagini, suoni), i bambini, le verifiche e le sue istruzioni: per conservarle (Drive, la scheda SD…), o aprirle su un altro telefono o sul computer. Le schede già in AnkiDroid vi vengono ritrovate, mai doppie."
+      "hint": "Un solo file con tutte le lezioni (foto, carte, immagini, suoni), i bambini, le verifiche e le sue istruzioni: per conservarle (Drive, la scheda SD…), o aprirle su un altro telefono o sul computer. Le schede già in AnkiDroid vi vengono ritrovate, mai doppie.",
+      "none": "Nessuna lezione in {name}: le lezioni di esempio che non ha modificato non sono incluse. Contiene i bambini, le verifiche e le sue istruzioni."
     },
     "data": {
       "title": "🗂️ Lezioni su questo telefono",

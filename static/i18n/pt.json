@@ -1038,7 +1038,8 @@
       "saved": "Computador: {address}"
     },
     "transfer": {
-      "hint": "Um só arquivo com todas as lições (fotos, cartões, imagens, sons), as crianças, as provas e as suas instruções: para salvá-las (Drive, o cartão SD…), ou abri-las em outro celular ou no computador. Os cartões que já estão no AnkiDroid são reencontrados lá, nunca em duplicado."
+      "hint": "Um só arquivo com todas as lições (fotos, cartões, imagens, sons), as crianças, as provas e as suas instruções: para salvá-las (Drive, o cartão SD…), ou abri-las em outro celular ou no computador. Os cartões que já estão no AnkiDroid são reencontrados lá, nunca em duplicado.",
+      "none": "Nenhuma lição em {name}: as lições de exemplo que você não alterou não são incluídas. Ele contém as crianças, as provas e as suas instruções."
     },
     "data": {
       "title": "🗂️ Lições neste celular",

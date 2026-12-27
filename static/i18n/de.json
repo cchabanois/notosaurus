@@ -1038,7 +1038,8 @@
       "saved": "Computer: {address}"
     },
     "transfer": {
-      "hint": "Eine Datei mit allen Lektionen (Fotos, Karten, Bilder, Töne), den Kindern, den Tests und Ihren Anweisungen: zum Aufbewahren (Drive, SD-Karte…) oder um sie auf einem anderen Telefon oder am Computer zu öffnen. Ihre Karten, die schon in AnkiDroid sind, werden dort wiedergefunden, nie doppelt."
+      "hint": "Eine Datei mit allen Lektionen (Fotos, Karten, Bilder, Töne), den Kindern, den Tests und Ihren Anweisungen: zum Aufbewahren (Drive, SD-Karte…) oder um sie auf einem anderen Telefon oder am Computer zu öffnen. Ihre Karten, die schon in AnkiDroid sind, werden dort wiedergefunden, nie doppelt.",
+      "none": "Keine Lektion in {name}: Die Beispiellektionen, die Sie nicht geändert haben, sind nicht enthalten. Die Datei enthält die Kinder, die Tests und Ihre Anweisungen."
     },
     "data": {
       "title": "🗂️ Lektionen auf diesem Handy",

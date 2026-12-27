@@ -1038,7 +1038,8 @@
       "saved": "Ordinateur : {address}"
     },
     "transfer": {
-      "hint": "Un seul fichier avec toutes les leçons (photos, cartes, images, sons), les enfants, les contrôles et vos consignes : pour les garder (Drive, carte SD…), ou les ouvrir sur un autre téléphone ou sur l'ordinateur. Ses cartes déjà dans AnkiDroid y sont retrouvées, sans doublon."
+      "hint": "Un seul fichier avec toutes les leçons (photos, cartes, images, sons), les enfants, les contrôles et vos consignes : pour les garder (Drive, carte SD…), ou les ouvrir sur un autre téléphone ou sur l'ordinateur. Ses cartes déjà dans AnkiDroid y sont retrouvées, sans doublon.",
+      "none": "Aucune leçon dans {name} : les leçons d'exemple que vous n'avez pas modifiées n'y sont pas mises. Il contient les enfants, les contrôles et vos consignes."
     },
     "data": {
       "title": "🗂️ Leçons sur ce téléphone",

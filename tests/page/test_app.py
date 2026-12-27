@@ -316,6 +316,19 @@ def test_the_example_lessons_hidden_then_shown_again(page):
     page.wait_for_function(f"{APP}.examplesHidden === false")
 
 
+def test_android_an_export_without_a_lesson_says_so(page):
+    """The examples nothing was done with are left out: with them alone, "Lessons exported"
+    was said of a file without any."""
+    android_settings(page, {})
+    exported = {"lessons": 0, "name": "notosaurus.zip"}
+    page.route("**/api/admin/transfer/export", lambda route: route.fulfill(json=exported))
+    page.get_by_role("button", name="Exporter mes leçons").click()
+    sync_api.expect(page.get_by_text("Aucune leçon dans notosaurus.zip")).to_be_visible()
+    exported["lessons"] = 2
+    page.get_by_role("button", name="Exporter mes leçons").click()
+    sync_api.expect(page.get_by_text("Leçons exportées dans notosaurus.zip.")).to_be_visible()
+
+
 def test_the_example_lesson_follows_the_pages_language(page):
     """Another language chosen: its example open in the other's place; none in it: a new lesson."""
     ids, told = with_example(page)
