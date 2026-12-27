@@ -1163,7 +1163,7 @@
       "interrupted": "La connexion à {provider} a été coupée pendant sa réponse : réessayez.",
       "empty_answer": "{provider} n'a rien renvoyé (images refusées ou illisibles ?).",
       "invalid_answer": "Le modèle n'a pas renvoyé de cartes valides, réessayez.",
-      "truncated": "Réponse tronquée : trop de cartes d'un coup, essayez avec moins de pages.",
+      "truncated": "Réponse tronquée : trop de cartes d'un coup. Réessayez, avec moins de pages ou en demandant moins de cartes.",
       "refused": "Demande refusée : Notosaurus ne fait que des cartes pour apprendre, adaptées à des élèves.",
       "missing_url": "Indiquez l'adresse du service dans les réglages (⚙️).",
       "no_audio": "La dictée passe par Gemini : {provider} n'entend pas les enregistrements.",

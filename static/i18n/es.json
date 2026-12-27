@@ -1163,7 +1163,7 @@
       "interrupted": "La conexión con {provider} se cortó mientras respondía: inténtalo de nuevo.",
       "empty_answer": "{provider} no ha devuelto nada (¿imágenes rechazadas o ilegibles?).",
       "invalid_answer": "El modelo no ha devuelto tarjetas válidas, vuelve a intentarlo.",
-      "truncated": "Respuesta cortada: demasiadas tarjetas a la vez, prueba con menos páginas.",
+      "truncated": "Respuesta cortada: demasiadas tarjetas a la vez. Vuelve a intentarlo, con menos páginas o pidiendo menos tarjetas.",
       "refused": "Solicitud rechazada: Notosaurus solo crea material de estudio adecuado para alumnos.",
       "missing_url": "Indica la dirección del servicio en los ajustes (⚙️).",
       "no_audio": "El dictado pasa por Gemini: {provider} no oye las grabaciones.",
