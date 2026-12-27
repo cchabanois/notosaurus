@@ -40,9 +40,9 @@ pede que você aceite a sua [política de privacidade](../app-privacy/):
 
 Em seguida, abre-se uma **lição de exemplo**, já pronta: a foto de uma página e seus cartões, para
 ver o resultado antes de fazer qualquer coisa. Ela não pede nada à IA nem inicia o teste gratuito.
-Exclua-a quando quiser: ela não volta. Há outras sete em **📚**: vocabulário de francês com
-imagens e som, matemática com fórmulas e sólidos, um quiz de ciências, um esquema para completar, um ditado, um poema para recitar e as horas em espanhol, feita sem foto. (Elas estão em inglês e em francês: em outro idioma,
-aparecem as inglesas.)
+Exclua-a quando quiser: ela não volta. Há outras sete em **📚**: vocabulário de inglês com
+imagens e som, matemática com fórmulas e sólidos, um quiz de ciências, um esquema para completar, um ditado, um poema para recitar e as horas em espanhol, feita sem foto.
+Cada idioma do app tem as suas.
 
 Os exemplos têm uma seção própria em **📚**, **Exemplos**, abaixo das suas lições: **Ocultar** a retira
 sem excluir nada; ficam os exemplos que você alterou, enviou ao Anki ou colocou em uma prova. Para

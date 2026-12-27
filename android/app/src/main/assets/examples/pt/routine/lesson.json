@@ -1,0 +1,594 @@
+{
+ "deck": "Espanhol::As horas e a rotina diária",
+ "voice": "es-ES-Chirp3-HD-Aoede",
+ "rate": "-10%",
+ "choice": "",
+ "prompt": "As horas e a rotina diária em espanhol (da Espanha), nível 7º ano.\n1. As horas: um relógio por cartão, com “¿Qué hora es?”. No verso, a hora por extenso em espanhol; em info, a regra a lembrar, em português. Horas: 1:00, 3:00, 4:20, 7:15, 8:30, 9:45, 10:50.\n2. A rotina: do português para o espanhol, com um relógio. Eu me levanto às 7 h, tomo café da manhã às 7h30, vou à escola (el instituto) às 8 h, almoço às 14 h, janto às 21 h, vou dormir às 22 h.",
+ "cards": [
+  {
+   "front": "¿Qué hora es?",
+   "back": "Es la una.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "Usa-se \"es la\" no singular apenas para a uma.",
+   "subdeck": "Las horas",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Um relógio analógico marcando exatamente 1:00.",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "Para a 1h usamos o verbo e o artigo no singular (es la), enquanto para todas as outras horas usamos o plural (son las).",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "both",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-fb324567a6a3-52cc85bc.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-fb324567a6a3-52cc85bc.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "fb324567a6a3",
+   "voice": ""
+  },
+  {
+   "front": "¿Qué hora es?",
+   "back": "Son las tres.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "Usa-se \"son las\" no plural para todas as horas a partir das duas.",
+   "subdeck": "Las horas",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Um relógio analógico marcando exatamente 3:00.",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "both",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-28ffaedb22fb-1586177e.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-28ffaedb22fb-1586177e.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "28ffaedb22fb",
+   "voice": ""
+  },
+  {
+   "front": "¿Qué hora es?",
+   "back": "Son las cuatro y veinte.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "Na primeira metade da hora, somam-se os minutos com \"y\".",
+   "subdeck": "Las horas",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Um relógio analógico marcando 4:20.",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "both",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-682417cd4a76-18c9e21d.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-682417cd4a76-18c9e21d.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "682417cd4a76",
+   "voice": ""
+  },
+  {
+   "front": "¿Qué hora es?",
+   "back": "Son las siete y cuarto.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "Para 15 minutos, usa-se \"y cuarto\".",
+   "subdeck": "Las horas",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Um relógio analógico marcando 7:15.",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "Diz-se \"cuarto\" porque 15 minutos correspondem a um quarto de uma hora inteira de 60 minutos.",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "both",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-baff70854793-3dd5231d.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-baff70854793-3dd5231d.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "baff70854793",
+   "voice": ""
+  },
+  {
+   "front": "¿Qué hora es?",
+   "back": "Son las ocho y media.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "Para 30 minutos, usa-se \"y media\".",
+   "subdeck": "Las horas",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Um relógio analógico marcando 8:30.",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "both",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-562c5997c856-15156767.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-562c5997c856-15156767.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "562c5997c856",
+   "voice": ""
+  },
+  {
+   "front": "¿Qué hora es?",
+   "back": "Son las diez menos cuarto.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "Passando da meia hora, diz-se a hora seguinte menos os minutos que faltam (\"menos cuarto\").",
+   "subdeck": "Las horas",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Um relógio analógico marcando 9:45.",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "Em espanhol, depois dos 30 minutos, diz-se a hora seguinte menos os minutos que faltam para chegar a ela.",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "both",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-6bef44a5e55d-62b0c0b1.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-6bef44a5e55d-62b0c0b1.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "6bef44a5e55d",
+   "voice": ""
+  },
+  {
+   "front": "¿Qué hora es?",
+   "back": "Son las once menos diez.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "Refere-se à hora seguinte menos os minutos que faltam (\"menos diez\").",
+   "subdeck": "Las horas",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Um relógio analógico marcando 10:50.",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "both",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-5b620579b7cb-eb50b258.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-5b620579b7cb-eb50b258.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "5b620579b7cb",
+   "voice": ""
+  },
+  {
+   "front": "Eu me levanto às 7 h.",
+   "back": "Me levanto a las siete.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "La rutina diaria",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Um relógio analógico marcando 7:00.",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-3bc04970620a-cbe5d21b.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-3bc04970620a-cbe5d21b.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "3bc04970620a",
+   "voice": ""
+  },
+  {
+   "front": "Tomo café da manhã às 7h30.",
+   "back": "Desayuno a las siete y media.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "La rutina diaria",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Um relógio analógico marcando 7:30.",
+   "figure_kind": "clock",
+   "fun_fact": "A palavra \"desayuno\" vem de quebrar o jejum da noite (des-ayuno), tal como \"breakfast\" em inglês.",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-74533bab7a3a-a1975f0f.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-74533bab7a3a-a1975f0f.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "74533bab7a3a",
+   "voice": ""
+  },
+  {
+   "front": "Vou à escola às 8 h.",
+   "back": "Voy al instituto a las ocho.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "La rutina diaria",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Um relógio analógico marcando 8:00.",
+   "figure_kind": "clock",
+   "fun_fact": "Na Espanha, a escola de ensino fundamental II e ensino médio é chamada habitualmente de \"instituto\" (ou IES).",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-b0196aeb08d4-02c5e891.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-b0196aeb08d4-02c5e891.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "b0196aeb08d4",
+   "voice": ""
+  },
+  {
+   "front": "Almoço às 14 h.",
+   "back": "Como a las dos.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "La rutina diaria",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Um relógio analógico marcando 2:00.",
+   "figure_kind": "clock",
+   "fun_fact": "Na Espanha, o almoço costuma acontecer bem mais tarde do que em outros países, por volta das 14h ou 15h.",
+   "explanation": "Na Espanha, o verbo \"comer\" é o mais usado habitualmente no dia a dia para se referir especificamente à refeição do almoço.",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-d8d3a5d3019a-ea205b51.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-d8d3a5d3019a-ea205b51.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "d8d3a5d3019a",
+   "voice": ""
+  },
+  {
+   "front": "Janto às 21 h.",
+   "back": "Ceno a las nueve.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "La rutina diaria",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Um relógio analógico marcando 9:00.",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-c0c379a1be71-0acd0cb6.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-c0c379a1be71-0acd0cb6.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "c0c379a1be71",
+   "voice": ""
+  },
+  {
+   "front": "Vou dormir às 22 h.",
+   "back": "Me voy a dormir a las diez.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "La rutina diaria",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Um relógio analógico marcando 10:00.",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-ff520ec43829-e6f6b1d8.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-ff520ec43829-e6f6b1d8.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "ff520ec43829",
+   "voice": ""
+  }
+ ]
+}

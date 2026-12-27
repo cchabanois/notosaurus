@@ -38,9 +38,9 @@ accettare la sua [informativa sulla privacy](../app-privacy/):
 
 Poi si apre una **lezione di esempio**, già fatta: la foto di una pagina e le sue carte, per
 vedere il risultato prima di fare qualsiasi cosa. Non chiede nulla all'IA e non avvia la prova
-gratuita. Eliminala quando vuoi: non tornerà. Altre sette sono in **📚**: vocabolario francese con
-immagini e audio, matematica con formule e solidi, un quiz di scienze, uno schema da completare, un dettato, una poesia da recitare e l'ora in spagnolo, fatta senza foto. (Sono in inglese e in francese: in un'altra lingua
-compaiono quelle inglesi.)
+gratuita. Eliminala quando vuoi: non tornerà. Altre sette sono in **📚**: vocabolario inglese con
+immagini e audio, matematica con formule e solidi, un quiz di scienze, uno schema da completare, un dettato, una poesia da recitare e l'ora in spagnolo, fatta senza foto.
+Ogni lingua dell'app ha le sue.
 
 Gli esempi hanno una sezione tutta loro in **📚**, **Esempi**, sotto le tue lezioni: **Nascondi** la
 toglie senza eliminare nulla; restano gli esempi che hai modificato, inviato ad Anki o messo in una

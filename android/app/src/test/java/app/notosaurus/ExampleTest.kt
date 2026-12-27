@@ -87,11 +87,11 @@ class ExampleTest : LocalServerTestBase() {
         val italian = client.follow("it")
         assertEquals(mapOf(french to italian.added().single()), italian.removed())
         assertEquals(listOf("Storia::Prova"), client.lessons().map { it.string("deck") })
-        // None in German: the English one, the same one for every language without its own
-        val english = client.follow("de")
+        // None in Dutch: the English one, the same one for every language without its own
+        val english = client.follow("nl")
         assertEquals(mapOf(italian.added().single() to english.added().single()), english.removed())
         assertEquals(listOf("History::Test"), client.decks())
-        for (language in listOf("de", "es", "en")) assertEquals(language, emptyList<String>(), client.follow(language).added())
+        for (language in listOf("nl", "pl", "en")) assertEquals(language, emptyList<String>(), client.follow(language).added())
         assertEquals(english.added(), client.lessons().map { it.string("id") })
         assertEquals(english.added().toSet(), client.follow("fr").removed().keys)
         assertEquals(listOf("fr"), client.lessons().map { it.string("example") })
@@ -197,7 +197,7 @@ class ExampleTest : LocalServerTestBase() {
     fun theEnglishOnesInALanguageWithoutAny() = app { client ->
         examples.clear()
         client.post("/api/welcome") { page() }
-        assertEquals(8, client.follow("de").added().size)
+        assertEquals(8, client.follow("nl").added().size)
         assertEquals(setOf("en"), client.lessons().map { it.string("example") }.toSet())
         val poem = client.get("/api/lessons/${client.lessons().single { it.string("deck") == "English::The Tyger" }.string("id")}") { page() }.json().jsonObject
         client.sendLesson(poem.string("id"), voice = poem.string("voice"))
@@ -264,7 +264,7 @@ class ExampleTest : LocalServerTestBase() {
         val names = json.parseToJsonElement(root.resolve("index.json").readText()).jsonArray.map { it.jsonPrimitive.content }
         val folders = root.listFiles()!!.filter { it.isDirectory }.flatMap { it.listFiles()!!.toList() }
         assertEquals("each in index.json", names.toSet(), folders.map { it.name }.toSet())
-        for (language in listOf("fr", Example.FALLBACK)) assertEquals(language, names.toSet(), root.resolve(language).list()!!.toSet())
+        for (language in listOf("fr", "en", "de", "es", "it", "pt")) assertEquals(language, names.toSet(), root.resolve(language).list()!!.toSet())
         for (folder in folders) {
             val lesson = json.parseToJsonElement(folder.resolve("lesson.json").readText()).jsonObject
             val cards = lesson.cards()

@@ -1,0 +1,594 @@
+{
+ "deck": "Spanisch::Uhrzeit und Tagesablauf",
+ "voice": "es-ES-Chirp3-HD-Aoede",
+ "rate": "-10%",
+ "choice": "",
+ "prompt": "Die Uhrzeit und der Tagesablauf auf Spanisch (Spanien), Klasse 7.\n1. Die Uhrzeit: eine Uhr pro Karte, mit „¿Qué hora es?“. Auf der Rückseite die Uhrzeit in ganzen Wörtern auf Spanisch; in der Info die Regel, die man sich merken muss, auf Deutsch. Uhrzeiten: 1:00, 3:00, 4:20, 7:15, 8:30, 9:45, 10:50.\n2. Der Tagesablauf: vom Deutschen ins Spanische, mit einer Uhr. Ich stehe um 7 Uhr auf, ich frühstücke um 7:30 Uhr, ich gehe um 8 Uhr in die Schule (el instituto), ich esse um 14 Uhr zu Mittag, ich esse um 21 Uhr zu Abend, ich gehe um 22 Uhr ins Bett.",
+ "cards": [
+  {
+   "front": "¿Qué hora es?",
+   "back": "Es la una.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "Bei 1 Uhr steht die Einzahl: Es la una (nicht son las).",
+   "subdeck": "La hora",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "a clock showing 1:00",
+   "figure_kind": "clock",
+   "fun_fact": "Im Spanischen ist die Stunde weiblich (la hora), deshalb heißt es la una und nicht el uno.",
+   "explanation": "Weil es sich um genau eine Stunde handelt, verwendest du die Einzahl mit dem Verb ser: es la una.",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-120150b7c150-52cc85bc.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-120150b7c150-52cc85bc.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "120150b7c150",
+   "voice": ""
+  },
+  {
+   "front": "¿Qué hora es?",
+   "back": "Son las tres.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "Ab 2 Uhr steht die Mehrzahl: Son las...",
+   "subdeck": "La hora",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "a clock showing 3:00",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-8143b913f1fa-1586177e.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-8143b913f1fa-1586177e.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "8143b913f1fa",
+   "voice": ""
+  },
+  {
+   "front": "¿Qué hora es?",
+   "back": "Son las cuatro y veinte.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "Minuten nach der vollen Stunde werden mit y angehängt.",
+   "subdeck": "La hora",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "a clock showing 4:20",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-fc42d550b6ea-18c9e21d.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-fc42d550b6ea-18c9e21d.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "fc42d550b6ea",
+   "voice": ""
+  },
+  {
+   "front": "¿Qué hora es?",
+   "back": "Son las siete y cuarto.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "Viertel nach heißt y cuarto (ohne Artikel un).",
+   "subdeck": "La hora",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "a clock showing 7:15",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "Pass auf die Verwechslung auf: cuatro ist die Zahl 4, aber cuarto bedeutet das Viertel.",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-521e1ae4b85a-3dd5231d.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-521e1ae4b85a-3dd5231d.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "521e1ae4b85a",
+   "voice": ""
+  },
+  {
+   "front": "¿Qué hora es?",
+   "back": "Son las ocho y media.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "Halb wird mit y media ausgedrückt (bezogen auf die aktuelle Stunde, nicht die nächste wie im Deutschen).",
+   "subdeck": "La hora",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "a clock showing 8:30",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "Im Spanischen denkst du zurück zur angebrochenen Stunde: 8:30 ist acht plus eine halbe Stunde (ocho y media), während man im Deutschen schon halb neun sagt.",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-71e97ec67fbb-15156767.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-71e97ec67fbb-15156767.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "71e97ec67fbb",
+   "voice": ""
+  },
+  {
+   "front": "¿Qué hora es?",
+   "back": "Son las diez menos cuarto.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "In der zweiten halben Stunde zieht man die Minuten von der nächsten Stunde mit menos ab.",
+   "subdeck": "La hora",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "a clock showing 9:45",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "Ab der 31. Minute rundest du auf die nächste volle Stunde auf (zehn) und ziehst die fehlenden Minuten mit menos ab.",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-6d794a8e1dc1-62b0c0b1.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-6d794a8e1dc1-62b0c0b1.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "6d794a8e1dc1",
+   "voice": ""
+  },
+  {
+   "front": "¿Qué hora es?",
+   "back": "Son las once menos diez.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "10 Minuten vor der nächsten Stunde: Nächste Stunde + menos + Minuten.",
+   "subdeck": "La hora",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "a clock showing 10:50",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-d96b26bdd912-eb50b258.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-d96b26bdd912-eb50b258.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "d96b26bdd912",
+   "voice": ""
+  },
+  {
+   "front": "Ich stehe um 7 Uhr auf.",
+   "back": "Me levanto a las siete.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "La rutina diaria",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "a clock showing 7:00",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "Uhrzeitangaben bei Handlungen brauchen die Präposition a: a las siete bedeutet um sieben Uhr.",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-21a1fb650fa3-cbe5d21b.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-21a1fb650fa3-cbe5d21b.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "21a1fb650fa3",
+   "voice": ""
+  },
+  {
+   "front": "Ich frühstücke um 7:30 Uhr.",
+   "back": "Desayuno a las siete y media.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "La rutina diaria",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "a clock showing 7:30",
+   "figure_kind": "clock",
+   "fun_fact": "Das Wort desayunar setzt sich aus des- (ent-) und ayuno (Fasten) zusammen – du brichst also das nächtliche Fasten, genau wie im Englischen breakfast.",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-16d80a2b209b-a1975f0f.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-16d80a2b209b-a1975f0f.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "16d80a2b209b",
+   "voice": ""
+  },
+  {
+   "front": "Ich gehe um 8 Uhr in die Schule.",
+   "back": "Voy al instituto a las ocho.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "La rutina diaria",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "a clock showing 8:00",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "Die Präposition a und der Artikel el verschmelzen immer zu al (a + el instituto = al instituto).",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-4ce51ca89dce-02c5e891.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-4ce51ca89dce-02c5e891.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "4ce51ca89dce",
+   "voice": ""
+  },
+  {
+   "front": "Ich esse um 14 Uhr zu Mittag.",
+   "back": "Como a las dos.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "In Spanien wird im Alltag das 12-Stunden-Format verwendet: a las dos (de la tarde).",
+   "subdeck": "La rutina diaria",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "a clock showing 2:00",
+   "figure_kind": "clock",
+   "fun_fact": "In Spanien ist 14:00 Uhr oder sogar 14:30 Uhr die ganz normale Zeit für das Mittagessen (la comida), die Hauptmahlzeit des Tages.",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-dfa35689fb39-ea205b51.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-dfa35689fb39-ea205b51.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "dfa35689fb39",
+   "voice": ""
+  },
+  {
+   "front": "Ich esse um 21 Uhr zu Abend.",
+   "back": "Ceno a las nueve.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "In Spanien wird im Alltag das 12-Stunden-Format verwendet: a las nueve (de la noche).",
+   "subdeck": "La rutina diaria",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "a clock showing 9:00",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-9266eacb4dbd-0acd0cb6.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-9266eacb4dbd-0acd0cb6.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "9266eacb4dbd",
+   "voice": ""
+  },
+  {
+   "front": "Ich gehe um 22 Uhr ins Bett.",
+   "back": "Me voy a la cama a las diez.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "In Spanien wird im Alltag das 12-Stunden-Format verwendet: a las diez (de la noche).",
+   "subdeck": "La rutina diaria",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "a clock showing 10:00",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-89bf8d1f553c-e6f6b1d8.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-89bf8d1f553c-e6f6b1d8.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "89bf8d1f553c",
+   "voice": ""
+  }
+ ]
+}

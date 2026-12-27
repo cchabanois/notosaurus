@@ -1,0 +1,212 @@
+{
+ "deck": "Matemáticas::Los volúmenes",
+ "choice": "Fórmulas de volúmenes de cuerpos geométricos y un ejemplo de aplicación directa.",
+ "prompt": "Mira la lección y elige las tarjetas más útiles para repasarla:\n- vocabulario de un idioma: una tarjeta por palabra o expresión, anverso en mi idioma, reverso en el idioma que se estudia;\n- lección de una asignatura (historia, ciencias, geografía…): preguntas / respuestas cortas, o texto con huecos para las frases que hay que recordar;\n- fórmulas: una tarjeta por fórmula (anverso: lo que calcula, reverso: la fórmula);\n- una noción que una figura hace entender (geometría, o cualquier figura de la lección): tarjetas con una figura exacta cuando ayude;\n- datos y medidas (una tabla de frecuencias o de medidas, un gráfico estadístico, la curva de un experimento): tarjetas que hagan leerlos, anverso: el gráfico o la curva redibujado con los valores de la lección y una pregunta (un valor, el más alto, cómo cambia, una frecuencia, un ángulo), reverso: la respuesta; nunca un valor inventado;\n- esquema con rótulos (en el dibujo, unidos a él, o en una lista al lado cuyos números están en el dibujo), o mapa impreso y legible con nombres escritos en su lugar (ciudades, regiones, ríos, mares…): esquema o mapa mudo, una tarjeta por rótulo o nombre;\n- esquema que solo ilustra una definición o una noción escrita al lado, aunque sea con un caso particular: no es un esquema mudo, ninguna tarjeta para sus rótulos, sino redibujado con ellos en el reverso de la tarjeta de esa noción;\n- un dictado que preparar (un texto o una lista de palabras que hay que saber escribir): solo tarjetas de dictado, para toda la lección; para cada palabra, anverso: una frase corta que la usa, con la palabra sustituida por «…», reverso: la palabra sola; para un texto, una tarjeta por frase, y para una frase de más de doce palabras, una tarjeta por grupo de palabras con sentido, de doce palabras como máximo, anverso: «Frase 1», «Frase 2»… en el orden del texto, reverso: la frase o el grupo de palabras, exactamente como en el texto, con su puntuación;\n- conjugación de un verbo en mi lengua (no en una lengua que se estudia): una sola tarjeta por verbo y por tiempo, anverso: «Conjuga «…»» y el tiempo, reverso: todas las formas que da la lección, con sus pronombres, en su orden, separadas por comas, info: las terminaciones; respuesta no escrita;\n- una tabla para saber de memoria (declinación, conjugación de una lengua que se estudia, verbos irregulares…): una tarjeta por casilla, salvo la de la que sale la palabra modelo (su forma base) (anverso: la palabra modelo y los encabezados de la casilla, reverso: la casilla, info: la terminación), o una por fila si cada fila es una palabra distinta (anverso: el primer elemento y, entre paréntesis, los encabezados de las demás columnas, reverso: esas columnas separadas por comas); respuesta escrita;\n- fechas e hitos (una cronología, fechas que recordar): una tarjeta por hito, anverso: el acontecimiento, reverso: su fecha, info: el siglo; con la tarjeta inversa;\n- países o regiones clasificados en grupos (alianzas, bloques, imperios, uniones): cuando el texto dice cuáles, una tarjeta por grupo, anverso: qué países lo componen, reverso: esos países; cuando solo un mapa de la lección los muestra, una sola tarjeta para todos los grupos, anverso: cuáles son esos grupos, reverso: sus nombres; en ambos casos, aunque la lección no tenga mapa, en el reverso un mapa geográfico donde cada grupo de la lección tiene su color y su leyenda, solo con los países que la lección pone en él, nombrados uno a uno en su descripción, en el año que ella da;\n- propiedades y teoremas (una propiedad o un teorema que la lección nombra o enmarca: «Teorema de …», «Propiedad»): una tarjeta nombre → enunciado completo («Si …, entonces …»), escrito con lo que dice la lección (sus condiciones, su conclusión), una tarjeta hipótesis → conclusión, el recíproco aparte cuando la lección lo da; info: para qué sirve;\n- nociones ilustradas con ejemplos (figuras retóricas, categorías o funciones gramaticales…): una tarjeta por ejemplo de la lección, anverso: una pregunta corta que diga qué hay que reconocer, luego el ejemplo, reverso: la noción, info: su definición; nunca un ejemplo inventado;\n- un texto para aprender de memoria (poema, recitación, discurso; no un dictado): una tarjeta por verso a partir del segundo, anverso: el título, el número del verso y los dos versos anteriores, reverso: el verso, el comienzo de una estrofa dicho en el anverso; una tarjeta título → primer verso; el texto exacto; leído en voz alta;\nPara cada parte de la lección, toma el caso de la lista que la describe y sigue su forma al pie de la letra: tantas tarjetas como dice, sus anversos y reversos, sus tarjetas de más; preguntas / respuestas solo para lo que ningún caso describe.\nMézclalas si la página contiene varias de estas cosas, salvo un dictado que preparar: entonces solo el dictado.\nDi en una frase lo que has elegido.",
+ "cards": [
+  {
+   "front": "¿Cuál es la fórmula del volumen de un ortoedro (prisma rectangular) de aristas \\(a\\), \\(b\\) y \\(c\\)?",
+   "back": "\\[V = a \\cdot b \\cdot c\\]",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un ortoedro (prisma rectangular) en perspectiva caballera con las aristas marcadas: longitud inferior horizontal 'a', profundidad hacia atrás 'b' y arista vertical izquierda 'c'. Aristas ocultas en línea discontinua.",
+   "figure_kind": "solid",
+   "fun_fact": "",
+   "explanation": "El volumen de un prisma es el área de su base multiplicada por la altura: aquí la base es un rectángulo de área \\(a \\cdot b\\), que multiplicamos por la altura \\(c\\).",
+   "mnemonic": "",
+   "picture_on_back": true,
+   "sound": "none",
+   "doubt": null,
+   "page": 1,
+   "picture": "picture-35aa71cadfc9-6b00ac87.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-35aa71cadfc9-6b00ac87.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "35aa71cadfc9",
+   "voice": ""
+  },
+  {
+   "front": "¿Cuál es la fórmula del volumen de un cilindro de radio \\(r\\) y altura \\(h\\)?",
+   "back": "\\[V = \\pi \\cdot r^2 \\cdot h\\]",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un cilindro vertical en perspectiva. La base inferior muestra el radio 'r' desde el centro al borde con una línea discontinua roja y un ángulo recto con la altura. El eje central vertical de altura 'h' está en línea discontinua roja.",
+   "figure_kind": "solid",
+   "fun_fact": "Arquímedes demostró que el volumen de una esfera inscrita en un cilindro es exactamente dos tercios del volumen de dicho cilindro.",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": true,
+   "sound": "none",
+   "doubt": null,
+   "page": 1,
+   "picture": "picture-387dd7855e3c-a75f6204.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-387dd7855e3c-a75f6204.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "387dd7855e3c",
+   "voice": ""
+  },
+  {
+   "front": "¿Cuál es la fórmula del volumen de una pirámide?",
+   "back": "\\[V = \\frac{A_b \\cdot h}{3}\\]",
+   "choices": [],
+   "fixed_order": false,
+   "info": "\\(A_b\\): área de la base",
+   "subdeck": "",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Una pirámide de base cuadrangular en perspectiva con la base etiquetada como 'A_b'. La altura vertical discontinua 'h' va desde el vértice superior hasta el centro de la base, con marca de ángulo recto.",
+   "figure_kind": "solid",
+   "fun_fact": "",
+   "explanation": "Una pirámide ocupa exactamente la tercera parte del prisma con su misma base y su misma altura.",
+   "mnemonic": "",
+   "picture_on_back": true,
+   "sound": "none",
+   "doubt": null,
+   "page": 1,
+   "picture": "picture-cc8acc0fcac4-a0c15059.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-cc8acc0fcac4-a0c15059.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "cc8acc0fcac4",
+   "voice": ""
+  },
+  {
+   "front": "¿Cuál es la fórmula del volumen de un cono de radio \\(r\\) y altura \\(h\\)?",
+   "back": "\\[V = \\frac{\\pi \\cdot r^2 \\cdot h}{3}\\]",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un cono recto de revolución en perspectiva. La altura 'h' va desde el vértice superior hasta el centro de la base circular en línea discontinua roja. El radio 'r' va desde el centro al borde de la base, formando un ángulo recto con la altura.",
+   "figure_kind": "solid",
+   "fun_fact": "",
+   "explanation": "El cono es como una pirámide de base circular: su área de la base es \\(\\pi \\cdot r^2\\), por lo que su volumen es el del cilindro dividido entre 3.",
+   "mnemonic": "",
+   "picture_on_back": true,
+   "sound": "none",
+   "doubt": null,
+   "page": 1,
+   "picture": "picture-7cc66a01c39c-263caa5d.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-7cc66a01c39c-263caa5d.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "7cc66a01c39c",
+   "voice": ""
+  },
+  {
+   "front": "¿Cuál es el volumen de un cono de radio \\(3\\,\\text{cm}\\) y altura \\(5\\,\\text{cm}\\)?",
+   "back": "\\[15\\pi\\,\\text{cm}^3 \\approx 47{,}1\\,\\text{cm}^3\\]",
+   "choices": [],
+   "fixed_order": false,
+   "info": "Cálculo: \\(V = \\frac{\\pi \\cdot 3^2 \\cdot 5}{3} = \\frac{\\pi \\cdot 9 \\cdot 5}{3} = 15\\pi\\)",
+   "subdeck": "",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "",
+   "figure_kind": "",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "none",
+   "doubt": null,
+   "page": 1,
+   "picture": "",
+   "picture_source": null,
+   "id": "e6070e224b12",
+   "voice": ""
+  }
+ ]
+}

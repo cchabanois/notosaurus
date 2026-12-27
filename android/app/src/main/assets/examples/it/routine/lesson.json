@@ -1,0 +1,594 @@
+{
+ "deck": "Spagnolo::L’ora e la routine quotidiana",
+ "voice": "es-ES-Chirp3-HD-Aoede",
+ "rate": "-10%",
+ "choice": "",
+ "prompt": "L'ora e la routine quotidiana in spagnolo (Spagna), livello seconda media.\n1. L'ora: un orologio per carta, con “¿Qué hora es?”. Sul retro, l'ora in lettere in spagnolo; nelle info, la regola da ricordare, in italiano. Ore: 1:00, 3:00, 4:20, 7:15, 8:30, 9:45, 10:50.\n2. La routine: dall'italiano allo spagnolo, con un orologio. Mi alzo alle 7, faccio colazione alle 7:30, vado a scuola (el instituto) alle 8, pranzo alle 14, ceno alle 21, vado a letto alle 22.",
+ "cards": [
+  {
+   "front": "¿Qué hora es?",
+   "back": "Es la una.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "Si usa \"es la\" solo per l'una (singolare).",
+   "subdeck": "L'ora",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un orologio che segna le 1:00",
+   "figure_kind": "clock",
+   "fun_fact": "In spagnolo la parola \"hora\" deriva dal latino, proprio come in italiano, e l'h iniziale è sempre muta.",
+   "explanation": "L'una è l'unica ora singolare del giorno, per questo il verbo essere va al singolare: \"es la una\" anziché \"son las\".",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-c0729c760974-52cc85bc.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-c0729c760974-52cc85bc.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "c0729c760974",
+   "voice": ""
+  },
+  {
+   "front": "¿Qué hora es?",
+   "back": "Son las tres.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "Per tutte le ore tranne l'una si usa \"son las\" seguito dal numero cardinale.",
+   "subdeck": "L'ora",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un orologio che segna le 3:00",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-5b7e8ab69c82-1586177e.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-5b7e8ab69c82-1586177e.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "5b7e8ab69c82",
+   "voice": ""
+  },
+  {
+   "front": "¿Qué hora es?",
+   "back": "Son las cuatro y veinte.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "I minuti compresi tra l'ora esatta e la mezz'ora si aggiungono con \"y\".",
+   "subdeck": "L'ora",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un orologio che segna le 4:20",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-d2ca768958c6-18c9e21d.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-d2ca768958c6-18c9e21d.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "d2ca768958c6",
+   "voice": ""
+  },
+  {
+   "front": "¿Qué hora es?",
+   "back": "Son las siete y cuarto.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "I 15 minuti si dicono sempre \"y cuarto\" (senza articolo).",
+   "subdeck": "L'ora",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un orologio che segna le 7:15",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "Attento all'ordine delle lettere: il numero quattro è \"cuatro\", ma la frazione è \"cuarto\", proprio come in italiano.",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-c3e9de1fa57c-3dd5231d.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-c3e9de1fa57c-3dd5231d.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "c3e9de1fa57c",
+   "voice": ""
+  },
+  {
+   "front": "¿Qué hora es?",
+   "back": "Son las ocho y media.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "I 30 minuti si esprimono con \"y media\".",
+   "subdeck": "L'ora",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un orologio che segna le 8:30",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-8fb8ac371c7d-15156767.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-8fb8ac371c7d-15156767.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "8fb8ac371c7d",
+   "voice": ""
+  },
+  {
+   "front": "¿Qué hora es?",
+   "back": "Son las diez menos cuarto.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "Dai 31 ai 59 minuti si passa all'ora successiva e si sottraggono i minuti con \"menos\".",
+   "subdeck": "L'ora",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un orologio che segna le 9:45",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "Poiché mancano 15 minuti alle 10, si indica prima l'ora successiva (\"las diez\") e poi si toglie un quarto d'ora (\"menos cuarto\").",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-99480dc2b1c2-62b0c0b1.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-99480dc2b1c2-62b0c0b1.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "99480dc2b1c2",
+   "voice": ""
+  },
+  {
+   "front": "¿Qué hora es?",
+   "back": "Son las once menos diez.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "Quando mancano meno di 30 minuti all'ora successiva, si usa l'ora che deve scattare seguita da \"menos\" e dai minuti mancanti.",
+   "subdeck": "L'ora",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un orologio che segna le 10:50",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-88ec350cb874-eb50b258.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-88ec350cb874-eb50b258.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "88ec350cb874",
+   "voice": ""
+  },
+  {
+   "front": "Mi alzo alle 7.",
+   "back": "Me levanto a las siete.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "La routine",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un orologio che segna le 7:00",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-4766f955e6d8-cbe5d21b.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-4766f955e6d8-cbe5d21b.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "4766f955e6d8",
+   "voice": ""
+  },
+  {
+   "front": "Faccio colazione alle 7:30.",
+   "back": "Desayuno a las siete y media.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "La routine",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un orologio che segna le 7:30",
+   "figure_kind": "clock",
+   "fun_fact": "La parola \"desayuno\" significa letteralmente \"rompere il digiuno\" (ayuno) della notte, esattamente come \"breakfast\" in inglese.",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-eff18b68042d-a1975f0f.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-eff18b68042d-a1975f0f.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "eff18b68042d",
+   "voice": ""
+  },
+  {
+   "front": "Vado a scuola alle 8.",
+   "back": "Voy al instituto a las ocho.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "La routine",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un orologio che segna le 8:00",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "Ricorda la contrazione obbligatoria: \"a\" + \"el\" diventa sempre \"al\" (\"voy al instituto\").",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-6e58682e5542-02c5e891.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-6e58682e5542-02c5e891.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "6e58682e5542",
+   "voice": ""
+  },
+  {
+   "front": "Pranzo alle 14.",
+   "back": "Como a las dos.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "La routine",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un orologio che segna le 2:00",
+   "figure_kind": "clock",
+   "fun_fact": "In Spagna l'orario del pranzo è molto più tardo rispetto all'Italia: normalmente si pranza tra le 14:00 e le 15:30.",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-d10d72bceca5-ea205b51.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-d10d72bceca5-ea205b51.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "d10d72bceca5",
+   "voice": ""
+  },
+  {
+   "front": "Ceno alle 21.",
+   "back": "Ceno a las nueve.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "La routine",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un orologio che segna le 9:00",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "Nel linguaggio quotidiano spagnolo si usa il formato a 12 ore: le 21 diventano quindi semplicemente \"las nueve\".",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-285ad48291f9-0acd0cb6.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-285ad48291f9-0acd0cb6.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "285ad48291f9",
+   "voice": ""
+  },
+  {
+   "front": "Vado a letto alle 22.",
+   "back": "Me acuesto a las diez.",
+   "choices": [],
+   "fixed_order": false,
+   "info": "",
+   "subdeck": "La routine",
+   "tags": [],
+   "mask": null,
+   "picture_prompt": "",
+   "picture_search": "",
+   "figure": "Un orologio che segna le 10:00",
+   "figure_kind": "clock",
+   "fun_fact": "",
+   "explanation": "",
+   "mnemonic": "",
+   "picture_on_back": false,
+   "sound": "back",
+   "doubt": null,
+   "page": 0,
+   "picture": "picture-d60cac50edb1-e6f6b1d8.svg",
+   "picture_source": {
+    "source": "drawn",
+    "licence": "",
+    "page": "",
+    "author": "",
+    "licence_url": "",
+    "title": "",
+    "model": "gemini-3.8-flash",
+    "engine": "typst",
+    "made_with": [
+     "Typst 0.15.1",
+     "cetz 0.5.3"
+    ],
+    "careful": false,
+    "sources": [
+     {
+      "file": "picture-d60cac50edb1-e6f6b1d8.typ"
+     }
+    ],
+    "notes": []
+   },
+   "id": "d60cac50edb1",
+   "voice": ""
+  }
+ ]
+}

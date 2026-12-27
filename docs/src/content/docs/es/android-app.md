@@ -41,9 +41,9 @@ te pide que aceptes su [política de privacidad](../app-privacy/):
 
 Después se abre una **lección de ejemplo**, ya hecha: la foto de una página y sus tarjetas, para
 ver el resultado antes de hacer nada. No pide nada a la IA ni inicia la prueba gratuita. Elimínala
-cuando quieras: no volverá. Hay otras siete en **📚**: vocabulario de francés con
-imágenes y sonido, matemáticas con fórmulas y cuerpos geométricos, un cuestionario de ciencias, un esquema para completar, un dictado, un poema para recitar y la hora en español, hecha sin foto. (Están en inglés y en francés: en otro idioma,
-aparecen las inglesas.)
+cuando quieras: no volverá. Hay otras siete en **📚**: vocabulario de inglés con
+imágenes y sonido, matemáticas con fórmulas y cuerpos geométricos, un cuestionario de ciencias, un esquema para completar, un dictado, un poema para recitar y la hora en francés, hecha sin foto.
+Cada idioma de la aplicación tiene los suyos.
 
 Los ejemplos tienen su propia sección en **📚**, **Ejemplos**, debajo de tus lecciones: **Ocultar** la
 quita sin borrar nada; los ejemplos que hayas modificado, enviado a Anki o puesto en un examen se
