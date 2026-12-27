@@ -78,7 +78,9 @@ Agence Rol, 1915; Wikimedia Commons, their pages in `lesson.json`'s `picture_sou
 vocabulary one (English words): its photo made the same way, six of its pictures cut
 out of the page by the app, four drawn by the app's image model, its sounds read by the relay's default British voice. The
 French maths one (volumes): its "photo" an exercise book made in Blender too (the cloth: Poly Haven's `rough_linen`,
-CC0; the handwriting: Playwrite FR Moderne and Kalam, OFL), its solids drawn by Notosaurus.
+CC0; the handwriting: Playwrite FR Moderne and Kalam, OFL), its solids drawn by Notosaurus. The
+French science one (the states of water, a quiz): the same exercise book (the cloth: Poly Haven's
+`fabric_pattern_07`, CC0), its diagram our own; one inexact fun fact taken out of its cards.
 
 ## Two modes
 
