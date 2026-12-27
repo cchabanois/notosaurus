@@ -50,3 +50,12 @@ def scores(lessons: dict[str, dict]) -> dict[str, int]:
 
 def mean(of: dict[str, int]) -> int | None:
     return round(sum(of.values()) / len(of)) if of else None
+
+
+def overall(marks: dict[str, int], before: dict[str, int]) -> tuple[int | None, str]:
+    """The run's score, and what it is the mean of: compared with the run before over the lessons
+    judged in both alone."""
+    both = marks.keys() & before.keys()
+    now, then = (mean({name: of[name] for name in both}) for of in (marks, before))
+    said = f"the mean of {len(marks)} lessons"
+    return mean(marks), said + (f"; {now} against {then} before for the {len(both)} judged then too" if both else "")

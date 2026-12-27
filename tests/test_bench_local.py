@@ -121,7 +121,7 @@ def test_the_judge_fails_a_card_misread_and_compares_with_the_run_before(lessons
     # The table at the top: each lesson's score and a link to it, the run's mean
     cards = first["cards"]
     marks = [round(100 * (cards - 1) / cards), round(100 * cards / (cards + 1))]
-    assert list(kept["scores"].values()) == marks and f"score: {round(sum(marks) / 2)}/100" in report
+    assert list(kept["scores"].values()) == marks and f"<b>{round(sum(marks) / 2)}/100</b>" in report
     assert 'href="#pc-1-espagnol-famille"' in report and "id='pc-1-espagnol-famille'" in report
     assert all(f"<b>{mark}</b>" in report for mark in marks)
 
@@ -289,6 +289,35 @@ def test_media_shows_what_the_package_holds_and_never_pays_it_twice(lessons, mon
     assert "svg+xml" in (max((lessons / "runs").glob("2*")) / "report.html").read_text(encoding="utf-8")
 
 
+def test_each_lesson_s_cost_counts_its_pictures(lessons, monkeypatch, capsys):
+    """Its cards' and its pictures' costs apart, those of one that failed too, and their total."""
+    from notosaurus_core import pictures
+
+    async def made(s, images, prompt, options, on_card):
+        await llm.record(s, "fake", "demo", 1000, 1000, cost=0.1)
+        cards = [{"front": "la girafe", "back": "la madre", "picture_prompt": "a giraffe"}]
+        return llm.Extracted.model_validate({"deck": {"deck": "x", "cards": cards}, "turns": [], "frames": []})
+
+    async def draw_all(s, folder, cards, **options):
+        await llm.record(s, "fake", "demo", 1000, 1000, cost=0.25)
+        if len(paid := [*drawn, 1]) == 2:
+            raise RuntimeError("no picture")
+        drawn[:] = paid
+        return pictures.Drawn(1, None, [])
+
+    drawn = []
+    monkeypatch.setattr(llm, "extract_cards", made)
+    monkeypatch.setattr(pictures, "draw_all", draw_all)
+    _, kept = run(monkeypatch, lessons, "--media")
+    assert [(one["cost"], one["pictures_cost"]) for one in kept["lessons"].values()] == [(0.1, 0.25)] * 2
+    report = max((lessons / "runs").glob("2*/report.html")).read_text(encoding="utf-8")
+    assert "about 0.700 $: the cards 0.200 $, the pictures and figures 0.500 $" in report
+    assert report.count("<td>0.100 $</td><td>0.250 $</td><td>0.350 $</td>") == 2
+    assert (
+        "<td>2</td><td></td><td></td><td></td><td>0.200 $</td><td>0.500 $</td><td>0.700 $</td></tr></tfoot>" in report
+    )
+
+
 def test_a_dictation_is_heard_on_its_question_in_the_report(lessons, monkeypatch, capsys):
     """Shown with its answer, "Sentence 1" asked nothing."""
     name = "pc-1-espagnol-famille"
@@ -428,5 +457,8 @@ def test_a_model_compared_answers_alone_and_is_timed(lessons, monkeypatch, capsy
     out = capsys.readouterr().out
     assert "first card after 7 s, the lesson after 12 s" in out
     assert "against 50 before for the 1 judged then too" in out
+    assert "about 0.100 $: the cards 0.100 $, the judge 0.000 $" in max(
+        (lessons / "runs").glob("2*/report.html")
+    ).read_text(encoding="utf-8")
     report = max((lessons / "runs").glob("2*/report.html")).read_text(encoding="utf-8")
     assert "<td>50</td><td>1</td><td>7 s</td><td>12 s</td><td></td><td>0.100 $</td>" in report
