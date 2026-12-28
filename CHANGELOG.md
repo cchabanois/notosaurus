@@ -7,114 +7,41 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-28
+
 ### Added
 
-- Android: the eight example lessons are now also in German, Spanish, Italian and Brazilian Portuguese, each with its own dictation and poem.
-- Android: the eight example lessons in English, also shown in German, Spanish, Italian and Portuguese.
-- Android: in a language without its own example lessons, the English ones are shown.
-- Android: an eighth example lesson, the time in Spanish, made without a photo (in French).
-- Android: a sixth example lesson, a dictation with its sounds (in French).
-- Android: a seventh example lesson, a poem to recite with its sounds (in French).
-- Android: a fifth example lesson, a volcano's diagram to label and sentences with gaps (in French).
-- Android: a fourth example lesson, a science quiz on the states of water (in French).
-- 📐 **A third example lesson** in the Android app: maths, the volumes of four solids, each formula with its figure. In French for now.
-- 🔊 **A second example lesson** in the Android app: English vocabulary, the picture on the front, the word read aloud on the back. In French for now.
-- 📱 **An example lesson** in the Android app: at the first launch, a lesson already made opens, with its photo, its cards and its maps, to see the result before making your own. It uses no credit and doesn't start the free trial. In French for now.
-- Maps: a wall, a closed border or a front line drawn exactly on the border it follows (the Iron Curtain, the Korean demilitarized zone); Berlin divided in two, with its Wall.
-- "Automatic" adds a map to the cards about countries sorted into groups: alliances, blocs, empires.
-- Charts of measures draw their error bars when the description gives their uncertainties (± on the values, on one axis or both).
-- 🎼 Music figures: a melody and its words, a scale and its notes' names, note values and rests, key and time signatures, chords, engraved on a staff.
-- Maps of the land's relief in tints of altitude, with its peaks and volcanoes; maps with latitudes and longitudes to place things by; a close-up inset of places close together.
-- Under a map, what it couldn't show: the places not in the atlas, a color not available.
-- 🖼️ Free pictures under CC BY and CC BY-SA too (Wikimedia Commons, Openverse), many more to choose from: their author, licence and source shown in a small line under the picture, on the card in Anki and AnkiDroid too.
+- 📱 **Example lessons** (Android): eight lessons already made are there from the first launch, to see the result before making your own: history, vocabulary, maths, science, a diagram, a dictation, a poem and the time in another language, with their photo, cards, pictures and sounds. In the app's six languages. They use no credit and don't start the free trial; in a section of their own in 📚, they can be hidden.
+- 🖱️ **Multiple choice by a click or a tap**, true or false too, in Anki and in AnkiDroid. The options of a new one are shuffled at each review, so that their place isn't learnt instead of the answer; when the instructions ask, they keep their order and are read aloud.
+- 🗺️ **More kinds of maps**: countries or regions coloured by the lesson's numbers, or above and below an average; the relief with its peaks and volcanoes; latitudes and longitudes, the equator and the tropics, a scale and a north arrow; places to find by their number; a close-up of places close together; walls and front lines drawn on the border they follow, Berlin divided in two. What a map couldn't show is said under it.
+- 🎼 **Music figures**, engraved on a staff: a melody and its words, a scale, note values and rests, key and time signatures, chords.
+- ⚡ **More circuit symbols**: transformer, relay, loudspeaker, two-way switch (va-et-vient), photoresistor, thermistor, solar cell, dynamo, alternator, buzzer, microphone, oscilloscope. Charts of measures draw their error bars.
+- 🖼️ **Many more free pictures** (Wikimedia Commons, Openverse), those under CC BY and CC BY-SA too: their author, licence and source in a small line under the picture, in Anki and AnkiDroid too.
 - 📝 Documentation: a Figures page, every kind of figure with drawings the AI made.
-- ⚡ Circuits: the transformer, the relay and the loudspeaker drawn with their symbols.
-- ⚡ Circuits: the two-way switch (va-et-vient), and the photoresistor, thermistor, solar cell, dynamo, alternator, buzzer, microphone and oscilloscope drawn with their own symbols.
-- Maps colored against a reference the lesson gives (above and below the average): red under it, blue over it.
 - ⭐ Android: after the second lesson sent into AnkiDroid, Google Play may ask you to rate the app (at most once a month).
-- Multiple-choice and true/false cards: the answer is chosen by a click or a tap (in Anki on the computer and in AnkiDroid). A new multiple choice's options are shuffled at each review, so their place isn't learnt instead of the answer; when the instructions ask, they keep one order and are read aloud.
-- 🗺️ Maps colour countries or regions by the lesson's numbers (a choropleth), mark places by numbers for an exercise, and draw the equator and the tropics, a scale and a north arrow when the lesson asks.
 
 ### Changed
 
-- Android app: the example lessons are in a section of their own in 📚, below yours, and can be hidden (shown again from the settings).
-- The cards' list shows a multiple choice's wrong answers, small, under the right one.
-- With Gemini, a lesson with several solids costs less: their drawing rules are kept at Google for a few minutes, as the maps' and the geometry's.
-- With Gemini, a lesson with several maps or geometry figures costs less: their drawing rules are kept at Google for a few minutes rather than sent whole each time.
-- Automatic: a diagram numbered on the page, its names in a list beside it, is now one to complete, with the page's own numbers.
-- Automatic: a verb conjugated in the pupil's own language is asked whole, one card per verb and tense, no longer one card per person.
-- A dictation to prepare: its long sentences are cut into groups of words, a card each, rather than heard and written at once.
-- Typed answers in the pupil's own language (a French conjugation table for a French pupil) are no longer read aloud; dictations, texts to recite and languages being learned still are.
-- Graphs of functions are drawn with lilaq 0.7.0.
-- 🧪 Molecules are drawn from their SMILES: rings, stereochemistry and developed formulas come out right, and chemical reactions are drawn with their molecules, coefficients and conditions.
-- Large maps (the world, Europe, a continent) drawn on equal-area projections, their areas true; places too close to tell apart enlarged in an inset; regional maps on finer coasts and borders.
-- Maps drawn about four times as fast.
-- 🪶 Maps on the cards are a third to half lighter, drawn the same.
-- ⬆️ Diagrams are drawn with fletcher 0.6.0: same drawings.
-- Figures are drawn with cetz 0.5.3. Its fixes make the space around math labels more exact.
-- Maps know middling towns (Calais, Inverness, Agen), not only capitals and the largest cities.
-- ⚡ Electric circuits are drawn with ohmage, the maintained fork of zap (no longer maintained): same drawings.
-- Maps take purple and gray when the lesson names them; a map of values takes up to nine classes.
-- 🗺️ Maps drawn by notosaurus-atlas 0.25.0: map labels in the figure's language, whatever language or code a place was given in; an island far from its country drawn once; a name that finds no clear room left out, never laid over the others; sea routes found from nearly every port; coasts drawn as finely as a card shows them, maps lighter.
-- The past borders' data no longer under GPL-3.0: OpenHistoricalMap's, credited.
-- Figures with text lighter, the same drawn (a map's names up to 40 % of its weight): lessons lighter to sync, a continent's map fits a card.
-- Maps size cities by proportional circles only when the description gives their numbers.
-- 🗺️ The maps' atlas is now two packages under the MIT licence, the maps of a past year credited with their GPL-3.0 data (the licences page).
+- ✨ **"Automatic" chooses better**: a numbered diagram with its names in a list, or a printed map with its names, is one to complete; a diagram that only illustrates a definition goes on the back of its card; countries sorted into groups (alliances, blocs, empires) get a map; a verb of the pupil's own language is asked whole, one card per tense.
+- ✍️ A dictation's long sentences are cut into groups of words, a card each. Typed answers in the pupil's own language are no longer read aloud; dictations, texts to recite and languages being learned still are.
+- 🗺️ **Maps redrawn**: true areas on maps of the world and the continents, finer coasts and borders, middling towns and regional capitals, names in the figure's language. Drawn about four times as fast, and a third to half lighter on the cards. The past borders' data (OpenHistoricalMap) is no longer under GPL-3.0.
+- 🧪 **Molecules** drawn from their formula (SMILES): rings, stereochemistry and developed formulas come out right; reactions with their molecules, coefficients and conditions.
+- 💸 With Gemini, a lesson with several maps, geometry figures or solids costs less.
+- 🃏 The cards' list shows a multiple choice's wrong answers, small, under the right one.
 
 ### Fixed
 
-- Cards asking the same question of different figures, or with different choices, are all kept.
-- With the app in Portuguese, the cards are written in Brazil's Portuguese, no longer mixed with Portugal's.
-- A card's preview no longer numbers its gaps when they are all hidden together ("1lava and 1ash").
-- A lesson in several parts no longer fails, or stops after one card, because the AI lost itself in a part's name; what the instructions ask for in a card's extra info is filled in more reliably.
-- 🔊 A poem to recite is always read aloud: it sometimes came out without any sound.
-- A lesson that sometimes took minutes and ended in "answer cut off": the AI writing without end is stopped within seconds and asked again.
-- The "Prepare for a test…" button changes language with the page, without opening it again.
-- Figures: a solid's base given by its area or its name ("a pyramid of base B") has it written on the base, tinted, no longer along an edge or left out.
-- Automatic: a printed map with its names (cities, rivers, seas…) is a map to complete again, one card per name, not questions about where each place is.
-- Maps of 1939, 1990 and 1991 drawn with their own borders (Poland whole in 1939, Germany one again in 1990); East Prussia the Reich's between the wars.
-- Maps: rivers drawn to the sea (the Garonne, the Elbe, the Rhône, the St. Lawrence).
-- Maps: the border between two regions or countries is one line again, no longer two slightly apart, and no grey edge shows beside the coasts.
-- Automatic: a diagram drawn beside a definition to illustrate it is no longer left out, but redrawn on the back of that definition's card.
-- A history lesson about a genocide or a war is no longer refused by mistake.
-- Android app: a card with only a picture on its question is now sent to AnkiDroid, and is in the package you share, instead of being left out.
-- Android app: your prompts are no longer at risk if the phone switches off just as they are saved, and a damaged prompts file no longer blocks the prompts and the export of the lessons.
-- A figure can be checked while the lesson's other pictures are still being drawn, instead of "This card no longer exists"; pictures already made are kept when the drawing stops midway.
-- A figure made to take minutes to draw, in an imported or shared lesson, no longer blocks Notosaurus.
-- Android app: a deck written with spaces around "::", or in another case than in AnkiDroid, no longer makes sending fail.
-- Android app: a lesson whose sending failed is no longer shown as sent.
-- Android app: a subscription paid while the network fails is found again when you open the settings or subscribe again, instead of saying "cancelled".
-- Android app: a first lesson made offline no longer says this phone can't have the free trial.
-- Sending a lesson again while its test is being revised no longer takes its cards out of the session (Anki and AnkiDroid).
-- A test changed while Anki is closed, or open on another child's profile, is followed once the right profile opens.
-- An imported lesson sent again gets the tag of its tests.
-- Opening another lesson while picking a test's cards no longer changes that lesson's place in the test.
-- A map is credited with the atlas it is drawn with, not with Typst alone.
-- A lesson that came out with only one or two cards, the AI having stopped too early, is made once more and the fuller result kept (Gemini).
-- The AI's notes no longer end up as the name of a sub-deck.
-- With a Claude key: an answer cut short, refused or incomplete is told as such instead of an internal error, its cost is counted, and a lesson already made is no longer lost when only its figures' descriptions fail.
-- Figures in French and the other languages with a decimal comma: a vector's coordinates, a matrix, a fraction or a binomial written without a space after the comma (`vec(3,2)`) are drawn as such, no longer as a decimal number.
-- Android app: a lesson, a correction or pictures being made are no longer lost when you open the settings or the page reloads meanwhile; each picture is kept as soon as it is drawn.
-- An edit made while cards are being added to Anki or exported is no longer lost, and another lesson opened meanwhile is no longer taken as sent.
-- Edits whose save failed are saved again before another lesson is opened, or you are asked before losing them.
-- A picture or a card saved while the AI corrects a lesson is no longer lost.
-- One damaged lesson no longer stops the import of all the others: it is left out, and the page says so.
-- « Schéma ou carte à compléter » on a map: the names written on its countries, cities and seas are hidden as labels, no longer "no card found".
-- In a diagram of boxes and arrows, the words on an arrow are no longer cut or hidden under other words when the diagram can make room for them.
-- A map or a diagram to complete from a photo no longer ends with "no card found" on the phone: when the quick answer finds no card, the AI looks again more carefully.
-- A graph of a curve far from the origin has its axes meeting at the frame's corner, instead of an axis drawn apart from the curve.
-- A pyramid's vertex names keep clear of its height's length: the foot's name was sometimes written on it.
-- Figures' names keep clear of the lines next to them more surely: an optical ray through F′, a space frame's point name across an axis.
-- A Venn diagram's part named by a formula (a root, a fraction) has its name written under the diagram when it doesn't fit in the part, instead of across its circles.
-- Maps: rivers no longer split or misspelt ("Rhne"), a country lying in another drawn over it (Lesotho, West Berlin), no dot hiding an icon.
-- A map naming a place the atlas lacks is drawn by the atlas without it, no longer roughly by hand.
-- 🧩 Scratch scripts: an "if … else" block is drawn without a white gap under its last blocks (blockst 0.4.3).
-- ⚡ Circuits: an LED's, a photodiode's or a rheostat's name no longer drawn under its arrows or its slanted line.
-- A map with the equator and the tropics is readable on a phone at once, no longer drawn again twice.
-- A map whose lesson names its colours ("the Allies in blue") is drawn by the atlas in those colours, no longer roughly by hand.
-- A card's picture no longer fails with an internal error when the free picture chosen is too slow to download: it is drawn instead.
-- "Brest" on a map of France is Brittany's, not Belarus's; "Georgia" on a map of the United States is the state.
-- Maps draw a region's capital (Rennes) and every city of half a million people (Bonn) instead of leaving them out.
+- 🃏 **No card lost**: the same question asked of different figures, or with other choices, is kept each time; a card with only a picture on its question is sent to AnkiDroid; an edit made during a send, an export or a correction, or whose save failed, is kept; on Android, a lesson or pictures being made go on when you leave the page.
+- 🤖 **Lessons that failed**: an AI writing without end is stopped within seconds and asked again; a lesson stopped after a card or two is made once more; a history lesson about a genocide or a war is no longer refused by mistake; a map or a diagram to complete no longer ends with "no card found"; the AI's notes no longer end up as a sub-deck's name.
+- 🔊 A poem to recite is always read aloud.
+- 🇧🇷 With the app in Portuguese, the cards are written in Brazil's Portuguese, no longer mixed with Portugal's.
+- 📅 **Tests to prepare**: sending a lesson again no longer takes its cards out of a session, an imported lesson gets its tests' tag, and a test changed while Anki is closed is followed once it opens.
+- 📲 **AnkiDroid**: a deck with spaces around "::", or in another case, no longer makes sending fail; a lesson whose sending failed is no longer shown as sent.
+- 💳 Android: a subscription paid while the network fails is found again; a first lesson made offline no longer says this phone can't have the free trial.
+- 🗺️ **Maps**: one line for a border two countries share; rivers whole, drawn to the sea and well spelt; the borders of 1939, 1990 and 1991; the colours the lesson names; "Brest" in Brittany on a map of France.
+- 📐 **Figures**: names clear of the lines and arrows next to them (pyramids, optics, circuits, diagrams of boxes); a solid's base with its name or area on it; axes that meet for a curve far from the origin; vectors and fractions no longer read as decimal numbers.
+- 🔑 With a Claude key: an answer cut short, refused or incomplete is told as such, its cost counted.
+- 💾 One damaged lesson no longer stops the import of the others, nor a damaged prompts file the prompts and the export; a figure that takes minutes to draw no longer blocks Notosaurus; a free picture too slow to download is drawn instead.
 
 ## [1.2.1] - 2026-11-29
 
@@ -333,7 +260,8 @@ The first version.
 - Recommended models for each service, from our tests on real notebook pages, with what a lesson or a picture costs; a test for the AI and for the pictures. A free Gemini key works, with an older model.
 - The app, its instructions and the add-on in English, French, Spanish, German, Italian and Portuguese (Brazil); the documentation in English and French (https://cchabanois.github.io/notosaurus/).
 
-[Unreleased]: https://github.com/cchabanois/notosaurus/compare/v1.2.1...HEAD
+[Unreleased]: https://github.com/cchabanois/notosaurus/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/cchabanois/notosaurus/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/cchabanois/notosaurus/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/cchabanois/notosaurus/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/cchabanois/notosaurus/compare/v1.1.0...v1.1.1

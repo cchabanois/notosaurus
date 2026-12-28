@@ -23,9 +23,9 @@ without a `-` (a `-` would block newer Ankis from downloading it).
 notebook or textbook page with AI (handwriting included) and makes the cards: you review them,
 then send them to Anki in one tap.</p>
 
-<p><b>New in 1.1.0</b>: tests to prepare, a card per child, correct a card in plain words, the
-lesson's own drawings and free pictures on the cards, figures drawn exactly, and an Android app.
-<a href="https://github.com/cchabanois/notosaurus/releases/tag/v1.1.0">What's new</a></p>
+<p><b>New in 1.3.0</b>: multiple choice answered by a click or a tap, more kinds of maps (relief,
+countries coloured by numbers), music figures, many more free pictures.
+<a href="https://github.com/cchabanois/notosaurus/releases/tag/v1.3.0">What's new</a></p>
 
 <p><a href="https://www.youtube.com/shorts/Q7bUTMEj6Kk"><img
 src="https://raw.githubusercontent.com/cchabanois/notosaurus/main/docs/src/assets/demo.gif"
