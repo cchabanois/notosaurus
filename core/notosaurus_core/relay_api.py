@@ -176,7 +176,7 @@ class ExtractRequest(BaseModel):
         default="",
         max_length=50,
         description='English name of the app\'s language ("Brazilian Portuguese"): the variety of it to write. '
-        "Not said (the apps up to 1.2.2): the instructions' own.",
+        "Not said (the apps before 1.3.0): the instructions' own.",
     )
 
     def options(self) -> ExtractOptions:
