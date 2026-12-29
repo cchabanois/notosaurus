@@ -462,6 +462,12 @@
       "figure": "Die zu zeichnende Figur (mit Beschriftungen)",
       "figurePlaceholder": "z. B. ein bei C rechtwinkliges Dreieck, die Hypotenuse mit „c“ beschriftet",
       "figureCost": "Die Figur zeichnet die KI der Karten, für weniger als einen US-Cent; dein eigenes Foto ist kostenlos.",
+      "codeEdit": "✏️ Code bearbeiten",
+      "code": "Der Code der Figur (Typst)",
+      "codeHint": "Die Zeichnung folgt deiner Eingabe. Kostenlos: Die KI wird nicht gefragt.",
+      "codeDrawing": "Wird gezeichnet…",
+      "codeSave": "Speichern",
+      "codeCancel": "Abbrechen",
       "onBack": "Auf der Rückseite (mit der Antwort)",
       "searching": "Suche…",
       "found": "Freie Bilder ({sources}): tippe auf das passende.",
@@ -1223,6 +1229,9 @@
     },
     "figure": {
       "invalid": "Die von der KI gezeichnete Figur ist nicht lesbar: Zeichne sie neu.",
+      "refused": "Typst kann diesen Code nicht zeichnen: {said}",
+      "no_code": "Diese Figur hat keinen Code zum Bearbeiten.",
+      "edit_unavailable": "Der Code einer Figur lässt sich in der App noch nicht bearbeiten. Versuche es später erneut.",
       "packages_unavailable": "Der Kartenatlas konnte nicht heruntergeladen werden (einmalig, um die Abbildungen zu zeichnen): Prüfen Sie die Internetverbindung und versuchen Sie es erneut."
     },
     "data": {

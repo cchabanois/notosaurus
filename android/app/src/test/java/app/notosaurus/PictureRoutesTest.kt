@@ -51,6 +51,7 @@ import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -409,6 +410,54 @@ class PictureRoutesTest : LocalServerTestBase() {
         client.post("/api/lessons/$id/cards/$cardId/picture/draw") { page(); contentType(ContentType.Application.Json); setBody("{}") }
         assertEquals(0, asked.last()["previous"]!!.jsonArray.size)
         assertEquals("", asked.last().string("previous_engine")) // nothing told of it (Pictures.redrawFrom)
+    }
+
+    @Test
+    fun aFiguresCodeCorrectedByHand() = app { client ->
+        val lesson = client.figureLesson(mutableListOf(), listOf("#rect(width: 2cm)"))
+        val id = lesson.string("id")
+        val card = lesson["cards"]!!.jsonArray[0].jsonObject
+        val asked = mutableListOf<Pair<String, JsonObject>>()
+        val answers = ArrayDeque<Pair<Int, String>>()
+        relay.dispatcher = object : mockwebserver3.Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                asked += request.url.encodedPath to json.parseToJsonElement(request.body!!.utf8()).jsonObject
+                val (status, body) = answers.removeFirst()
+                return MockResponse.Builder().code(status).addHeader("Content-Type", "application/json").body(body).build()
+            }
+        }
+        val code = "/api/lessons/$id/cards/${card.string("id")}/picture/code"
+        val drawn = 200 to """{"svg": "<svg>Rhin</svg>", "made_with": ["Typst 0.15.2"], "notes": []}"""
+        val sent = """{"typst": "#rect(width: 3cm)"}"""
+        assertEquals("#rect(width: 2cm)", client.get(code) { page() }.json().jsonObject.string("typst"))
+
+        // Drawn as corrected, nothing saved
+        answers += drawn
+        val tried = client.post(code) { page(); contentType(ContentType.Application.Json); setBody(sent) }.json().jsonObject
+        assertEquals("<svg>Rhin</svg>", tried.string("svg"))
+        assertEquals("/v1/compile-figure" to json.parseToJsonElement("""{"kind": "geometry", "typst": "#rect(width: 3cm)"}"""), asked.last())
+        assertEquals(card, client.get("/api/lessons/$id") { page() }.json().jsonObject["cards"]!!.jsonArray[0])
+
+        // Refused: what Typst said; a relay without this route yet: said, not an error of the relay
+        answers += 422 to """{"code": "figure.refused", "params": {"said": "unclosed delimiter"}}"""
+        answers += 404 to """{"detail": "Not Found"}"""
+        for (expected in listOf("figure.refused", "figure.edit_unavailable")) {
+            val refused = client.put(code) { page(); contentType(ContentType.Application.Json); setBody(sent) }
+            assertEquals(expected, refused.json().jsonObject["detail"]!!.jsonObject.string("code"))
+        }
+
+        // Saved with its drawing, its description kept as what it was corrected from
+        answers += drawn
+        val saved = client.put(code) { page(); contentType(ContentType.Application.Json); setBody(sent) }.json().jsonObject["card"]!!.jsonObject
+        assertNotEquals(card.string("picture"), saved.string("picture"))
+        assertEquals("a right triangle", saved.string("figure"))
+        assertEquals("a right triangle", saved["picture_source"]!!.jsonObject.string("edited_from"))
+        assertEquals("#rect(width: 3cm)\n", client.get(code) { page() }.json().jsonObject.string("typst"))
+
+        // Checked, the relay's AI told so
+        answers += 200 to """{"ok": true, "problem": "", "usage": {"credits": 1, "credits_left": 90}}"""
+        client.post("/api/lessons/$id/cards/${card.string("id")}/picture/check") { page() }
+        assertEquals("true", asked.last().second["edited"]!!.jsonPrimitive.content)
     }
 
     private fun JsonObject.previous() = this["previous"]!!.jsonArray.map { it.jsonPrimitive.content }

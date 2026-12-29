@@ -189,6 +189,14 @@ def build() -> dict:
     def check_figure(request: api.CheckFigureRequest, x_notosaurus_version: str = client):
         """A figure looked at against its description, what is wrong said (llm.check_figure)."""
 
+    @app.post(
+        f"{api.PREFIX}/compile-figure",
+        response_model=api.CompileFigureResponse,
+        responses=errors(*COMMON, OFF, "figure.refused"),
+    )
+    def compile_figure(request: api.CompileFigureRequest, x_notosaurus_version: str = client):
+        """A figure's Typst corrected by hand, drawn as it is, no AI asked (llm.compile_figure)."""
+
     @app.post(f"{api.PREFIX}/check-picture", response_model=api.CheckFigureResponse, responses=errors(*COMMON, OFF))
     def check_picture(request: api.CheckPictureRequest, x_notosaurus_version: str = client):
         """A card's picture looked at against the card, what is wrong said (llm.check_picture)."""
@@ -367,8 +375,10 @@ def build() -> dict:
     # Requests that aren't the API's are answered like any error (relay.invalid_request)
     for path in schema["paths"].values():
         for operation in path.values():
+            told = operation["responses"].get("422", {}).get("description", "")
+            own = "`relay.invalid_request`" in told  # (this route's codes said: they are all kept)
             operation["responses"]["422"] = {
-                "description": "Codes: `relay.invalid_request`",
+                "description": told if own else "Codes: `relay.invalid_request`",
                 "content": {"application/json": {"schema": {"$ref": REF.format(model="Error")}}},
             }
     for name in ("HTTPValidationError", "ValidationError"):

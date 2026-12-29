@@ -462,6 +462,12 @@
       "figure": "A figura a desenhar (legendas incluídas)",
       "figurePlaceholder": "por ex. um triângulo retângulo em C, com a hipotenusa chamada “c”",
       "figureCost": "A figura é desenhada pela IA dos cartões, por menos de um centavo de dólar; sua própria foto é grátis.",
+      "codeEdit": "✏️ Editar o código",
+      "code": "O código da figura (Typst)",
+      "codeHint": "O desenho acompanha o que você escreve. Grátis: nada é pedido à IA.",
+      "codeDrawing": "Desenhando…",
+      "codeSave": "Salvar",
+      "codeCancel": "Cancelar",
       "onBack": "No verso (com a resposta)",
       "searching": "Buscando…",
       "found": "Imagens livres ({sources}): toque na que servir.",
@@ -1223,6 +1229,9 @@
     },
     "figure": {
       "invalid": "Não é possível ler a figura desenhada pela IA: desenhe-a de novo.",
+      "refused": "O Typst não consegue desenhar este código: {said}",
+      "no_code": "Esta figura não tem código para editar.",
+      "edit_unavailable": "A edição do código das figuras ainda não está disponível no aplicativo. Tente mais tarde.",
       "packages_unavailable": "Não foi possível baixar o atlas dos mapas (uma única vez, para desenhar as figuras): verifique a conexão com a Internet e tente de novo."
     },
     "data": {

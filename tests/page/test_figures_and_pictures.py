@@ -172,6 +172,59 @@ DRAWN_IN_TYPST = """() => {
 }"""
 
 
+def test_a_figures_code_corrected_by_hand(page):
+    """ "✏️ Modifier le code" in its page: the drawing follows what is typed, what Typst refuses
+    said with the last drawing kept; the card changed only once saved, not when cancelled."""
+    from app import lessons as kept
+    from app import storage
+
+    generate_free(page, "Le triangle rectangle (géométrie)")
+    sync_api.expect(page.locator(".card-picture.figure img").first).to_be_visible()
+    drawings_saved(page)
+    (summary,) = lessons(page)
+    folder = kept.existing_folder(summary["id"])
+    saved = storage.read_json(folder / "lesson.json")
+    drawn = saved["cards"][0]
+    source = drawn["picture"].replace(".svg", ".typ")
+    (folder / "images" / source).write_text("#rect(width: 4cm, height: 3cm)[Rhône]", encoding="utf-8")
+    drawn["figure_kind"] = "geometry"
+    drawn["picture_source"] = {"source": "drawn", "engine": "typst", "sources": [{"file": source}]}
+    storage.write_json(folder / "lesson.json", saved)
+    page.reload()
+    page.wait_for_function(f"() => {APP}.cards[0]?.picture_source?.sources?.length === 1")
+
+    card = open_card(page.locator(".flash").first)
+    card.locator(".card-picture.figure img:not(.first):visible").click()
+    panel = page.get_by_role("dialog", name="Image")
+    shown = panel.locator(".picture-shown")
+    code = panel.get_by_label("Le code de la figure (Typst)")
+    panel.get_by_role("button", name="✏️ Modifier le code").click()
+    sync_api.expect(code).to_have_value("#rect(width: 4cm, height: 3cm)[Rhône]")
+    sync_api.expect(panel.get_by_role("button", name="Enregistrer")).to_be_disabled()  # nothing changed
+    sync_api.expect(panel.get_by_role("button", name="Terminé")).to_be_hidden()
+
+    code.fill("#rect(width: 4cm, height: 3cm)[Rhin]")
+    sync_api.expect(shown).to_have_attribute("src", re.compile("^data:image/svg"))
+    assert page.evaluate("img => img.decode().then(() => img.naturalWidth)", shown.element_handle()) > 0
+    good = shown.get_attribute("src")
+    code.fill("#rect(width: 4cm")
+    sync_api.expect(panel.locator(".code-error")).to_contain_text("unclosed delimiter")
+    assert shown.get_attribute("src") == good
+    page.keyboard.press("Escape")  # changed: not lost by a key
+    sync_api.expect(code).to_be_visible()
+    panel.get_by_role("button", name="Annuler").click()
+    sync_api.expect(code).to_have_count(0)
+    assert drawn["picture"] in shown.get_attribute("src")
+
+    panel.get_by_role("button", name="✏️ Modifier le code").click()
+    code.fill("#rect(width: 4cm, height: 3cm)[Rhin]")
+    panel.get_by_role("button", name="Enregistrer").click()  # without waiting for its drawing
+    sync_api.expect(code).to_have_count(0)
+    after = lesson(page, summary["id"])["cards"][0]
+    assert after["picture"] != drawn["picture"] and after["picture_source"]["edited_from"] == drawn["figure"]
+    assert after["picture"] in shown.get_attribute("src")
+
+
 def _asked_to_draw(page) -> list[dict]:
     """The pictures' requests (POST …/pictures) as sent, held: nothing drawn."""
     asked = []
@@ -557,7 +610,7 @@ def test_a_figure_checked_on_demand_then_redrawn(page, monkeypatch):
     care when asked; "Garder" keeps it."""
     from notosaurus_core import llm
 
-    async def check(s, description, svg):
+    async def check(s, description, svg, edited=False):
         return "L'angle est en B."
 
     monkeypatch.setattr(llm, "check_figure", check)
@@ -887,7 +940,7 @@ def test_a_figure_turned_into_a_photo_stays_the_figure_until_one_is_chosen(page,
     async def plan(s, front, back, asked, language):
         return PicturePlan(kind="picture", description="a set square on a desk", search="set square")
 
-    async def check(s, description, svg):
+    async def check(s, description, svg, edited=False):
         return "L'angle droit n'est pas marqué."
 
     async def fetch(source, id_, pixabay_key="", credit=False):

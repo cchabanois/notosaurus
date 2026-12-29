@@ -41,6 +41,11 @@ class SourceFile(BaseModel):
     file: str  # beside the picture: "picture-c1-ab12cd34.typ"
 
 
+# A figure's description kept as what it was corrected by hand from (PictureSource.edited_from),
+# at most: a description has no length limit of its own, the relay's requests do
+MAX_EDITED_FROM = 4000
+
+
 class FigureNote(BaseModel):
     """What a figure couldn't draw as asked, told to the user under it (in their language, by
     its code: static/i18n's app.pictures.note.<code>): "left_out", a place the atlas doesn't
@@ -76,6 +81,10 @@ class PictureSource(BaseModel):
     # A figure's: what it was drawn from, in the language of its engine and with its family
     # (Card.figure_kind), in the order they are used
     sources: list[SourceFile] = []
+    # A figure's whose Typst the user corrected by hand (or drawn again from such a one): the
+    # description it had then. Where the two differ, the drawing is right: told to the AI that
+    # checks it or draws it again. "" for any other
+    edited_from: str = ""
     # A figure's: what it couldn't draw as asked (FigureNote), told under it
     notes: list[FigureNote] = Field(default=[], max_length=50)
 

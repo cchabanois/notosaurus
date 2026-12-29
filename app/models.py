@@ -19,7 +19,7 @@ from notosaurus_core.models import (  # noqa: F401
     PictureSource,
     Revision,
 )
-from notosaurus_core.relay_api import MAX_CARD, MAX_SUBJECT
+from notosaurus_core.relay_api import MAX_CARD, MAX_KEPT_FIGURE, MAX_SUBJECT
 
 CARD_ID = re.compile(r"[a-z0-9]{0,40}")  # Notosaurus, the page and the Android app give 12 hex
 
@@ -241,6 +241,12 @@ class FoundPicture(BaseModel):
     source: Literal["commons", "openverse", "pixabay"]
     id: str = Field(min_length=1, max_length=300)
     decided: DecidedPicture | None = None  # a picture decided for a figure: the card's now
+
+
+class FigureCode(BaseModel):
+    """A figure's Typst as the user corrected it by hand (no longer than what the relay takes)."""
+
+    typst: str = Field(max_length=MAX_KEPT_FIGURE)
 
 
 class RedrawRequest(BaseModel):

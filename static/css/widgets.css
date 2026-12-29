@@ -105,6 +105,12 @@
 .picture-panel .field { margin-bottom: .2rem; }
 /* What the picture shows: a box as tall as its text (field-sizing; else fitHeight), then a scroll */
 .picture-panel textarea.subject { resize: none; field-sizing: content; max-height: 12rem; overflow-y: auto; }
+/* A figure's Typst corrected by hand: its lines whole, scrolled sideways */
+.picture-panel .code-open { align-self: flex-start; }
+.figure-code textarea.code { width: 100%; resize: vertical; font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: .85rem; line-height: 1.45; white-space: pre; overflow: auto; tab-size: 2; }
+.figure-code .code-state { margin: 0 0 .5rem; font-size: .85rem; overflow-wrap: anywhere; }
+.figure-code .code-error { color: var(--danger); }
 .picture-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .3rem; }
 .picture-actions .btn { padding: .45rem .8rem; font-size: .9rem; }
 /* A figure's check, under it at its right ("🔍 Check the figure"): right, or what is wrong and the choice */

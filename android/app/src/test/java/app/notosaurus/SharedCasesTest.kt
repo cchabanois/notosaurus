@@ -244,7 +244,7 @@ class SharedCasesTest {
         strings(c["files"]).forEach { folder.resolve(it).writeText(it) }
         val asked = (c["asked"] as? JsonPrimitive)?.contentOrNull
         val redraw = Pictures.redrawFrom(folder, c["card"]!!.jsonObject, c["replaced"] as? JsonObject, asked, c["again"]!!.jsonPrimitive.boolean)
-        val out = (c["out"] as? JsonObject)?.let { Pictures.Redraw(strings(it["sources"]), it.string("kind"), it.string("engine")) }
+        val out = (c["out"] as? JsonObject)?.let { Pictures.Redraw(strings(it["sources"]), it.string("kind"), it.string("engine"), it.string("edited_from")) }
         assertEquals(c.string("name"), out, redraw)
         folder.deleteRecursively()
     }

@@ -462,6 +462,12 @@
       "figure": "La figura que dibujar (rótulos incluidos)",
       "figurePlaceholder": "p. ej.: un triángulo rectángulo en C, con la hipotenusa llamada «c»",
       "figureCost": "La IA de las tarjetas dibuja la figura por menos de un céntimo de dólar; tu propia foto es gratis.",
+      "codeEdit": "✏️ Editar el código",
+      "code": "El código de la figura (Typst)",
+      "codeHint": "El dibujo sigue lo que escribes. Gratis: no se pide nada a la IA.",
+      "codeDrawing": "Dibujando…",
+      "codeSave": "Guardar",
+      "codeCancel": "Cancelar",
       "onBack": "En el reverso (con la respuesta)",
       "searching": "Buscando…",
       "found": "Imágenes libres ({sources}): toca la que sirva.",
@@ -1223,6 +1229,9 @@
     },
     "figure": {
       "invalid": "No se puede leer la figura dibujada por la IA: vuelve a dibujarla.",
+      "refused": "Typst no puede dibujar este código: {said}",
+      "no_code": "Esta figura no tiene código que editar.",
+      "edit_unavailable": "Editar el código de una figura aún no está disponible en la aplicación. Inténtalo más tarde.",
       "packages_unavailable": "No se pudo descargar el atlas de los mapas (una sola vez, para dibujar las figuras): compruebe la conexión a Internet y vuelva a intentarlo."
     },
     "data": {

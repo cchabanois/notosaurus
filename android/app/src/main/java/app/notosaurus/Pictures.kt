@@ -256,6 +256,7 @@ class Pictures(
             relay().post("check-figure", buildJsonObject {
                 put("description", cut(figure.trim().ifEmpty { card.string("picture_prompt").trim() }.ifEmpty { text }))
                 put("svg", picture.readText())
+                put("edited", editedByHand(card)) // corrected by hand since: what the user changed is no mistake
             })
         } else {
             if (picture.extension != "jpg") throw BadRequest("card.not_found")
@@ -270,6 +271,49 @@ class Pictures(
             put("ok", checked["ok"]!!)
             put("problem", checked["problem"]!!)
         }
+    }
+
+    /** The Typst card `i`'s figure was drawn from, to correct by hand (the core's
+     * pictures.editable_source); figure.no_code when it has none: drawn as SVG or in panels,
+     * before sources were kept, or no figure. */
+    fun code(lesson: JsonObject, i: Int): String {
+        val card = lesson.cards()[i]
+        val origin = card["picture_source"] as? JsonObject
+        val drawn = origin?.string("engine") == "typst" && card.string("figure").isNotBlank() && card.string("figure_kind").isNotBlank()
+        val sources = if (drawn) keptSources(lessons.images(lesson.string("id")), origin) else emptyList()
+        return sources.singleOrNull() ?: throw BadRequest("figure.no_code")
+    }
+
+    /** What that Typst, corrected, draws: nothing saved, no AI asked, free (/v1/compile-figure:
+     * {"svg", "made_with", "notes"}); figure.refused, what Typst said, when it can't be drawn. */
+    suspend fun compiled(lesson: JsonObject, i: Int, typst: String): JsonObject {
+        code(lesson, i)
+        try {
+            return relay().post("compile-figure", buildJsonObject {
+                put("kind", lesson.cards()[i].string("figure_kind"))
+                put("typst", typst)
+            })
+        } catch (e: RelayException) {
+            throw if (e.code == NO_ROUTE) BadRequest("figure.edit_unavailable") else e // a relay before it
+        }
+    }
+
+    /** Card `i`'s figure drawn from its Typst as the user corrected it, saved with it (the core's
+     * pictures.keep_edited): its description unchanged, said to be what it was corrected from. */
+    suspend fun keepCode(lesson: JsonObject, i: Int, typst: String): JsonObject = drawing(lesson.string("id")) {
+        val made = compiled(lesson, i, typst)
+        val id = lesson.string("id")
+        val cards = lesson.cards()
+        val card = cards[i]
+        val name = save(id, card.string("id"), made.string("svg").toByteArray(), "svg")
+        val origin = card["picture_source"]!!.jsonObject.with(
+            "made_with" to made["made_with"]!!,
+            "notes" to made["notes"]!!,
+            "sources" to keepSources(lessons.images(id)!!, name, listOf(typst.trim() + "\n")),
+            "edited_from" to JsonPrimitive(card.string("figure").trim().take(MAX_CARD)),
+        )
+        cards[i] = card.with("picture" to JsonPrimitive(name), "picture_source" to origin)
+        answer(lesson, cards, i)
     }
 
     /** The user's own photo as card `i`'s picture, made card size (512 px, as the computer's), or
@@ -324,6 +368,7 @@ class Pictures(
             put("previous", JsonArray(redraw?.sources.orEmpty().map(::JsonPrimitive))) // drawn again from it: the rest kept
             put("previous_kind", redraw?.kind.orEmpty())
             put("previous_engine", redraw?.engine.orEmpty())
+            put("previous_edited_from", redraw?.editedFrom.orEmpty()) // corrected by hand: the corrections kept
         }, onStep)
         var decided = made["card"]!!.jsonObject
         val extension = if (made.string("media_type") == "image/svg+xml") "svg" else "jpg"
@@ -431,7 +476,7 @@ class Pictures(
     /** An earlier figure a card's figure is drawn again from: what it was drawn from (its sources'
      * contents), its family and its engine (the relay's previous, previous_kind and
      * previous_engine): redrawFrom. */
-    internal data class Redraw(val sources: List<String>, val kind: String, val engine: String)
+    internal data class Redraw(val sources: List<String>, val kind: String, val engine: String, val editedFrom: String = "")
 
     companion object {
         private val SOURCE_NAMES = mapOf("commons" to "Wikimedia Commons", "openverse" to "Openverse", "pixabay" to "Pixabay")
@@ -576,20 +621,25 @@ class Pictures(
          * picture_source, "kind": its family}): that one, whatever is asked; its source missing,
          * nothing (never the card's own). Else the card's own figure, when it is drawn again
          * (`again`: the drawing button, a check's problem) or its description written anew
-         * (`asked`, changedFigure). Null: drawn anew (nothing to draw again from, or not in an
+         * (`asked`, changedFigure), or corrected by hand (editedByHand: drawn anew, the corrections
+         * would be lost). Null: drawn anew (nothing to draw again from, or not in an
          * engine figures are drawn again from, REDRAWN_FROM, or one of its sources missing). */
         internal fun redrawFrom(folder: File?, card: JsonObject, replaced: JsonObject? = null, asked: String? = null, again: Boolean = false): Redraw? {
             val (origin, kind) = when {
                 replaced != null -> replaced["source"] as? JsonObject to replaced.string("kind")
-                card.string("figure").isNotBlank() && (again || changedFigure(card, asked)) ->
+                card.string("figure").isNotBlank() && (again || changedFigure(card, asked) || editedByHand(card)) ->
                     card["picture_source"] as? JsonObject to card.string("figure_kind")
                 else -> return null
             }
             val engine = origin?.string("engine").orEmpty()
             if (origin == null || engine !in REDRAWN_FROM) return null
             val sources = keptSources(folder, origin)
-            return if (sources.isEmpty()) null else Redraw(sources, kind, engine)
+            return if (sources.isEmpty()) null else Redraw(sources, kind, engine, origin.string("edited_from"))
         }
+
+        /** The card's figure is as the user corrected it, or drawn again from it (the core's
+         * pictures.edited_by_hand). */
+        internal fun editedByHand(card: JsonObject) = (card["picture_source"] as? JsonObject)?.string("edited_from").orEmpty().isNotBlank()
 
         /** A figure's description written anew (`asked`, "✨ Image"'s): drawn again from what it was
          * drawn from; the same, or none: drawn anew (the core's pictures.changed_figure). */
@@ -622,6 +672,7 @@ class Pictures(
         }
 
         private const val AT_ONCE = 4
+        private const val NO_ROUTE = "relay.http_404" // a relay that doesn't have this route yet
         private const val NEEDS_DRAWING = "picture.needs_drawing" // no free picture fits: the user is asked
         // The engines a figure is drawn again from, its sources given (the core's pictures.REDRAWN_FROM)
         private val REDRAWN_FROM = listOf("typst")

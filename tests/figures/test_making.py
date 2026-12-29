@@ -280,7 +280,7 @@ def test_a_figure_checked_when_asked(client, monkeypatch):
     assert client.post(f"{url}/check").json() == {"ok": True, "problem": ""}  # the demo AI: right
     seen = []
 
-    async def check(s, description, svg):
+    async def check(s, description, svg, edited=False):
         seen.append((description, svg[:4]))
         return "The angle is at B."
 

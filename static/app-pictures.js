@@ -12,6 +12,8 @@ const SOURCE_NAMES = { commons: "Wikimedia Commons", openverse: "Openverse", pix
 // A whole card's text the server takes as a search's context (relay_api.MAX_CARD): a card has
 // no length limit of its own, so a longer one is cut to it, "…" last, never refused
 const MAX_CARD = 4000;
+// A figure's code drawn once nothing was typed for this long
+const CODE_PAUSE_MS = 1000;
 
 // What a card's picture is drawn from, to compare: a card described anew (corrected) while its
 // picture was drawn doesn't take the drawing of what it said before
@@ -73,7 +75,113 @@ const picturesPart = {
     card._menu = false;
     this.forgetMade(card);
     card._subject = card.figure || card.picture_prompt || "";
+    // Its figure's code left being edited: still there, but for another drawing than it corrects
+    if (card._code && card._code.picture !== card.picture) card._code = null;
     this.pictureOpen = card.key;
+  },
+
+  // --- A figure's Typst corrected by hand: drawn as it is, no AI asked, free ------------
+
+  // The card's figure has a Typst to correct (the core's pictures.editable_source): not one
+  // drawn as SVG or in panels, nor before what it was drawn from was kept
+  editableCode(card) {
+    const origin = card.picture_source;
+    return this.drawnFigure(card) && origin?.engine === "typst" && origin.sources?.length === 1
+      && Boolean(card.figure_kind) && !this.off("figures.edit");
+  },
+
+  codeUrl(card) {
+    return `/api/lessons/${this.lessonId}/cards/${card.id}/picture/code`;
+  },
+
+  // "✏️ Edit the code": its Typst, shown in place of the description and the buttons until
+  // saved or cancelled. `was`: as kept; `svg`: the last drawing it gave (the card's own until
+  // then); `error`: what Typst said of it as written now
+  async editCode(card) {
+    this.error = "";
+    try {
+      await this.saveUnsaved();  // the server must know the card
+      const { typst } = await (await api(this.codeUrl(card))).json();
+      card._code = { typst, was: typst, picture: card.picture, svg: "", notes: [], error: "", drawn: typst, busy: false, saving: false };
+    } catch (e) {
+      this.error = e.message;
+    }
+  },
+
+  codeChanged(card) {
+    return Boolean(card._code) && card._code.typst.trim() !== card._code.was.trim();
+  },
+
+  // Typed: drawn after a pause
+  codeTyped(card) {
+    const code = card._code;
+    clearTimeout(code.timer);
+    code.timer = setTimeout(() => this.drawCode(card), CODE_PAUSE_MS);
+  },
+
+  // The code as written now, drawn: one at a time, again at once when it changed meanwhile. It
+  // can't be: the last drawing stays, what Typst said under it
+  async drawCode(card) {
+    const code = card._code;
+    if (!code || code.busy || code.saving) return;
+    code.busy = true;
+    try {
+      while (card._code === code && !code.saving && code.drawn !== code.typst) {
+        const typst = code.typst;
+        try {
+          const res = await api(this.codeUrl(card), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ typst }),
+          });
+          Object.assign(code, await res.json(), { error: "" });
+        } catch (e) {
+          code.error = e.message;
+        }
+        code.drawn = typst;
+      }
+    } finally {
+      code.busy = false;
+    }
+  },
+
+  // The panel's picture: the code's last drawing while it is edited, else the card's own
+  shownPicture(card) {
+    if (card._code?.svg) return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(card._code.svg)}`;
+    return card.picture ? this.pictureUrl(card) : "";
+  },
+
+  async saveCode(card) {
+    const code = card._code;
+    if (code.saving) return;
+    clearTimeout(code.timer);
+    if (!this.codeChanged(card)) return this.cancelCode(card);
+    code.saving = true;
+    const res = await this.pictureAction(card, {
+      path: "/code",
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ typst: code.typst }),
+    });
+    if (res) {
+      card._code = null;
+      return;
+    }
+    // Refused: still edited, said there (the page's own message is under the panel)
+    Object.assign(code, { saving: false, error: this.error, drawn: code.typst });
+    this.error = "";
+  },
+
+  cancelCode(card) {
+    clearTimeout(card._code?.timer);
+    card._code = null;
+  },
+
+  // Escape: the code's edit given up when nothing was changed (else kept: no change lost by a
+  // key), then the panel closed
+  escapePicture(card) {
+    if (!card._code) this.pictureOpen = "";
+    else if (!this.codeChanged(card)) this.cancelCode(card);
   },
 
   async pictureAction(card, request) {
@@ -325,7 +433,7 @@ const picturesPart = {
   // out (not in the atlas), a color it couldn't take; "" when nothing (a key or an icon the AI
   // got wrong: nothing the user can do about it)
   figureNotes(card) {
-    const left = (card?.picture_source?.notes ?? []).filter((n) => n.code === "left_out");
+    const left = ((card?._code?.svg ? card._code.notes : card?.picture_source?.notes) ?? []).filter((n) => n.code === "left_out");
     const names = (kinds) => [...new Set(left.filter((n) => kinds(n.kind)).map((n) => n.name))].join(", ");
     const places = names((kind) => !["color", "key", "icon"].includes(kind));
     const colors = names((kind) => kind === "color");

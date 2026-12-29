@@ -333,6 +333,7 @@ def test_found_on_the_computer(client, monkeypatch):
         "made_with": [],
         "careful": False,
         "sources": [],
+        "edited_from": "",
         "notes": [],
     }
     gone = client.delete(f"/api/lessons/{lesson['id']}/cards/{card['id']}/picture")

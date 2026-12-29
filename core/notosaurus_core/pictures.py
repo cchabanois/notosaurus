@@ -21,7 +21,7 @@ from .calls import MAX_IMAGES
 from .cards import cloze_question, is_cloze, page_numbers
 from .config import AIConfig
 from .errors import AppError, loggable
-from .models import Card, PictureSource, SourceFile
+from .models import MAX_EDITED_FROM, Card, PictureSource, SourceFile
 from .providers import gemini
 
 log = logging.getLogger("notosaurus")
@@ -350,6 +350,7 @@ async def card_picture(
     previous: Sequence[str] = (),
     previous_kind: str = "",
     previous_engine: str = "",
+    previous_edited_from: str = "",
     credit: bool = False,
 ) -> CardPicture:
     """A card's figure or picture: the one rule for the computer and the relay (the app).
@@ -367,7 +368,9 @@ async def card_picture(
     (CardPicture.kept, its sources' contents), in the language of `previous_engine` and the
     family `previous_kind` (its card's picture_source.engine and figure_kind then): drawn
     again from it when its engine is one a figure is drawn again from (Typst), else anew;
-    nothing assumed of it. A figure's figure_kind becomes the family it was drawn in (not
+    nothing assumed of it; `previous_edited_from`: that figure corrected by hand
+    (PictureSource.edited_from), the corrections kept, said again of the one drawn from it.
+    A figure's figure_kind becomes the family it was drawn in (not
     asked again). `credit`: as sourced_picture's."""
     card = await planned(s, card, asked, language, step)
     if card.figure.strip():
@@ -382,8 +385,19 @@ async def card_picture(
             front = f"{card.front.strip()} → {card.back.strip()}"
         first = next(iter(previous), "") if previous_engine in REDRAWN_FROM else ""
         made = await llm.made_figure(
-            s, card.figure, step, card.figure_kind, problem, careful, front, first, previous_kind, gaps=gaps
+            s,
+            card.figure,
+            step,
+            card.figure_kind,
+            problem,
+            careful,
+            front,
+            first,
+            previous_kind,
+            edited_from=previous_edited_from,
+            gaps=gaps,
         )
+        from_first = bool(first.strip()) and made.engine == "typst" and made.family == previous_kind
         if made.engine == "typst" and not made.panels:
             card = card.model_copy(update={"figure_kind": made.family})  # drawn again in it, not asked
         card.picture_source = PictureSource(
@@ -393,6 +407,7 @@ async def card_picture(
             made_with=llm.figure_credits(made),
             careful=made.careful,
             notes=list(made.notes),
+            edited_from=previous_edited_from if from_first else "",
         )
         kept = llm.kept_source(made)
         return CardPicture(card, figures.clean(made.svg).encode(), "svg", (kept,) if kept else ())
@@ -470,6 +485,7 @@ async def figure_or_picture(
     previous: Sequence[str] = (),
     previous_kind: str = "",
     previous_engine: str = "",
+    previous_edited_from: str = "",
     credit: bool = False,
 ) -> str:
     """The card's figure or picture (card_picture), saved in the lesson, the card's picture
@@ -490,6 +506,7 @@ async def figure_or_picture(
         previous=previous,
         previous_kind=previous_kind,
         previous_engine=previous_engine,
+        previous_edited_from=previous_edited_from,
         credit=credit,
     )
     for field in PICTURE_FIELDS:
@@ -546,12 +563,14 @@ def kept_sources(folder: Path, origin: PictureSource | None) -> list[str]:
 
 class RedrawFrom(NamedTuple):
     """An earlier figure a card's figure is drawn again from: what it was drawn from (its
-    sources' contents, kept_sources), its family and its engine (card_picture's previous,
-    previous_kind and previous_engine)."""
+    sources' contents, kept_sources), its family, its engine and the description it was
+    corrected by hand from (card_picture's previous, previous_kind, previous_engine and
+    previous_edited_from)."""
 
     sources: list[str]
     kind: str
     engine: str
+    edited_from: str = ""
 
 
 def redraw_from(
@@ -567,19 +586,20 @@ def redraw_from(
     `replaced`: the figure a correction replaced, not drawn again since (where it came from,
     its family): that one, whatever is asked (its description always differs from what it was
     drawn from). Else the card's own figure, when it is drawn again (`again`: the drawing
-    button, a check's problem) or its description written anew (`asked`, changed_figure).
+    button, a check's problem), its description written anew (`asked`, changed_figure) or
+    corrected by hand (PictureSource.edited_from: drawn anew, the corrections would be lost).
     None: drawn anew (nothing to draw again from, or not in an engine figures are drawn
     again from, REDRAWN_FROM, or one of its sources missing)."""
     if replaced is not None:
         origin, kind = replaced
-    elif card.figure.strip() and (again or changed_figure(card, asked)):
+    elif card.figure.strip() and (again or changed_figure(card, asked) or edited_by_hand(card)):
         origin, kind = card.picture_source, card.figure_kind
     else:
         return None
     if origin is None or origin.engine not in REDRAWN_FROM:
         return None
     sources = kept_sources(folder, origin)
-    return RedrawFrom(sources, kind, origin.engine) if sources else None
+    return RedrawFrom(sources, kind, origin.engine, origin.edited_from) if sources else None
 
 
 def redrawn(redraw: RedrawFrom | None) -> dict[str, Any]:
@@ -587,7 +607,45 @@ def redrawn(redraw: RedrawFrom | None) -> dict[str, Any]:
     (redraw_from): none, drawn anew."""
     if redraw is None:
         return {}
-    return {"previous": redraw.sources, "previous_kind": redraw.kind, "previous_engine": redraw.engine}
+    return {
+        "previous": redraw.sources,
+        "previous_kind": redraw.kind,
+        "previous_engine": redraw.engine,
+        "previous_edited_from": redraw.edited_from,
+    }
+
+
+# --- A figure's Typst corrected by hand: compiled as it is, no AI asked ------------
+
+
+def edited_by_hand(card: Card) -> bool:
+    """The card's figure is as the user corrected it, or drawn again from it (PictureSource.edited_from)."""
+    return bool(card.picture_source and card.picture_source.edited_from.strip())
+
+
+def editable_source(folder: Path, card: Card) -> str:
+    """The Typst of a card's figure, to correct by hand; "" when it has none to: drawn as SVG or
+    in panels, before sources were kept, or no figure (the page's editableCode the same)."""
+    origin = card.picture_source
+    if origin is None or origin.engine != "typst" or not card.figure.strip() or not card.figure_kind:
+        return ""
+    sources = kept_sources(folder, origin)
+    return sources[0] if len(sources) == 1 else ""
+
+
+def keep_edited(folder: Path, card: Card, typst: str, made: llm.CompiledFigure) -> None:
+    """The card's figure as its Typst, corrected by hand, draws it (llm.compile_figure), saved
+    with that Typst: its description unchanged, said to be what it was corrected from."""
+    assert card.picture_source is not None
+    card.picture = figures.save(folder, card, made.svg)
+    card.picture_source = card.picture_source.model_copy(
+        update={
+            "made_with": made.made_with,
+            "notes": made.notes,
+            "sources": keep_sources(folder, card.picture, [typst.strip() + "\n"]),
+            "edited_from": card.figure.strip()[:MAX_EDITED_FROM],
+        }
+    )
 
 
 # --- The lesson's own drawings: a card's thing drawn on its pages, cut out ---------

@@ -50,9 +50,11 @@ from .correction import (  # noqa: F401 (llm's API)
 )
 from .errors import loggable
 from .figure_making import (  # noqa: F401 (llm's API)
+    CompiledFigure,
     MadeFigure,
     check_figure,
     check_picture,
+    compile_figure,
     draw_figure,
     kept_source,
     made_figure,

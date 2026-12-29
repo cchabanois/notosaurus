@@ -239,3 +239,92 @@ def test_made_again_after_a_correction_from_the_figure_it_had(client, monkeypatc
     unknown = {"source": {**origin, "sources": [{"file": "../lesson.json"}]}, "kind": "geometry"}
     assert client.post(make, json={"subject": corrected["figure"], "previous": unknown}).status_code == 200
     assert [previous for previous, *_ in told[1:]] == [[], []]
+
+
+# --- Its Typst corrected by hand -----------------------------------------------------
+
+
+def _code_url(client) -> tuple[dict, list[dict], str]:
+    lesson, cards, _ = _typst_lesson(client)
+    return lesson, cards, f"/api/lessons/{lesson['id']}/cards/{cards[0]['id']}/picture"
+
+
+def test_a_figures_code_corrected_by_hand(client, monkeypatch):
+    """Its Typst read, drawn as corrected with nothing saved, then saved with its drawing: no AI
+    asked, its description unchanged, kept as what it was corrected from."""
+
+    async def no_ai(*args, **kwargs):
+        raise AssertionError("the AI was asked")
+
+    lesson, cards, url = _code_url(client)
+    monkeypatch.setattr("notosaurus_core.ai._ask_provider", no_ai)
+    assert client.get(f"{url}/code").json() == {"typst": TRIANGLE}
+    corrected = TRIANGLE + "\n#place(top + left)[Hypoténuse]"
+    tried = client.post(f"{url}/code", json={"typst": corrected})
+    assert tried.status_code == 200 and tried.json()["svg"].startswith("<svg") and tried.json()["notes"] == []
+    assert client.get(f"/api/lessons/{lesson['id']}").json()["cards"][0]["picture"] == cards[0]["picture"]
+
+    card = client.put(f"{url}/code", json={"typst": corrected}).json()["card"]
+    assert card["picture"] != cards[0]["picture"] and card["figure"] == cards[0]["figure"]
+    assert card["picture_source"]["edited_from"] == cards[0]["figure"]
+    assert any(name.startswith("Typst ") for name in card["picture_source"]["made_with"])
+    assert client.get(f"{url}/code").json() == {"typst": corrected.strip() + "\n"}
+    shown = client.get(f"/api/lessons/{lesson['id']}/pictures/{card['picture']}")
+    assert shown.text == tried.json()["svg"]
+
+
+@pytest.mark.parametrize(
+    ("typst", "said"),
+    [("#nothing-so-called()", "unknown variable"), ('#read("/etc/passwd")', "is refused"), ("", "draws nothing")],
+)
+def test_a_code_typst_refuses_says_why(client, typst, said):
+    """Refused as the AI's would be (a file read, a blank page), what Typst said told; nothing saved."""
+    lesson, cards, url = _code_url(client)
+    for answer in (client.post(f"{url}/code", json={"typst": typst}), client.put(f"{url}/code", json={"typst": typst})):
+        assert answer.status_code == 422
+        assert answer.json()["detail"]["code"] == "figure.refused"
+        assert said in answer.json()["detail"]["params"]["said"]
+    assert client.get(f"/api/lessons/{lesson['id']}").json()["cards"][0]["picture"] == cards[0]["picture"]
+
+
+def test_a_figure_without_a_code_has_none_to_edit(client):
+    lesson, cards, _ = _code_url(client)
+    url = f"/api/lessons/{lesson['id']}/cards/{cards[2]['id']}/picture/code"  # drawn as SVG
+    for answer in (client.get(url), client.post(url, json={"typst": "a"}), client.put(url, json={"typst": "a"})):
+        assert (answer.status_code, answer.json()["detail"]["code"]) == (404, "figure.no_code")
+
+
+def test_a_map_corrected_by_hand_leaves_out_what_the_atlas_lacks():
+    """As the AI's map: a name the atlas doesn't have left out and told, not the map refused."""
+    typst = '#map(countries: ("France",), cities: ("Nowhereville",))'
+    made = asyncio.run(figure_making.compile_figure("map", typst))
+    assert [n.name for n in made.notes] == ["Nowhereville"]
+
+
+def test_what_was_corrected_by_hand_kept_when_drawn_again(client, monkeypatch):
+    """Drawn again, even with its description as it was: from the Typst corrected, the AI told
+    that where the two differ the Typst is right; still said of the new drawing."""
+    _, cards, url = _code_url(client)
+    client.put(f"{url}/code", json={"typst": TRIANGLE + "\n#place(top + left)[Hypoténuse]"})
+    sent = drawing(monkeypatch)
+    # the demo draws nothing in Typst: a service that does
+    monkeypatch.setattr("app.settings.current", lambda: S)
+    card = client.post(f"{url}/make", json={"subject": cards[0]["figure"]}).json()["card"]
+    assert "Hypoténuse" in sent[-1] and "corrected this Typst by hand" in sent[-1]
+    assert card["picture_source"]["edited_from"] == cards[0]["figure"]
+
+
+def test_a_figure_corrected_by_hand_checked_as_such(client, monkeypatch):
+    """ "🔍 Check": the AI told what the user changed is no mistake; not of another figure."""
+    sent = []
+
+    async def answer(s, images, text, schema, *args, **kwargs):
+        sent.append(text)
+        return figure_making.Checked(ok=True, problem="")
+
+    _, _, url = _code_url(client)
+    monkeypatch.setattr("notosaurus_core.ai._ask_provider", answer)
+    assert client.post(f"{url}/check").status_code == 200
+    client.put(f"{url}/code", json={"typst": TRIANGLE + "\n#place(top + left)[Hypoténuse]"})
+    assert client.post(f"{url}/check").status_code == 200
+    assert ["corrected this figure by hand" in text for text in sent] == [False, True]

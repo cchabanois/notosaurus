@@ -696,14 +696,14 @@
                  or Escape. (:disabled always a boolean: Alpine leaves a button disabled when its value
                  is undefined) -->
             <div class="picture-panel" x-show="pictureOpen === card.key" role="dialog" :aria-label="$t('app.pictures.panel')"
-                 @keydown.escape.window.capture="pictureOpen === card.key && !viewer.open && (pictureOpen = '')">
+                 @keydown.escape.window.capture="pictureOpen === card.key && !viewer.open && escapePicture(card)">
               <div class="picture-head">
                 <span x-text="$t('app.pictures.panel')"></span>
-                <button type="button" class="btn primary" @click.stop="pictureOpen = ''" x-text="$t('app.review.done')"></button>
+                <button type="button" class="btn primary" x-show="!card._code" @click.stop="pictureOpen = ''" x-text="$t('app.review.done')"></button>
               </div>
               <!-- The picture itself, touched: shown large (zoomed in by a finger) -->
-              <img class="picture-shown" x-show="card.picture && !card._drawing" :src="card.picture && pictureUrl(card)"
-                   :alt="card.figure || card.picture_prompt" @click="openViewer([pictureUrl(card)], 0, card)">
+              <img class="picture-shown" x-show="card.picture && !card._drawing" :src="shownPicture(card)"
+                   :alt="card.figure || card.picture_prompt" @click="openViewer([shownPicture(card)], 0, card)">
               <p class="hint" x-show="card._drawing" x-text="$t('app.pictures.drawing')"></p>
               <!-- Where the picture comes from (a free one: its page, to check it) -->
               <p class="picture-source" x-show="card.picture && figureCredits(card).length" data-include="figure-credits-block"></p>
@@ -714,21 +714,43 @@
                 <a x-show="pictureSourcePage(card)" :href="pictureSourcePage(card)" target="_blank" rel="noopener"
                    x-text="$t('app.pictures.sourcePage')"></a>
               </p>
-              <label class="field">
+              <!-- Its figure's Typst corrected by hand, in place of what follows: drawn as it is typed -->
+              <template x-if="card._code">
+                <div class="figure-code">
+                  <label class="field">
+                    <span x-text="$t('app.pictures.code')"></span>
+                    <textarea class="code" x-model="card._code.typst" @input="codeTyped(card)" rows="12" maxlength="50000" wrap="off"
+                              spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" :readonly="card._code.saving"></textarea>
+                  </label>
+                  <p class="code-state" role="status">
+                    <span class="code-error" x-show="card._code.error" x-text="card._code.error"></span>
+                    <span class="muted" x-show="!card._code.error" x-text="$t(card._code.busy ? 'app.pictures.codeDrawing' : 'app.pictures.codeHint')"></span>
+                  </p>
+                  <div class="picture-actions">
+                    <button type="button" class="btn primary" @click="saveCode(card)" :disabled="card._code.saving || !codeChanged(card)"
+                            x-text="$t('app.pictures.codeSave')"></button>
+                    <button type="button" class="btn soft" @click="cancelCode(card)" :disabled="card._code.saving"
+                            x-text="$t('app.pictures.codeCancel')"></button>
+                  </div>
+                </div>
+              </template>
+              <label class="field" x-show="!card._code">
                 <span x-text="card.figure ? $t('app.pictures.figure') : $t('app.pictures.subject')"></span>
                 <!-- As tall as its text (a figure's description is often a few sentences), up to a
                      scroll; Enter makes the picture, Shift+Enter a new line -->
                 <textarea class="subject" x-model="card._subject" rows="2"
                           :placeholder="card.figure ? $t('app.pictures.figurePlaceholder') : $t('app.pictures.subjectPlaceholder')"
                           @keydown.enter="if (!$event.shiftKey) { $event.preventDefault(); makePicture(card) }"
-                          x-init="watchHeight($el)" x-effect="card._subject; pictureOpen; fitHeight($el)"></textarea>
+                          x-init="watchHeight($el)" x-effect="card._subject; pictureOpen; card._code; fitHeight($el)"></textarea>
               </label>
-              <label class="switch">
+              <button type="button" class="link-btn code-open" x-show="editableCode(card) && !card._code" @click="editCode(card)"
+                      :disabled="Boolean(card._drawing)" x-text="$t('app.pictures.codeEdit')"></button>
+              <label class="switch" x-show="!card._code">
                 <input type="checkbox" x-model="card.picture_on_back">
                 <span class="track"><span class="knob"></span></span>
                 <span x-text="$t('app.pictures.onBack')"></span>
               </label>
-              <div class="picture-actions">
+              <div class="picture-actions" x-show="!card._code">
                 <!-- One button, from the description above, the cheapest first (makePicture): a figure
                      drawn (again), else free pictures looked for (not the one it has), else asked;
                      named for what it will do -->
@@ -750,7 +772,7 @@
                         :disabled="Boolean(card._drawing)" x-text="$t('app.pictures.remove')"></button>
               </div>
               <!-- The pictures found: tap one, it becomes the card's -->
-              <template x-if="card._found">
+              <template x-if="card._found && !card._code">
                 <div class="found">
                   <p class="hint" x-show="!card._found.length && !card._searching" x-text="$t('app.pictures.none')"></p>
                   <p class="hint" x-show="card._found.length > 1 && !card._searching" x-text="$t('app.pictures.pick')"></p>
@@ -768,7 +790,7 @@
                 </div>
               </template>
               <!-- No free picture fits: drawn by the image model only if the user says yes (it costs) -->
-              <div class="draw-ask" x-show="card._ask">
+              <div class="draw-ask" x-show="card._ask && !card._code">
                 <!-- (a figure turned into a picture: the picture decided, the card still the figure) -->
                 <p x-text="$t('app.pictures.drawAsk', { subject: card._decided?.picture_prompt || card.picture_prompt })"></p>
                 <small class="muted" x-show="drawingCost()" x-text="drawingCost()"></small>
@@ -778,7 +800,7 @@
                   <button type="button" class="btn soft" @click="card._ask = false" x-text="$t('app.pictures.drawNo')"></button>
                 </div>
               </div>
-              <small class="muted" x-text="card.figure ? $t('app.pictures.figureCost') : $t('app.pictures.cost')"></small>
+              <small class="muted" x-show="!card._code" x-text="card.figure ? $t('app.pictures.figureCost') : $t('app.pictures.cost')"></small>
             </div>
           </article>
         </template>

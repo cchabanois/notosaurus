@@ -69,6 +69,27 @@ internal fun Route.pictureRoutes(server: LocalServer) {
             val lesson = lesson()
             pictures.check(lesson, cardIndex(lesson))
         }
+        // The figure's Typst, corrected by hand: read ({"typst"}), drawn as it is with nothing saved
+        // ({"svg", "notes"}), saved with its drawing; no AI asked, free
+        val code = "/api/lessons/{id}/cards/{card}/picture/code"
+        api("GET", code) {
+            val lesson = lesson()
+            buildJsonObject { put("typst", pictures.code(lesson, cardIndex(lesson))) }
+        }
+        api("POST", code) {
+            switches.check("figures.edit")
+            val lesson = lesson()
+            val made = pictures.compiled(lesson, cardIndex(lesson), body().string("typst"))
+            buildJsonObject {
+                put("svg", made["svg"]!!)
+                put("notes", made["notes"]!!)
+            }
+        }
+        api("PUT", code) {
+            switches.check("figures.edit")
+            val lesson = lesson()
+            pictures.keepCode(lesson, cardIndex(lesson), body().string("typst"))
+        }
         // The user's own photo as the card's picture (the page made it card size); "decided" (JSON):
         // a picture "make" decided for its figure, the card's now
         post("/api/lessons/{id}/cards/{card}/picture") {

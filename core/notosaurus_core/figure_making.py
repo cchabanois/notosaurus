@@ -28,6 +28,13 @@ refusals: contextvars.ContextVar[list[dict] | None] = contextvars.ContextVar("re
 # is placing by eye what belongs to another element (a mark off its segment, an angle's
 # arc on the other side of its line); looking at it tells, where its coordinates don't
 CHECK_RULES = FIGURE_CHECK_RULES
+# Told with the description of a figure corrected by hand since (check_figure's `edited`)
+EDITED_CHECK = (
+    "\n\nThe user has since corrected this figure by hand, on purpose: what it shows otherwise than the "
+    "description (a name, a value, a colour, a place, something added or removed) is their choice, not a problem. "
+    "Report only what is wrong whatever the description says: unreadable, hidden, or contradicting the rest of the "
+    "figure."
+)
 
 
 class Checked(BaseModel):
@@ -97,11 +104,58 @@ def _leniently(family: str, body: str) -> tuple[str, tuple[FigureNote, ...]] | N
     return svg, tuple(notes)[:50]
 
 
-def _from_previous(body: str) -> str:
+class CompiledFigure(NamedTuple):
+    """A figure's Typst compiled as it is, no AI asked (compile_figure): its SVG, cleaned, what
+    it was drawn with (typst_credits.made_with) and what it couldn't draw as asked."""
+
+    svg: str
+    made_with: list[str]
+    notes: list[FigureNote]
+
+
+async def compile_figure(kind: str, typst: str) -> CompiledFigure:
+    """A figure's Typst, corrected by hand, drawn in its family `kind` (the card's figure_kind):
+    under the same checks as the AI's (figures_typst.source, compiled apart), kept even when its
+    text is small (the user sees it), a map leaving out a name it doesn't have as the AI's may.
+    figure.refused, `said` what Typst said, when it can't be drawn."""
+    if kind not in typst_families.FAMILIES or not figures_typst.available():
+        raise figures.FigureError("figure.refused", 422, said=f'No figure of the kind "{kind[:40]}" is drawn here.')
+    return await asyncio.to_thread(_compiled, kind, typst)
+
+
+def _compiled(family: str, body: str) -> CompiledFigure:
+    notes: tuple[FigureNote, ...] = ()
+    try:
+        try:
+            svg = figures.clean(figures_typst.compile_svg(family, body))
+        except figures_typst.TooSmall as e:
+            svg = figures.clean(e.svg)
+    except (figures_typst.Unusable, figures.FigureError) as e:
+        lenient = _leniently(family, body) if family in figures_typst.LENIENT else None
+        if lenient is None:
+            said = str(e) if isinstance(e, figures_typst.Unusable) else _unusable_svg(e)
+            raise figures.FigureError("figure.refused", 422, said=said) from e
+        svg, notes = lenient
+    return CompiledFigure(svg, typst_credits.made_with(family, body), list(notes))
+
+
+def _from_previous(body: str, edited_from: str = "") -> str:
     """Told to the AI drawing a figure again: its Typst as drawn before, to change rather than
-    rewrite. Never compiled itself: on the relay it comes from the app, so it is only text for
-    the AI, as a description is; what the AI writes is compiled, as always (a function renamed
-    since: Typst's message given back to the AI, as for any figure)."""
+    rewrite. Only text for the AI here, as a description is; what the AI writes is compiled, as
+    always (a function renamed since: Typst's message given back to the AI, as for any figure).
+    `edited_from`: the user corrected it by hand (PictureSource.edited_from), its description
+    then: their corrections kept, though the description never said them."""
+    edited = (
+        (
+            "\n\nThe user corrected this Typst by hand, on purpose, when the description was:\n"
+            f"{edited_from.strip()}\n\n"
+            "Where the Typst differs from that description, the Typst is right: keep it so, even though the "
+            "description above still says otherwise. What the description above says that this one didn't is "
+            "what is asked for now."
+        )
+        if edited_from.strip()
+        else ""
+    )
     return (
         f"\n\nThis figure was drawn before with this Typst:\n{body}\n\n"
         "Start from it: change what the description and anything below ask for, and keep the rest "
@@ -109,7 +163,7 @@ def _from_previous(body: str) -> str:
         "the description asks for another figure. Keep its functions: a change is made with their "
         "own arguments (the rules above give them), never by drawing the same figure again with "
         "another function, which draws it otherwise. It may call functions the rules above no longer "
-        "have: the rules hold."
+        "have: the rules hold." + edited
     )
 
 
@@ -143,6 +197,7 @@ async def made_figure(
     front: str = "",
     previous: str = "",
     previous_kind: str = "",
+    edited_from: str = "",
     gaps: bool = False,
 ) -> MadeFigure:
     """A figure, its SVG cleaned (figures.clean) and how it was made, drawn by the cards' AI: in Typst
@@ -160,7 +215,8 @@ async def made_figure(
     shows it (cards.cloze_question), its answers the words hidden in them. `previous`: its Typst when drawn before
     (kept_source), in the family `previous_kind`, drawn again after a correction: the AI
     starts from it, changing what is asked and keeping the rest (another family by now:
-    drawn anew). Refused when figures are turned off (s.figures)."""
+    drawn anew); `edited_from`: the user corrected it by hand (_from_previous). Refused when
+    figures are turned off (s.figures)."""
     if not s.figures:
         raise AppError("relay.feature_off", 403, feature="figures.draw")
     tell = step or (lambda _: None)
@@ -185,7 +241,7 @@ async def made_figure(
             return await _in_panels(s, parts, step, problem, careful, front, gaps)
         family = "other"  # not split: drawn as one SVG
     if previous.strip() and previous_kind == family:
-        text += _from_previous(previous.strip())
+        text += _from_previous(previous.strip(), edited_from)
     if problem.strip():
         text += f"\n\nA first drawing had this problem: {problem.strip()} Draw it right."
         if careful:
@@ -237,9 +293,11 @@ async def _in_panels(
     return MadeFigure(svg, engine, "panels", any(m.careful for m in made), panels=tuple(made), notes=notes)
 
 
-async def check_figure(s: AIConfig, description: str, svg: str) -> str:
+async def check_figure(s: AIConfig, description: str, svg: str, edited: bool = False) -> str:
     """What is wrong in a figure, seen as a picture against its description (the user asked
-    it: the "🔍 Check" button); "" when it looks right. figure.invalid: it can't be seen."""
+    it: the "🔍 Check" button); "" when it looks right. `edited`: the user corrected it by hand
+    since it was described (PictureSource.edited_from): what they changed is no mistake.
+    figure.invalid: it can't be seen."""
     # off the event loop: a large figure takes a while to draw, and other requests wait meanwhile
     png = await asyncio.to_thread(lambda: figures.to_png(figures.clean(svg)))
     if png is None:
@@ -247,7 +305,7 @@ async def check_figure(s: AIConfig, description: str, svg: str) -> str:
     checked = await ai._ask_provider(
         s,
         [Image(png, "image/png")],
-        f"Description: {description.strip()}",
+        f"Description: {description.strip()}" + (EDITED_CHECK if edited else ""),
         Checked,
         CHECK_RULES,
         light=True,

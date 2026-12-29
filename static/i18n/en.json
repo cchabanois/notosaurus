@@ -462,6 +462,12 @@
       "figure": "The figure to draw (labels included)",
       "figurePlaceholder": "e.g. a triangle with a right angle at C, the hypotenuse labelled “c”",
       "figureCost": "A figure is drawn by the cards' AI, for under a US cent; your own photo is free.",
+      "codeEdit": "✏️ Edit the code",
+      "code": "The figure's code (Typst)",
+      "codeHint": "The drawing follows what you write. Free: nothing is asked of the AI.",
+      "codeDrawing": "Drawing…",
+      "codeSave": "Save",
+      "codeCancel": "Cancel",
       "onBack": "On the back (with the answer)",
       "searching": "Searching…",
       "found": "Free pictures ({sources}): tap the one that fits.",
@@ -1223,6 +1229,9 @@
     },
     "figure": {
       "invalid": "The figure drawn by the AI can't be read: draw it again.",
+      "refused": "Typst can't draw this code: {said}",
+      "no_code": "This figure has no code to edit.",
+      "edit_unavailable": "Editing a figure's code isn't available in the app yet. Try again later.",
       "packages_unavailable": "The maps' atlas couldn't be downloaded (once, to draw the figures): check the Internet connection and try again."
     },
     "data": {

@@ -1,5 +1,6 @@
 import json
 from collections.abc import AsyncIterator
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, Form, Header, UploadFile
 from fastapi.encoders import jsonable_encoder
@@ -13,7 +14,16 @@ from notosaurus_core.relay_api import STREAM_TYPE
 
 from .. import access, i18n, lessons, settings, usage
 from ..errors import AppError
-from ..models import DecidedPicture, DrawPictures, FoundPicture, Lesson, PictureRequest, PictureSearch, RedrawRequest
+from ..models import (
+    DecidedPicture,
+    DrawPictures,
+    FigureCode,
+    FoundPicture,
+    Lesson,
+    PictureRequest,
+    PictureSearch,
+    RedrawRequest,
+)
 from ..origins import PICTURE_POLICY
 from .common import IMAGE_TYPES, Step, page_lang, read_photo, streamed, wants_stream
 
@@ -223,7 +233,12 @@ async def check_picture(id: str, card_id: str) -> dict:
     s = settings.current()
     async with usage.metered("picture", id, lesson.deck):
         if card.picture.endswith(".svg"):
-            problem = await llm.check_figure(s, figure_description(card), path.read_text(encoding="utf-8"))
+            problem = await llm.check_figure(
+                s,
+                figure_description(card),
+                path.read_text(encoding="utf-8"),
+                edited=pictures.edited_by_hand(card),
+            )
         else:
             media = PICTURE_TYPES.get(path.suffix.lower())
             if media is None:
@@ -231,6 +246,55 @@ async def check_picture(id: str, card_id: str) -> dict:
             meant = card.picture_prompt or card.figure
             problem = await llm.check_picture(s, f"{card.front} → {card.back}", meant, path.read_bytes(), media)
     return {"ok": not problem, "problem": problem}
+
+
+def _editable(card: Card, folder: Path) -> str:
+    """The Typst of the card's figure; figure.no_code when it has none to correct."""
+    typst = pictures.editable_source(folder, card)
+    if not typst:
+        raise AppError("figure.no_code", 404)
+    return typst
+
+
+async def _figure_with_code(id: str, card_id: str) -> tuple[Card, str]:
+    """A card of the lesson whose figure's Typst may be corrected, and that Typst."""
+    await access.editable(id)
+    lesson, folder = lessons.get(id), lessons.folder(id)
+    if lesson is None or folder is None:
+        raise AppError("lesson.not_found", 404)
+    card = next((c for c in lesson.cards if c.id == card_id), None)
+    if card is None:
+        raise AppError("card.not_found", 404)
+    return card, _editable(card, folder / "images")
+
+
+@router.get("/api/lessons/{id}/cards/{card_id}/picture/code")
+async def figure_code(id: str, card_id: str) -> dict:
+    """The Typst the card's figure was drawn from, to correct by hand ({"typst"})."""
+    _, typst = await _figure_with_code(id, card_id)
+    return {"typst": typst}
+
+
+@router.post("/api/lessons/{id}/cards/{card_id}/picture/code")
+async def try_figure_code(id: str, card_id: str, req: FigureCode) -> dict:
+    """What that Typst, corrected, draws: {"svg", "notes"}, nothing saved, no AI asked (free);
+    figure.refused, what Typst said, when it can't be drawn."""
+    card, _ = await _figure_with_code(id, card_id)
+    made = await llm.compile_figure(card.figure_kind, req.typst)
+    return {"svg": made.svg, "notes": made.notes}
+
+
+@router.put("/api/lessons/{id}/cards/{card_id}/picture/code")
+async def keep_figure_code(id: str, card_id: str, req: FigureCode) -> dict:
+    """The card's figure drawn from its Typst as corrected, saved with it: the card and the lesson."""
+    await access.editable(id)
+
+    async def keep(draft: Lesson, card: Card) -> None:
+        folder = lessons.existing_folder(id) / "images"
+        _editable(card, folder)
+        pictures.keep_edited(folder, card, req.typst, await llm.compile_figure(card.figure_kind, req.typst))
+
+    return await _edit_card(id, card_id, keep)
 
 
 # A card's picture's type, by its file's extension (pictures.NAME: a figure's SVG, else a JPEG)

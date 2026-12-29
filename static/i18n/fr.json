@@ -462,6 +462,12 @@
       "figure": "La figure à dessiner (étiquettes comprises)",
       "figurePlaceholder": "ex. : un triangle rectangle en C, l'hypoténuse étiquetée « c »",
       "figureCost": "Une figure est dessinée par l'IA des cartes, pour moins d'un centime US ; votre propre photo est gratuite.",
+      "codeEdit": "✏️ Modifier le code",
+      "code": "Le code de la figure (Typst)",
+      "codeHint": "Le dessin suit ce que vous écrivez. Gratuit : rien n'est demandé à l'IA.",
+      "codeDrawing": "Dessin en cours…",
+      "codeSave": "Enregistrer",
+      "codeCancel": "Annuler",
       "onBack": "Au verso (avec la réponse)",
       "searching": "Recherche…",
       "found": "Images libres de droits ({sources}) : touchez celle qui va.",
@@ -1223,6 +1229,9 @@
     },
     "figure": {
       "invalid": "La figure dessinée par l'IA n'est pas lisible : redessinez-la.",
+      "refused": "Typst ne peut pas dessiner ce code : {said}",
+      "no_code": "Cette figure n'a pas de code à modifier.",
+      "edit_unavailable": "La modification du code des figures n'est pas encore disponible dans l'application. Réessayez plus tard.",
       "packages_unavailable": "L'atlas des cartes n'a pas pu être téléchargé (il l'est une fois, pour dessiner les figures) : vérifiez la connexion Internet et réessayez."
     },
     "data": {

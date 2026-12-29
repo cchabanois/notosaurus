@@ -37,6 +37,8 @@ takes but the AI configuration (the relay's own), and keeps nothing.
 - /v1/card-picture asked with "Accept: application/x-ndjson" says each step as it begins
   (deciding, drawing, checking, redrawing with the first figure, searching), then the
   answer or the error (CardPictureLine).
+- /v1/compile-figure draws a figure's Typst the user corrected by hand, as it is: no AI,
+  free, under the same checks as the AI's.
 - /v1/report: content the AI made, reported by the user (shocking, wrong…: Google Play's
   policy on generated content). The only thing the relay keeps of a lesson: what the user
   saw and sent, for REPORT_DAYS, read by Notosaurus. Free, REPORTS_PER_DAY a licence.
@@ -61,7 +63,19 @@ from pydantic import BaseModel, Field
 
 from .calls import MAX_IMAGES
 from .llm import Extracted, ExtractOptions
-from .models import Card, Deck, Dictated, Explanation, FixedCard, FollowUp, PhotosSent, PicturePlan, Revision
+from .models import (
+    MAX_EDITED_FROM,
+    Card,
+    Deck,
+    Dictated,
+    Explanation,
+    FigureNote,
+    FixedCard,
+    FollowUp,
+    PhotosSent,
+    PicturePlan,
+    Revision,
+)
 from .stock import Found, Source
 
 PREFIX = "/v1"
@@ -112,6 +126,7 @@ ERRORS = {
     "relay.invalid_request": 422,  # a request that isn't the API's (params: "detail")
     "relay.client_outdated": 426,  # update Notosaurus
     "relay.unavailable": 503,  # the relay itself is down or overloaded
+    "figure.refused": 422,  # /v1/compile-figure: Typst can't draw it (params: "said", its message, in English)
 }
 
 IMAGE_TYPES = ("image/jpeg", "image/png", "image/webp", "image/gif")
@@ -284,6 +299,25 @@ class CheckFigureRequest(BaseModel):
         'figure): what the card\'s picture should show, or the card itself, "question → answer".',
     )
     svg: str = Field(min_length=1, max_length=MAX_FIGURE_SVG, description="The figure, as drawn.")
+    edited: bool = Field(
+        default=False,
+        description="The user corrected it by hand since it was described (its picture_source.edited_from): what "
+        "they changed is no mistake.",
+    )
+
+
+class CompileFigureRequest(BaseModel):
+    """POST /v1/compile-figure: a figure's Typst, corrected by hand, drawn as it is, as
+    llm.compile_figure. JSON. No AI asked: free."""
+
+    kind: str = Field(min_length=1, max_length=40, description="Its family: the card's figure_kind.")
+    typst: str = Field(max_length=MAX_KEPT_FIGURE, description="Its Typst (CardPictureResponse.sources), as corrected.")
+
+
+class CompileFigureResponse(BaseModel):
+    svg: str = Field(description="The figure, cleaned.")
+    made_with: list[str] = Field(description="What it was drawn with: picture_source.made_with.")
+    notes: list[FigureNote] = Field(description="What it couldn't draw as asked: picture_source.notes.")
 
 
 class CheckPictureRequest(BaseModel):
@@ -488,6 +522,12 @@ class CardPictureRequest(BaseModel):
         "isn't drawn again from, or none: drawn anew, nothing assumed. The relay's figures.previous off: "
         "`previous` never read.",
     )
+    previous_edited_from: str = Field(
+        default="",
+        max_length=MAX_EDITED_FROM,
+        description="`previous` corrected by hand: the description it had then (its picture_source.edited_from). The "
+        "corrections are kept, though no description says them. Empty: never corrected.",
+    )
 
 
 class CardPictureResponse(BaseModel):
@@ -500,7 +540,7 @@ class CardPictureResponse(BaseModel):
         default_factory=list,
         description="What a figure was drawn from, in the language of its engine (picture_source.engine: Typst), "
         "in order: kept beside it, named in the card's picture_source.sources, never sent to Anki, and sent back "
-        "as `previous` to draw it again from. Taken back as text for the AI only, never compiled itself.",
+        "as `previous` to draw it again from (text for the AI only), or to /v1/compile-figure, corrected by hand.",
     )
     usage: Usage
 
@@ -611,6 +651,8 @@ FEATURES = {
     "figures.draw": "no figure drawn: a card that wants one keeps its description, without a picture",
     "figures.typst": "figures drawn as SVG by the AI, not with Typst",
     "figures.check": 'no "🔍 Check" of a figure',
+    "figures.edit": 'no "Edit the code" of a figure: no Typst the app sends compiled (a flaw in Typst: '
+    "figures.typst stops every Typst)",
     "figures.previous": "figures drawn again anew: what a figure was drawn from, sent back by the app, never read "
     "(a flaw in Typst: figures.typst stops every Typst)",
     "speech.transcribe": "no dictation: typed only",

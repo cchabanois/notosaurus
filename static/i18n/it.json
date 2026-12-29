@@ -462,6 +462,12 @@
       "figure": "La figura da disegnare (nomi compresi)",
       "figurePlaceholder": "per es. un triangolo rettangolo in C, con l'ipotenusa chiamata “c”",
       "figureCost": "La figura la disegna l'IA delle carte, per meno di un centesimo di dollaro; la tua foto è gratis.",
+      "codeEdit": "✏️ Modifica il codice",
+      "code": "Il codice della figura (Typst)",
+      "codeHint": "Il disegno segue ciò che scrivi. Gratis: non si chiede nulla all'IA.",
+      "codeDrawing": "Disegno in corso…",
+      "codeSave": "Salva",
+      "codeCancel": "Annulla",
       "onBack": "Sul retro (con la risposta)",
       "searching": "Ricerca…",
       "found": "Immagini libere ({sources}): tocca quella giusta.",
@@ -1223,6 +1229,9 @@
     },
     "figure": {
       "invalid": "La figura disegnata dall'IA non è leggibile: ridisegnala.",
+      "refused": "Typst non può disegnare questo codice: {said}",
+      "no_code": "Questa figura non ha un codice da modificare.",
+      "edit_unavailable": "La modifica del codice delle figure non è ancora disponibile nell'app. Riprova più tardi.",
       "packages_unavailable": "Non è stato possibile scaricare l'atlante delle mappe (una sola volta, per disegnare le figure): controlli la connessione a Internet e riprovi."
     },
     "data": {

@@ -798,7 +798,7 @@ def test_a_figure_turned_into_a_picture_stays_the_figure_until_one_is_chosen(cli
         assert (card["picture_prompt"], card["picture_search"]) == ("", "")
     seen = []
 
-    async def check(s, description, svg):
+    async def check(s, description, svg, edited=False):
         seen.append(description)
         return ""
 
@@ -870,7 +870,7 @@ def test_an_svg_without_its_figure_checked_as_a_figure(client, drawn, monkeypatc
     assert card["picture"].endswith(".svg")
     seen = []
 
-    async def check(s, description, svg):
+    async def check(s, description, svg, edited=False):
         seen.append((description, svg[:4]))
         return "A triangle, not a set square."
 

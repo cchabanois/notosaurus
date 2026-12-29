@@ -3344,7 +3344,8 @@
      "picture-c1-ab12cd34-2.typ"
     ],
     "kind": "geometry",
-    "engine": "typst"
+    "engine": "typst",
+    "edited_from": ""
    }
   },
   {
@@ -3560,7 +3561,8 @@
      "picture-c1-ab12cd34-2.typ"
     ],
     "kind": "geometry",
-    "engine": "typst"
+    "engine": "typst",
+    "edited_from": ""
    }
   },
   {
@@ -3711,7 +3713,8 @@
      "picture-c1-0badf00d.typ"
     ],
     "kind": "function",
-    "engine": "typst"
+    "engine": "typst",
+    "edited_from": ""
    }
   },
   {
@@ -3757,7 +3760,8 @@
      "picture-c1-0badf00d.typ"
     ],
     "kind": "function",
-    "engine": "typst"
+    "engine": "typst",
+    "edited_from": ""
    }
   },
   {
@@ -3803,7 +3807,8 @@
      "picture-c1-0badf00d.typ"
     ],
     "kind": "function",
-    "engine": "typst"
+    "engine": "typst",
+    "edited_from": ""
    }
   },
   {
@@ -3838,7 +3843,8 @@
      "picture-c1-0badf00d.typ"
     ],
     "kind": "function",
-    "engine": "typst"
+    "engine": "typst",
+    "edited_from": ""
    }
   },
   {
@@ -3951,6 +3957,73 @@
     "picture-c1-0badf00d.typ"
    ],
    "out": null
+  },
+  {
+   "name": "corrected by hand, the same description asked: from it, the corrections kept",
+   "card": {
+    "figure": "Un triangle rectangle ABC, l'angle droit en B.",
+    "figure_kind": "geometry",
+    "picture_prompt": "",
+    "picture_source": {
+     "source": "drawn",
+     "engine": "typst",
+     "edited_from": "Un triangle rectangle ABC, l'angle droit en A.",
+     "sources": [
+      {
+       "file": "picture-c1-ab12cd34.typ"
+      }
+     ]
+    }
+   },
+   "replaced": null,
+   "asked": "Un triangle rectangle ABC, l'angle droit en B.",
+   "again": false,
+   "files": [
+    "picture-c1-ab12cd34.typ"
+   ],
+   "out": {
+    "sources": [
+     "picture-c1-ab12cd34.typ"
+    ],
+    "kind": "geometry",
+    "engine": "typst",
+    "edited_from": "Un triangle rectangle ABC, l'angle droit en A."
+   }
+  },
+  {
+   "name": "a figure corrected by hand that a correction replaced: from it, told so",
+   "card": {
+    "figure": "Un triangle rectangle ABC, l'angle droit en B.",
+    "figure_kind": "geometry",
+    "picture_prompt": "",
+    "picture_source": null
+   },
+   "replaced": {
+    "source": {
+     "source": "drawn",
+     "engine": "typst",
+     "edited_from": "Un triangle rectangle ABC, l'angle droit en A.",
+     "sources": [
+      {
+       "file": "picture-c1-ab12cd34.typ"
+      }
+     ]
+    },
+    "kind": "geometry"
+   },
+   "asked": null,
+   "again": false,
+   "files": [
+    "picture-c1-ab12cd34.typ"
+   ],
+   "out": {
+    "sources": [
+     "picture-c1-ab12cd34.typ"
+    ],
+    "kind": "geometry",
+    "engine": "typst",
+    "edited_from": "Un triangle rectangle ABC, l'angle droit en A."
+   }
   }
  ],
  "voice_lists": {
