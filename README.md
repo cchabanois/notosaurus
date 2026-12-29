@@ -26,9 +26,12 @@ The [documentation](https://cchabanois.github.io/notosaurus/) explains each of t
 - **Question and answer**, **fill in the blanks** (cloze), **multiple choice** and **true/false**, the same on every Anki.
 - **Diagrams**: every label hidden behind a number, one card per label; the masks can be moved in the review.
 - **Formulas** in MathJax, and **figures** (geometry, labelled shapes) drawn exactly as SVG.
+- **Maps** for geography and history (today's world, the borders of any year from 1815 to 1991), drawn from names alone by [notosaurus-atlas](https://cchabanois.github.io/notosaurus-atlas/), the open-source atlas for [Typst](https://typst.app) made for Notosaurus.
 - **Pictures** where they truly help: a free picture found first (Wikimedia Commons, Openverse), else one drawn by an image model.
 - **Audio**: the back read aloud, embedded in the deck, so it plays everywhere, even offline. **Dictations** and **typed answers** for spelling.
 - **"Did you know?"** facts and **helps on the back** (why the answer is the answer, a way to remember it).
+
+<p align="center"><a href="https://cchabanois.github.io/notosaurus-atlas/gallery.html"><img src="docs/src/assets/atlas-europe-1914.png" alt="A map drawn by notosaurus-atlas: Europe in 1914, the two alliances coloured, with a legend. Click for the gallery." width="420"></a></p>
 
 **The review**
 
