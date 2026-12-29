@@ -106,7 +106,7 @@
             <!-- What is typed, seen: never the key kept, which the page isn't given -->
             <button type="button" class="icon-btn muted key-eye" x-show="newKey" @mousedown.prevent @click="seen = !seen"
                     :aria-label="$t(seen ? 'common.hideKey' : 'common.showKey')" :title="$t(seen ? 'common.hideKey' : 'common.showKey')"
-                    :aria-pressed="seen" x-text="seen ? '🙈' : '👁'"></button>
+                    :class="{ struck: seen }">👁</button>
           </div>
         </div>
         <!-- Nothing typed: the key kept checked again; no key at all: nothing to check -->

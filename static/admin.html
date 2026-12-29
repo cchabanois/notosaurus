@@ -120,7 +120,7 @@
                 <!-- What is typed, seen (pressed without leaving the field: leaving it saves the key) -->
                 <button type="button" class="icon-btn muted key-eye" x-show="keys[k.field]" @mousedown.prevent @click="seen = !seen"
                         :aria-label="$t(seen ? 'common.hideKey' : 'common.showKey')" :title="$t(seen ? 'common.hideKey' : 'common.showKey')"
-                        :aria-pressed="seen" x-text="seen ? '🙈' : '👁'"></button>
+                        :class="{ struck: seen }">👁</button>
                 <button type="button" class="icon-btn muted" x-show="savedKey(k.field)"
                         @click="clearKey(k.field)" :aria-label="$t('admin.access.clear', { label: $t(k.label) })">🗑</button>
               </div>

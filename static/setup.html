@@ -128,7 +128,7 @@
                 <!-- What is typed, seen (pressed without leaving the field: leaving it saves the key) -->
                 <button type="button" class="icon-btn muted key-eye" x-show="keys[k.field]" @mousedown.prevent @click="seen = !seen"
                         :aria-label="$t(seen ? 'common.hideKey' : 'common.showKey')" :title="$t(seen ? 'common.hideKey' : 'common.showKey')"
-                        :aria-pressed="seen" x-text="seen ? '🙈' : '👁'"></button>
+                        :class="{ struck: seen }">👁</button>
               </div>
               <small x-show="k.help && form.llm !== 'gemini'" x-html="k.help && $t(k.help)"></small>
               <small x-show="k.keyUrl"><span x-text="$t('admin.service.keyAt')"></span>
