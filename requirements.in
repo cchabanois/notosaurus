@@ -1,8 +1,8 @@
 # Notosaurus's direct dependencies, with the oldest versions it works with.
 # requirements.txt pins every package (these and theirs) to exact versions, for every
-# system: what the Anki add-on, Docker and the CI install. After changing this file,
-# or to update the pins:
-#   uv pip compile requirements.in --universal --python-version 3.13 -o requirements.txt [--upgrade]
+# system, with their files' SHA-256: what the Anki add-on, Docker and the CI install. After
+# changing this file, or to update the pins:
+#   python tools/lock_requirements.py [--upgrade]
 fastapi>=0.168.0
 uvicorn[standard]>=0.56.0
 python-multipart>=0.0.37

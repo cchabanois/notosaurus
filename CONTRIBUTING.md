@@ -55,14 +55,21 @@ package is installed: `.venv/bin/pip install -r requirements-anki.txt`.
 
 ## Dependencies
 
-`requirements.txt` pins every package to an exact version, for every system, so a new
-release of a library can't break an install (the add-on installs it on the user's
-computer). The direct dependencies are in `requirements.in`; to change them or update
-the pins (Dependabot proposes updates every week):
+`requirements.txt` pins every package to an exact version, for every system, with the
+SHA-256 of its files: a new release of a library can't break an install (the add-on
+installs it on the user's computer), and a file that isn't the one locked is refused. The
+direct dependencies are in `requirements.in`; the tests' and the checks' in
+`requirements-dev.in`, `-page.in` and `-anki.in`, compiled with the app's own versions. To
+change them or update the pins (Dependabot proposes updates every week), with
+[uv](https://docs.astral.sh/uv/):
 
 ```sh
-uv pip compile requirements.in --universal --python-version 3.13 -o requirements.txt --upgrade
+python tools/lock_requirements.py --upgrade
 ```
+
+A version is taken only once it is a week old, by this tool and by Dependabot: a package
+taken over is usually found out and withdrawn within days. Dependabot's security updates
+don't wait; the top of `tools/lock_requirements.py` says how to take such a fix alone.
 
 The figures' Typst packages are pinned in `tools/typst_packages.py` (`PACKAGES`), their
 archives in `core/notosaurus_core/typst/`. Dependabot knows no Typst: the "Typst packages"

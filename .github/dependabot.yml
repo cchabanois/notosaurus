@@ -1,13 +1,20 @@
 version: 2
+# A new version is proposed once it is a week old (cooldown): a package taken over is usually
+# found out and withdrawn within days. Security updates don't wait. The Python packages are
+# then locked with tools/lock_requirements.py, which waits as long.
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
   - package-ecosystem: pip
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       python:  # one PR per week for all Python packages
         patterns: ["*"]
@@ -15,6 +22,8 @@ updates:
     directory: /docs
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       docs:  # one PR per week for the documentation site's packages
         patterns: ["*"]
