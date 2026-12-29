@@ -120,9 +120,16 @@
           <template x-for="k in keysForProvider()" :key="k.field">
             <div class="field">
               <label :for="k.field"><span x-text="$t(k.label)"></span></label>
-              <input type="password" :id="k.field" x-model="keys[k.field]" autocomplete="off"
-                     @blur="commitKey(k.field)" @keydown.enter.prevent="commitKey(k.field)"
-                     :placeholder="savedKey(k.field) ? $t('admin.access.keySaved', { masked: savedKey(k.field) }) : $t('admin.access.pasteKey')">
+              <div class="with-action" x-data="{ seen: false }" x-effect="if (!keys[k.field]) seen = false">
+                <input type="password" :type="seen ? 'text' : 'password'" :id="k.field" x-model="keys[k.field]"
+                       autocomplete="off" autocapitalize="off" spellcheck="false"
+                       @blur="commitKey(k.field)" @keydown.enter.prevent="commitKey(k.field)"
+                       :placeholder="savedKey(k.field) ? $t('admin.access.keySaved', { masked: savedKey(k.field) }) : $t('admin.access.pasteKey')">
+                <!-- What is typed, seen (pressed without leaving the field: leaving it saves the key) -->
+                <button type="button" class="icon-btn muted key-eye" x-show="keys[k.field]" @mousedown.prevent @click="seen = !seen"
+                        :aria-label="$t(seen ? 'common.hideKey' : 'common.showKey')" :title="$t(seen ? 'common.hideKey' : 'common.showKey')"
+                        :aria-pressed="seen" x-text="seen ? '🙈' : '👁'"></button>
+              </div>
               <small x-show="k.help && form.llm !== 'gemini'" x-html="k.help && $t(k.help)"></small>
               <small x-show="k.keyUrl"><span x-text="$t('admin.service.keyAt')"></span>
                 <a :href="k.keyUrl" target="_blank" rel="noopener" x-text="k.keyUrl?.replace('https://', '')"></a>.</small>

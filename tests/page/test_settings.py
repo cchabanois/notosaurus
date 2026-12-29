@@ -178,6 +178,29 @@ def test_admin_lessons_by_owner_then_subject(page, clock):
     assert not dialogs
 
 
+@pytest.mark.parametrize("address", ["/admin.html", "/setup.html"])
+def test_an_api_key_typed_can_be_seen_before_it_is_saved(page, monkeypatch, address):
+    """The eye beside a key typed: it shows it without leaving the field, which would save the key
+    and empty the field."""
+    monkeypatch.setenv("NOTOSAURUS_LLM", "gemini")
+    saved = []
+    page.on("request", lambda r: saved.append(r.url) if r.method == "PUT" else None)
+    page.goto(address)
+    new_password(page)
+    page.get_by_role("button", name="Créer et continuer").click()
+    key = page.get_by_label("Clé API Gemini", exact=True)
+    see = page.get_by_role("button", name="Voir la clé")
+    sync_api.expect(key).to_be_visible()
+    sync_api.expect(see).to_be_hidden()
+    key.fill("AIza-test")
+    see.click()
+    sync_api.expect(key).to_have_attribute("type", "text")
+    sync_api.expect(key).to_be_focused()
+    assert (key.input_value(), saved) == ("AIza-test", [])
+    page.get_by_role("button", name="Masquer la clé").click()
+    sync_api.expect(key).to_have_attribute("type", "password")
+
+
 def test_the_setup_assistant(page, monkeypatch):
     """No AI yet: the page offers the assistant; the key checked, the phone seen pairing, ready."""
     from app.routes import admin, devices

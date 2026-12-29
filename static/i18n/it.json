@@ -12,6 +12,8 @@
     "save": "Salva",
     "delete": "Elimina",
     "optional": "(facoltativo)",
+    "showKey": "Mostra la chiave",
+    "hideKey": "Nascondi la chiave",
     "failed": "Non riuscito: {message}",
     "language": "Lingua",
     "languageAuto": "Automatica ({name})",
