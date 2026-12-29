@@ -1,6 +1,7 @@
 """tools/bench.py --local: the lessons made by this checkout, not by the relay (the demo AI
 here: no key, no cost)."""
 
+import base64
 import json
 import os
 import sys
@@ -425,6 +426,102 @@ def test_media_shows_what_the_package_holds_and_never_pays_it_twice(lessons, mon
     run(monkeypatch, lessons, *options, "--reuse", str(first))
     assert len(drawn) == 3
     assert "svg+xml" in (max((lessons / "runs").glob("2*")) / "report.html").read_text(encoding="utf-8")
+
+
+def test_each_picture_is_judged_with_those_it_was_chosen_among(lessons, monkeypatch, capsys):
+    """--media --judge: what is wrong said under the picture, apart from the score; the free pictures
+    found shown, the one chosen framed, those of a card none fitted too. A --reuse asks nothing again."""
+    from notosaurus_core import stock
+    from notosaurus_core.models import PictureSource
+
+    name = "pc-1-espagnol-famille"
+    cards = [
+        {"front": "la girafe", "back": "la jirafa", "picture_prompt": "a giraffe", "picture_search": "giraffe"},
+        {"front": "la mère", "back": "la madre", "picture_prompt": "a mother", "picture_search": "mother"},
+        {"front": "le triangle", "back": "el triángulo", "figure": "a triangle"},
+    ]
+    looked = []
+
+    async def made(*args):
+        answer = {"deck": {"deck": "x", "cards": cards}, "turns": [], "frames": [], "back_language": "es-ES"}
+        return llm.Extracted.model_validate(answer)
+
+    async def judged(*args):
+        return bench_judge.Judgement(reading="x", problems=[])
+
+    async def search(query, *args, **options):
+        preview = "data:image/jpeg;base64," + base64.b64encode(plain_image(200, 150)).decode()
+        said = {"source": "commons", "preview": preview, "licence": "CC0"}
+        return [
+            stock.Found(id=f"{query}{n}", title=f"{query} <{n}>", page=f"https://x/{query}{n}", **said) for n in (1, 2)
+        ]
+
+    async def pick(s, candidates, query, context):
+        return 1 if query == "giraffe" else None
+
+    async def fetch(*args, **options):
+        return plain_image(300, 200), PictureSource(source="commons", licence="CC0")
+
+    async def check_picture(s, card, meant, data, media_type):
+        looked.append((card, meant, media_type))
+        await llm.record(s, "fake", "demo", 1000, 10, cost=0.01)
+        return "A <zebra>, no giraffe."
+
+    async def check_figure(s, description, svg):
+        looked.append((description, "<svg" in svg))
+        return ""
+
+    monkeypatch.setattr(llm, "extract_cards", made)
+    monkeypatch.setattr(bench_judge, "judge", judged)
+    monkeypatch.setattr(stock, "search", search)
+    monkeypatch.setattr(stock, "fetch", fetch)
+    monkeypatch.setattr(llm, "pick_picture", pick)
+    monkeypatch.setattr(llm, "check_picture", check_picture)
+    monkeypatch.setattr(llm, "check_figure", check_figure)
+    options = ("--only", name, "--media", "--judge")
+    _, kept = run(monkeypatch, lessons, *options)
+    checks = kept["lessons"][name]["checks"]
+    assert [None, "pictures and figures judged: 1/2 right"] in checks, checks
+    assert [None, "judge: picture, card 1: A <zebra>, no giraffe."] in checks
+    assert kept["scores"] == {name: 100} and kept["pictures"] == {"judged": 2, "right": 1}
+    assert kept["cost"] == 0.01 and kept["lessons"][name]["pictures_cost"] == 0  # the judge's, not the lesson's
+    assert sorted(looked, key=len) == sorted(
+        [("la girafe → la jirafa", "a giraffe", "image/jpeg"), ("a triangle", True)], key=len
+    )
+    first = max((lessons / "runs").glob("2*"))
+    report = (first / "report.html").read_text(encoding="utf-8")
+    giraffe, mother, triangle = (row for row in report.split("<tr><td>")[-3:])
+    assert "✗ A &lt;zebra&gt;, no giraffe." in giraffe and "2 free pictures found, the one chosen framed" in giraffe
+    assert 'title="giraffe &lt;2&gt; · CC0" class=chosen' in giraffe and giraffe.count("class=chosen") == 1
+    assert "2 free pictures found, none chosen" in mother and "judged right" not in mother
+    assert "✓ judged right" in triangle and "free pictures" not in triangle
+
+    looked.clear()
+    monkeypatch.setattr(bench, "datetime", Later)
+    _, again = run(monkeypatch, lessons, *options, "--reuse", str(first))
+    assert not looked and again["pictures"] == kept["pictures"]
+
+
+def test_pictures_the_judge_cannot_see_are_said_not_judged(lessons, monkeypatch, capsys):
+    async def failing(*args):
+        raise RuntimeError("no answer")
+
+    async def judged(*args):
+        return bench_judge.Judgement(reading="x", problems=[])
+
+    async def drawn(s, folder, cards, **options):
+        cards[0].picture = pictures.save(folder, cards[0], plain_image(60, 80))
+        return pictures.Drawn(0, None, [])
+
+    from notosaurus_core import pictures
+
+    monkeypatch.setattr(llm, "extract_cards", making([{"front": "a", "back": "la madre", "picture_prompt": "x"}]))
+    monkeypatch.setattr(pictures, "draw_all", drawn)
+    monkeypatch.setattr(bench_judge, "judge", judged)
+    monkeypatch.setattr(llm, "check_picture", failing)
+    _, kept = run(monkeypatch, lessons, "--media", "--judge")
+    checks = kept["lessons"]["pc-1-espagnol-famille"]["checks"]
+    assert [None, "pictures not all judged: RuntimeError: no answer"] in checks and "pictures" not in kept
 
 
 def test_each_lesson_s_cost_counts_its_pictures(lessons, monkeypatch, capsys):

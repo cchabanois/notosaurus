@@ -29,6 +29,8 @@ td,th{border-bottom:1px solid #ddd;padding:5px 8px;text-align:left;vertical-alig
 .info{color:#666;font-size:13px}.bad{color:#a40000}.good{color:#176117}tr.problem{background:#fff0ee}
 ul{padding-left:18px}summary{cursor:pointer;margin-top:10px}
 td img{width:auto;max-width:220px;max-height:220px;display:block;margin-top:6px}
+.found{display:flex;flex-wrap:wrap;gap:4px}.found img{max-width:110px;max-height:110px;margin:0}
+.found .chosen img{outline:3px solid #176117}
 td audio{display:block;height:32px;width:220px;margin-top:6px}
 td .notosaurus-diagram{max-width:320px}td .notosaurus-diagram img{width:100%;max-width:none;max-height:none;margin:0}
 @media(max-width:800px){.lesson{grid-template-columns:1fr}}

@@ -22,6 +22,7 @@ import logging
 import re
 import time
 from collections.abc import AsyncIterator, Awaitable
+from contextvars import ContextVar
 from itertools import zip_longest
 from typing import Any, Literal
 from urllib.parse import urlparse
@@ -47,6 +48,10 @@ HOSTS = {
     "openverse": ("api.openverse.org",),
     "pixabay": ("pixabay.com", "cdn.pixabay.com"),
 }
+
+# Each choice find makes, told to who set a list here (the lessons bench): the card ("context"),
+# the pictures found, the index of the one chosen (None: none fits)
+choices: ContextVar[list[tuple[str, list["Found"], int | None]] | None] = ContextVar("choices", default=None)
 
 PER_SOURCE = 4
 MAX_RESULTS = 8
@@ -233,6 +238,8 @@ async def find(
         if not found:
             return None
         choice = await llm.pick_picture(s, [_image(f) for f in found], query, context)
+        if (told := choices.get()) is not None:
+            told.append((context, found, choice))
         if choice is None:
             return None
         return await fetch(found[choice].source, found[choice].id, pixabay_key, credit)
