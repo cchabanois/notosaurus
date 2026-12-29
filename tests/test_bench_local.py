@@ -615,3 +615,9 @@ def test_a_model_compared_answers_alone_and_is_timed(lessons, monkeypatch, capsy
     ).read_text(encoding="utf-8")
     report = max((lessons / "runs").glob("2*/report.html")).read_text(encoding="utf-8")
     assert "<td>50</td><td>1</td><td>7 s</td><td>12 s</td><td></td><td>0.100 $</td>" in report
+
+
+def test_the_judge_accepts_a_notions_examples_on_one_card():
+    """Three hyperboles on one card aren't a mistake: told for the problems and the comparison alike."""
+    for rules in (bench_judge.JUDGE_RULES, bench_judge.COMPARE_RULES):
+        assert "Several examples of one same notion asked together" in rules
