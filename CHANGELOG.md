@@ -9,6 +9,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Added
 
+- An eye (👁) beside the licence key and the AI services' keys shows the key you are typing, to check it before it is saved.
 - **🔍 Check the cards**: the AI goes through the lesson's cards for mistakes, the lesson's own included, and proposes a correction on each card that looks wrong. You take it or keep the card.
 
 ### Changed
