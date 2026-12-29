@@ -35,6 +35,9 @@ AI thinking little, as the page's "Quick".
 --media (with --local): the cards' real sounds, and their pictures and figures as the app makes them
 unasked, in the report beside each card, taken from its Anki package (tools/bench_media.py). Kept
 with the run (media/): not made again with --reuse, --figures judging them rather than others.
+Under a free picture, those it was chosen among. With --judge, each picture is judged too, as the
+app's "🔍 Check" does (a figure against its description, any other against its card): what is wrong
+said under it and among the checks, never failing the lesson nor counted in its score.
 
 --times: each lesson made that many times (the budget cutting the last tries first): the AI doesn't
 make the same cards twice, so what a rule changes is told from chance by how often a card is
@@ -867,7 +870,7 @@ def main() -> int:
         kept, target = reused.parent / "media" / folder.name if reused else None, media_dir / folder.name
         if kept and (kept / "cards.json").is_file():
             shutil.copytree(kept, target)
-            return json.loads((target / "cards.json").read_text(encoding="utf-8"))
+            return looked_at(json.loads((target / "cards.json").read_text(encoding="utf-8")), target)
         if refusals:
             return {"not_made": refusals[0]}
         wanted = any((c.get("picture_prompt") or c.get("figure") or "").strip() for c in result["deck"]["cards"])
@@ -880,7 +883,6 @@ def main() -> int:
                 seconds.setdefault(name, {})["pictures"] = round(time.monotonic() - started, 1)
             if bench_media.refused(drawn["error"]):
                 refusals.append(drawn["error"]["code"])
-            return drawn
         except Exception as e:  # the cards still checked
             if bench_media.refused(e):
                 refusals.append(str(e))
@@ -888,9 +890,27 @@ def main() -> int:
         finally:  # paid for, those that failed too
             calls.extend(own)
             pictures_costs[name] = cost(own)
+        return looked_at(drawn, target)
+
+    looking: list[AiCall] = []  # the pictures' judge, told with the cards'
+
+    def looked_at(kept: dict, target: Path) -> dict:
+        """The lesson's pictures judged too (--judge), but for those already."""
+        if judge is None or refusals or all(c["id"] in kept.get("looked", {}) for c in kept["cards"] if c["picture"]):
+            return kept
+        if cost(calls) >= args.budget:
+            return {**kept, "looked": {}, "not_looked": f"the budget ({args.budget:.2f} $) is reached"}
+        own: list[AiCall] = []
+        bench_media.look_at(judge, kept, target, own)
+        calls.extend(own)
+        looking.extend(own)
+        if bench_media.refused(kept["not_looked"]):
+            refusals.append(kept["not_looked"])
+        return kept
 
     with ThreadPoolExecutor(args.jobs) as pool:
         pictured = dict(zip((name for _, name in work), pool.map(illustrate, made), strict=True))
+    judge_cost += cost(looking)
     shown: dict[str, list[dict]] = {}  # each lesson's cards as its package shows and says them
 
     from app.routes.generation import _learned
@@ -926,7 +946,7 @@ def main() -> int:
             media = media_dir / name if "cards" in (pictured[name] or {}) else None
             body, pack = package(client, folder, result, asked, voice, data / "packages", media)
             if args.media and first:
-                shown[name] = bench_media.in_package(pack, body["cards"])
+                shown[name] = bench_media.in_package(pack, body["cards"], pictured[name] or {})
             expect_file = folder / "expect.json"
             expect = json.loads(expect_file.read_text(encoding="utf-8")) if expect_file.is_file() else {}
             results = check(lesson, asked, result, voice, body, pack, expect)
@@ -934,6 +954,7 @@ def main() -> int:
                 why = kept.get("not_made", "")
                 no_pictures = (None if bench_media.refused(why) else False, f"no pictures: {why}")
                 results.append(bench_media.told(kept) if media else no_pictures)
+                results += bench_media.looked_at(kept)
             if args.figures and first:
                 figures, draw_one = result, drawn
                 if media:  # those the cards have, not others drawn and paid for
@@ -997,6 +1018,9 @@ def main() -> int:
     run["scores"] = marks = {} if refusals else scores(run["lessons"])
     if calls:
         run["cost"] = round(cost(calls), 4)
+    looked = [problem for kept in pictured.values() for problem in (kept or {}).get("looked", {}).values()]
+    if looked:
+        run["pictures"] = {"judged": len(looked), "right": looked.count("")}
     (runs / at / "run.json").write_text(json.dumps(run, ensure_ascii=False, indent=1), encoding="utf-8")
     passed = f"{len(work) - failed}/{len(work)} {'tries' if args.times > 1 else 'lessons'} pass all their checks"
     print(f"\n{passed}.")
@@ -1030,6 +1054,11 @@ def main() -> int:
         if calls
         else []
     )
+    if looked:
+        facts.append(
+            f"the pictures and figures: {looked.count('')} of {len(looked)} judged right (apart from the score)"
+        )
+        print(facts[-1][0].upper() + facts[-1][1:] + ".")
     timed = [took for took in seconds.values() if "first" in took and "total" in took]
     if timed:
         first, total = (statistics.median(took[of] for took in timed) for of in ("first", "total"))
