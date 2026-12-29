@@ -14,6 +14,7 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ### Changed
 
+- The Python packages the add-on and Docker install are now checked against their known fingerprint (SHA-256): a file that isn't the expected one is refused.
 - **🔍 Check the card**, on the card open, replaces "Check the figure" and "Check the picture": it checks the card's texts and its figure or picture together.
 
 ## [1.3.0] - 2026-12-28
