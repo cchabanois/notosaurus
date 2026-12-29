@@ -112,10 +112,15 @@
           <template x-for="k in keysForProvider()" :key="k.field">
             <div class="field">
               <label :for="k.field"><span x-text="$t(k.label)"></span></label>
-              <div class="with-action">
-                <input type="password" :id="k.field" x-model="keys[k.field]" autocomplete="off"
+              <div class="with-action" x-data="{ seen: false }" x-effect="if (!keys[k.field]) seen = false">
+                <input type="password" :type="seen ? 'text' : 'password'" :id="k.field" x-model="keys[k.field]"
+                       autocomplete="off" autocapitalize="off" spellcheck="false"
                        @blur="commitKey(k.field)" @keydown.enter.prevent="commitKey(k.field)"
                        :placeholder="savedKey(k.field) ? $t('admin.access.keySaved', { masked: savedKey(k.field) }) : $t('admin.access.pasteKey')">
+                <!-- What is typed, seen (pressed without leaving the field: leaving it saves the key) -->
+                <button type="button" class="icon-btn muted key-eye" x-show="keys[k.field]" @mousedown.prevent @click="seen = !seen"
+                        :aria-label="$t(seen ? 'common.hideKey' : 'common.showKey')" :title="$t(seen ? 'common.hideKey' : 'common.showKey')"
+                        :class="{ struck: seen }">👁</button>
                 <button type="button" class="icon-btn muted" x-show="savedKey(k.field)"
                         @click="clearKey(k.field)" :aria-label="$t('admin.access.clear', { label: $t(k.label) })">🗑</button>
               </div>

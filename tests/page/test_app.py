@@ -115,6 +115,27 @@ def test_android_credits_said_as_the_plan_is(page):
     sync_api.expect(page.get_by_text("Formule : beta", exact=True)).to_be_visible()  # one given by hand: as it is
 
 
+def test_android_the_licence_key_typed_can_be_seen(page):
+    """The eye beside a key typed or pasted: seen, hidden again; none with nothing typed (the
+    key kept isn't given to the page), and the next key typed hidden first."""
+    android_settings(page, {"plan": "monthly", "credits_left": 2000, "daily_left": 2000})
+    key = page.get_by_label("Clé de licence")
+    see = page.get_by_role("button", name="Voir la clé")
+    sync_api.expect(key).to_be_visible()
+    sync_api.expect(see).to_be_hidden()
+    key.fill("nts_new")
+    sync_api.expect(key).to_have_attribute("type", "password")
+    see.click()
+    sync_api.expect(key).to_have_attribute("type", "text")
+    page.get_by_role("button", name="Masquer la clé").click()
+    sync_api.expect(key).to_have_attribute("type", "password")
+    see.click()
+    page.get_by_role("button", name="Vérifier").click()
+    sync_api.expect(key).to_have_value("")  # saved
+    key.fill("nts_other")
+    sync_api.expect(key).to_have_attribute("type", "password")
+
+
 def test_android_check_says_it_checked(page):
     """ "Vérifier" in the subscription: nothing typed, the key kept is checked again (it did
     nothing, not a word); a key typed, saved then checked; both said. No key: nothing to check."""

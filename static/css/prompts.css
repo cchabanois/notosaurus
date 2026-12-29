@@ -34,4 +34,8 @@
 .field > small { display: block; margin-top: .3rem; color: var(--muted); }
 .with-action { display: flex; gap: .4rem; align-items: center; }
 .with-action .icon-btn { flex: 0 0 auto; background: var(--primary-soft); color: var(--primary); }
+/* The eye showing a key typed: struck through once the key is seen (pressed, it hides it) */
+.key-eye { position: relative; }
+.key-eye.struck::after { content: ""; position: absolute; left: 50%; top: 50%; width: 1.5rem; height: 2px; border-radius: 1px;
+  background: currentColor; transform: translate(-50%, -50%) rotate(-45deg); }
 

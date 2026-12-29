@@ -12,6 +12,8 @@
     "save": "Enregistrer",
     "delete": "Supprimer",
     "optional": "(facultatif)",
+    "showKey": "Voir la clé",
+    "hideKey": "Masquer la clé",
     "failed": "Échec : {message}",
     "language": "Langue",
     "languageAuto": "Automatique ({name})",

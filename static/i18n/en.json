@@ -12,6 +12,8 @@
     "save": "Save",
     "delete": "Delete",
     "optional": "(optional)",
+    "showKey": "Show the key",
+    "hideKey": "Hide the key",
     "failed": "Failed: {message}",
     "language": "Language",
     "languageAuto": "Automatic ({name})",

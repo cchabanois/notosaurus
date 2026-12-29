@@ -12,6 +12,8 @@
     "save": "Guardar",
     "delete": "Eliminar",
     "optional": "(opcional)",
+    "showKey": "Mostrar la clave",
+    "hideKey": "Ocultar la clave",
     "failed": "Error: {message}",
     "language": "Idioma",
     "languageAuto": "Automático ({name})",

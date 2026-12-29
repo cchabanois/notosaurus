@@ -12,6 +12,8 @@
     "save": "Speichern",
     "delete": "Löschen",
     "optional": "(optional)",
+    "showKey": "Schlüssel anzeigen",
+    "hideKey": "Schlüssel verbergen",
     "failed": "Fehlgeschlagen: {message}",
     "language": "Sprache",
     "languageAuto": "Automatisch ({name})",
