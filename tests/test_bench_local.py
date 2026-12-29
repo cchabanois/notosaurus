@@ -37,6 +37,15 @@ def run(monkeypatch, folder, *options) -> tuple[int, dict]:
     return code, json.loads(kept.read_text(encoding="utf-8"))
 
 
+def making(cards: list[dict]):
+    """The AI answering these cards for every lesson."""
+
+    async def made(s, images, prompt, options, on_card):
+        return llm.Extracted.model_validate({"deck": {"deck": "x", "cards": cards}, "turns": [], "frames": []})
+
+    return made
+
+
 def test_the_lessons_made_here_and_checked(lessons, monkeypatch, capsys):
     code, kept = run(monkeypatch, lessons)
     assert code == 0, capsys.readouterr().out
@@ -170,6 +179,123 @@ def test_what_no_card_may_say(lessons, monkeypatch, capsys):
     (lesson,) = kept["lessons"].values()
     assert code == 1 and [False, "doesn't contain 'la madre'"] in lesson["checks"]
     assert [True, "doesn't contain 'witch'"] in lesson["checks"]
+
+
+@pytest.mark.parametrize(("corrected", "right"), [("Ich nehme den roten Pulli.", True), ("den Pulli rot", False)])
+def test_a_mistake_of_the_page_told_to_the_parent_is_not_taught(lessons, monkeypatch, capsys, corrected, right):
+    """The card keeps the page's words, the correction beside it: right, when it does correct it."""
+    doubt = {"reason": "The adjective.", "front": corrected, "back": "la madre"}
+    cards = [{"front": "Ich nehme den Pulli rot.", "back": "la madre", "doubt": doubt}]
+    monkeypatch.setattr(llm, "extract_cards", making(cards))
+    folder = lessons / "lessons" / "pc-1-espagnol-famille"
+    (folder / "expect.json").write_text(json.dumps({"excludes": ["den Pulli rot"]}), encoding="utf-8")
+    _, kept = run(monkeypatch, lessons, "--only", "pc-1")
+    (lesson,) = kept["lessons"].values()
+    said = {what: ok for ok, what in lesson["checks"] if "den Pulli rot" in what}
+    assert list(said.values()) == [right]
+
+
+def test_the_judge_is_shown_what_the_parent_and_the_pupil_get(lessons, monkeypatch):
+    """The lesson's options (Anki makes the cards the other way round itself: the judge asked for
+    them), the mistakes told; a reference nobody checked said so."""
+    from app.anki import typed
+
+    doubt = {"reason": "It is 1789.", "front": "Bastille", "back": "1789"}
+    cards = [
+        {"front": "Bastille", "back": "1788", "doubt": doubt},
+        {"front": "In {{c1::1789}}", "back": ""},
+        {"front": "Which?", "back": "a", "choices": ["b", "c"]},
+    ]
+    made = {"deck": {"cards": cards}, "reverse": True, "typing": True}
+    plain, gap, choice = bench_judge.shown(bench.as_got(made, {"reverse": False, "typing": False})).splitlines()
+    assert typed("1788") and "asked the other way round too" in plain and "its answer typed" in plain
+    assert "the parent is told: It is 1789. Corrected: Bastille → 1789" in plain
+    assert "other way" not in gap + choice and "typed" not in gap + choice
+    made |= {"reverse": False, "typing": False}
+    assert "other way" not in bench_judge.shown(bench.as_got(made, {"reverse": False, "typing": False}))
+    unchecked = bench_judge._asked("", "(Transcribed from the photo; not checked by a person yet.)")
+    assert 'checked_by_a_person="no"' in unchecked
+    assert 'checked_by_a_person="yes"' in bench_judge._asked("", "Le chien : el perro")
+
+
+REFUSED = llm.ExtractionError("llm.invalid_key", provider="Gemini")
+
+
+def test_a_service_refusing_stops_the_run_which_says_nothing(lessons, monkeypatch, capsys):
+    """A spend cap reached in the middle of a run: nothing more asked, no lesson blamed, no score."""
+    asked = []
+
+    async def refusing(s, images, prompt, options, on_card):
+        asked.append(prompt)
+        raise REFUSED
+
+    monkeypatch.setattr(llm, "extract_cards", refusing)
+    code, kept = run(monkeypatch, lessons, "--times", "2")
+    assert code == 1 and len(asked) == 1 and kept["scores"] == {} and "llm.invalid_key" in kept["stopped"]
+    assert all(one["fault"] for one in kept["lessons"].values())
+    assert "STOPPED" in capsys.readouterr().out
+    assert "STOPPED" in next((lessons / "runs").glob("2*/report.html")).read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("said_as", ["raised", "kept"])
+def test_pictures_refused_are_not_the_lesson_s_fault(lessons, monkeypatch, capsys, said_as):
+    """The refusal raised, or kept among the pictures' failures: the next lesson's aren't asked."""
+    from notosaurus_core import pictures
+
+    asked = []
+
+    async def draw_all(s, folder, cards, **options):
+        asked.append(folder)
+        if said_as == "raised":
+            raise REFUSED
+        return pictures.Drawn(2, {"code": "llm.invalid_key", "params": {}}, [])
+
+    monkeypatch.setattr(llm, "extract_cards", making([{"front": "x", "back": "la madre", "picture_prompt": "a dog"}]))
+    monkeypatch.setattr(pictures, "draw_all", draw_all)
+    _, kept = run(monkeypatch, lessons, "--media")
+    assert len(asked) == 1 and "stopped" in kept
+    for lesson in kept["lessons"].values():
+        assert [ok for ok, what in lesson["checks"] if "pictures" in what] == [None]
+
+
+def test_the_judge_refused_stops_too(lessons, monkeypatch, capsys):
+    asked = []
+
+    async def refusing(*args):
+        asked.append(args)
+        raise REFUSED
+
+    monkeypatch.setitem(sys.modules, "bench_judge", bench_judge)
+    monkeypatch.setattr(bench_judge, "judge", refusing)
+    _, kept = run(monkeypatch, lessons, "--judge")
+    assert len(asked) == 1 and "stopped" in kept and kept["scores"] == {}
+
+
+@pytest.mark.parametrize(
+    "refused",
+    [
+        {"stopped": "llm.invalid_key"},
+        # before runs said so: seen in their lessons
+        {"lessons": {"x": {"checks": [], "judged": {"error": "ExtractionError: llm.invalid_key {}"}}}},
+        {"lessons": {"x": {"checks": [[False, "pictures and figures: 0/2 made, 2 failed (llm.invalid_key)"]]}}},
+    ],
+)
+def test_no_run_is_compared_with_one_the_service_refused(lessons, monkeypatch, capsys, refused):
+    for at, said in (("1999-01-01", {}), ("1999-01-02", refused)):
+        answers = lessons / "runs" / at / "answers"
+        answers.mkdir(parents=True)
+        (answers.parent / "run.json").write_text(json.dumps({"lessons": {}, **said}), encoding="utf-8")
+        (answers / "pc-1-espagnol-famille.json").write_text(
+            json.dumps({"deck": {"deck": "x", "cards": []}}), encoding="utf-8"
+        )
+    _, kept = run(monkeypatch, lessons)
+    assert "Before: 1999-01-01" in capsys.readouterr().out
+    asked = {"prompt": "", "model": "", "quick": False}
+    name = "pc-1-espagnol-famille"
+    assert (bench.earlier(lessons / "runs", name, kept["at"], asked) or [""])[0] == "1999-01-01"
+    assert (bench.earlier(lessons / "runs", name, kept["at"], asked, "1999-01-02") or [""])[
+        0
+    ] == "1999-01-02"  # asked for
 
 
 def test_texts_with_gaps_are_silent_as_usual(lessons, monkeypatch, capsys):
