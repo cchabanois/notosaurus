@@ -1,0 +1,4 @@
+# Anki's engine, for tests/test_real_anki.py only (not needed to run Notosaurus).
+# The CI runs them with the oldest and the newest supported Anki.
+-r requirements-dev.in
+anki==26.11

@@ -1,0 +1,10 @@
+# What the tests and the checks need besides the app; compiled into requirements-dev.txt
+# (tools/lock_requirements.py).
+-r requirements.in
+pytest
+pytest-xdist  # the suite on every core: pytest -n auto
+pytest-timeout  # a test that hangs fails with its stack (pyproject.toml: timeout), the others go on
+ruff
+pyright==1.1.414
+hypothesis
+cbor2  # the atlas's data read by a test (tests/figures/test_map.py): CBOR since its 0.24.0

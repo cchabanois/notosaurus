@@ -55,9 +55,11 @@ another `port` in its config when 8000 is taken. `NOTOSAURUS_LLM=fake` (or the s
 - The changelog goes in the pull request's description, under `## Changelog`
   (`### Added`, `### Changed`, `### Fixed`), never in `CHANGELOG.md`; a pull request with
   nothing worth telling is labelled `no changelog` (CONTRIBUTING.md, Pull requests).
-- `requirements.txt` is compiled for every system: `uv pip compile requirements.in --universal
-  --python-version 3.13 -o requirements.txt`. Dependabot's own compile drops the platform
-  markers (`test_compiled_for_every_system` fails): redo its pull request that way.
+- The `requirements*.txt` are compiled from the `requirements*.in` by
+  `python tools/lock_requirements.py` (`--upgrade` to raise the versions): for every system,
+  each package at an exact version with its files' SHA-256, none less than a week old.
+  Dependabot's own compile drops the platform markers (`test_compiled_for_every_system`
+  fails): redo its pull request that way.
 - `static/` runs in Android's WebView from version 124 (Chrome 124): no JavaScript, CSS or
   web API newer than that.
 - What the app meets was often made by an older version: notes and note types sent by 1.0.0

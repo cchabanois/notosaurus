@@ -80,7 +80,7 @@ jobs:
           cache: pip
           cache-dependency-path: requirements*.txt
       # Into .venv, the one pyproject.toml names: pyright run as it is locally, no flag
-      - run: python -m venv .venv && .venv/bin/pip install -r requirements.txt pyright==1.1.414
+      - run: python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
       - run: .venv/bin/pyright
 
   tests:
@@ -245,10 +245,10 @@ jobs:
           cache-dependency-path: requirements*.txt
       - name: Install
         run: |
-          if [ "${{ matrix.anki }}" = latest ]; then
-            pip install -r requirements-anki.txt
-          else
-            pip install -r requirements-dev.txt "anki==${{ matrix.anki }}"
+          pip install -r requirements-anki.txt
+          # The oldest in its place, with the packages locked for the latest
+          if [ "${{ matrix.anki }}" != latest ]; then
+            pip install --no-deps "anki==${{ matrix.anki }}"
           fi
       - run: pytest -q tests/test_real_anki.py
 
