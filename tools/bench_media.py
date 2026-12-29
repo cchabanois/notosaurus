@@ -15,6 +15,16 @@ if TYPE_CHECKING:
 TYPES = {".jpg": "image/jpeg", ".png": "image/png", ".svg": "image/svg+xml", ".mp3": "audio/mpeg"}
 
 
+# The AI's service refusing every call (its key, its rights, its spend cap reached): nothing more
+# to learn from asking it again, nor anything about the lessons
+REFUSALS = ("llm.invalid_key", "llm.missing_key", "relay.invalid_key")
+
+
+def refused(said: object) -> bool:
+    """Whether an error, or what was kept of it, is such a refusal."""
+    return any(code in str(said) for code in REFUSALS)
+
+
 def illustrated(s: "AIConfig", photos: list[Path], cards: list[dict], folder: Path, calls: "list[AiCall]") -> dict:
     """The cards with their pictures, as the app makes them unasked: the lesson's own drawings,
     free ones found, figures drawn. One only the image model can draw is not (`to_draw`: the app
@@ -52,8 +62,11 @@ def told(kept: dict) -> tuple[bool | None, str]:
     said = f"pictures and figures: {made}/{asked} made"
     if kept["to_draw"]:
         said += f", {len(kept['to_draw'])} only the image model can draw (not asked: it costs)"
+    code = (kept["error"] or {}).get("code", "")
     if kept["failures"]:
-        said += f", {kept['failures']} failed ({(kept['error'] or {}).get('code', '')})"
+        said += f", {kept['failures']} failed ({code})"
+    if kept["failures"] and refused(code):
+        return None, said  # the service's refusal, not the lesson's fault
     return not kept["failures"], said
 
 

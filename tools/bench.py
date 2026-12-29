@@ -8,7 +8,7 @@ lesson.json and its page-N.jpg, never committed (notes/bench/lessons by default)
 lesson's expect.json, if any, says what the general rules can't:
   {"voice": "any" | "none" | "en", "cards": [3, 8], "contains": ["vendredi"], "excludes": ["witch"],
    "dictation": true, "silent": ["COD"], "why": "…"}
-("excludes": what no card may say, a mistake corrected on the page say)
+("excludes": what no card may say, a mistake of the page say, unless the card tells the parent of it)
 ("silent": what a back in the pupil's own language holds, a rule say: that card isn't read aloud)
 ("dictation": the page is one to prepare, which Automatic must see: --prompt auto)
 
@@ -39,6 +39,9 @@ with the run (media/): not made again with --reuse, --figures judging them rathe
 --times: each lesson made that many times (the budget cutting the last tries first): the AI doesn't
 make the same cards twice, so what a rule changes is told from chance by how often a card is
 there, not by one try. The pictures and figures are the first try's.
+
+A service that refuses the calls (its key, its spend cap reached) stops the run at once: it says
+nothing of the lessons, gives no score, and no later run is compared with it.
 
 --judge: the AI looks at the pages and the cards (tools/bench_judge.py): what is wrong in them,
 and whether they are better or worse than those of an earlier run (the latest with that lesson
@@ -83,6 +86,7 @@ if TYPE_CHECKING:
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "core"), str(ROOT / "tests"), str(ROOT / "tools")]
 
+import bench_media  # noqa: E402
 import bench_report  # noqa: E402
 from bench_score import overall, scores  # noqa: E402
 
@@ -511,11 +515,18 @@ def check(
     elif before:
         ratio = len(cards) / len(before)
         results.append((0.5 <= ratio <= 2, f"{len(cards)} cards ({len(before)} before)"))
-    text = plain(" ".join(f"{c.get('front', '')} {c.get('back', '')} {c.get('info', '')}" for c in cards))
+
+    def said_by(c: dict) -> str:
+        return plain(" ".join(c.get(field) or "" for field in ("front", "back", "info")))
+
+    text = " ".join(said_by(c) for c in cards)
     for word in expect.get("contains", []):
         results.append((plain(word) in text, f"contains {word!r}"))
+    # A mistake of the page: on no card, or told to the parent, corrected, on each that repeats it
     for word in expect.get("excludes", []):
-        results.append((plain(word) not in text, f"doesn't contain {word!r}"))
+        repeating = [c for c in cards if plain(word) in said_by(c)]
+        told = all((doubt := c.get("doubt")) and plain(word) not in said_by(doubt) for c in repeating)
+        results.append((told, f"doesn't contain {word!r}" + (" (or tells it)" if repeating and told else "")))
     if before:
         new = [set(plain(c.get("back") or c.get("front", "")).split()) for c in cards]
         alike = sum(
@@ -531,10 +542,36 @@ def check(
 # --- The judge ---------------------------------------------------------------------------
 
 
-def earlier(runs: Path, name: str, at: str, asked: dict, against: str = "") -> tuple[str, list[dict]] | None:
-    """The cards of the lesson in an earlier run: `against`, else the latest that has them, its
-    lessons made as `asked` ("prompt", "model", "quick": the options of those names; "prompt" not
-    said by the runs before 2026-12-24, the others by those before 2026-12-25)."""
+def as_got(made: dict, asked: dict) -> list[dict]:
+    """The AI's cards with what the lesson's options make of each, for the judge: "both_ways" (Anki
+    asks it the other way round too), "typed" (its answer is). The plain cards alone, as the app."""
+    from app.anki import typed
+
+    reverse, typing = (asked[option] or bool(made.get(option)) for option in ("reverse", "typing"))
+    cards = []
+    for c in made["deck"]["cards"]:
+        back = c.get("back") or ""
+        text = not (c.get("mask") or c.get("choices") or re.search(r"\{\{c\d+::", c.get("front", "")))
+        cards.append(
+            {**c, "both_ways": text and reverse, "typed": text and typing and "\\(" not in back and typed(back)}
+        )
+    return cards
+
+
+def broken(run: dict) -> bool:
+    """Whether the AI's service refused calls during a run: what it says of the lessons is worth
+    nothing, no other is compared with it. (Not said by the runs before 2026-12-29: found in
+    their lessons.)"""
+    kept = run["lessons"].values()
+    return "stopped" in run or any(
+        bench_media.refused([one.get("error"), one.get("judged", {}).get("error"), one.get("checks")]) for one in kept
+    )
+
+
+def earlier(runs: Path, name: str, at: str, asked: dict, against: str = "") -> tuple[str, dict] | None:
+    """The AI's answer for the lesson in an earlier run: `against`, else the latest that has it, not
+    `broken`, its lessons made as `asked` ("prompt", "model", "quick": the options of those names; "prompt"
+    not said by the runs before 2026-12-24, the others by those before 2026-12-25)."""
     tried = (
         [runs / Path(against).name] if against else sorted((r for r in runs.glob("*") if r.name != at), reverse=True)
     )
@@ -549,9 +586,9 @@ def earlier(runs: Path, name: str, at: str, asked: dict, against: str = "") -> t
                 "quick": False,
                 **json.loads(kept.read_text(encoding="utf-8")),
             }
-            if any(was[option] != wanted for option, wanted in asked.items()):
+            if any(was[option] != wanted for option, wanted in asked.items()) or broken(was):
                 continue
-        return run.name, json.loads(answer.read_text(encoding="utf-8"))["deck"]["cards"]
+        return run.name, json.loads(answer.read_text(encoding="utf-8"))
     return None
 
 
@@ -743,6 +780,7 @@ def main() -> int:
     answers.mkdir(parents=True, exist_ok=True)
     reused = Path(args.reuse) / "answers" if args.reuse else None
     stop = []
+    refusals: list[str] = []  # the service's: nothing more asked, nothing concluded (`broken`)
 
     # Every lesson's first try, then the second ones…: the budget cuts the last
     work = [(f, f.name if n == 1 else f"{f.name}~{n}") for n in range(1, max(1, args.times) + 1) for f in folders]
@@ -754,8 +792,8 @@ def main() -> int:
         kept = reused / f"{name}.json" if reused else None
         if kept and kept.is_file():
             made = json.loads(kept.read_text(encoding="utf-8"))
-        elif stop:
-            return folder, name, lesson, asked, Limit("not tried: " + stop[0])
+        elif stop or refusals:
+            return folder, name, lesson, asked, Limit("not tried: " + (stop or refusals)[0])
         elif local and cost(calls) >= args.budget:
             return folder, name, lesson, asked, Limit(f"not tried: the budget ({args.budget:.2f} $) is reached")
         else:
@@ -782,6 +820,9 @@ def main() -> int:
                 stop.append(str(e))
                 return folder, name, lesson, asked, e
             except Exception as e:  # one lesson failing leaves the others
+                if bench_media.refused(e):  # but for the service refusing them all
+                    refusals.append(str(e))
+                    e = Limit(str(e))
                 return folder, name, lesson, asked, e
         (answers / f"{name}.json").write_text(
             json.dumps(made, ensure_ascii=False), encoding="utf-8"
@@ -794,23 +835,28 @@ def main() -> int:
         made = list(pool.map(make, work))
 
     as_asked = {"prompt": args.prompt, "model": args.model, "quick": args.quick}
-    before_cards = {f.name: earlier(bench / "runs", f.name, at, as_asked, args.against) for f in folders}
+    before_made = {f.name: earlier(bench / "runs", f.name, at, as_asked, args.against) for f in folders}
+    before_cards = {name: was and (was[0], was[1]["deck"]["cards"]) for name, was in before_made.items()}
 
     def look(one) -> dict | None:
         folder, _, _, asked, result = one
         if judge is None or isinstance(result, Exception):
             return None
+        if refusals:
+            return {"error": refusals[0]}
         if cost(calls) >= args.budget:
             return {"error": f"the budget ({args.budget:.2f} $) is reached"}
-        cards = result["deck"]["cards"]
-        return judged_lesson(judge, folder, asked["prompt"], cards, before_cards[folder.name], calls)
+        before = before_made[folder.name]
+        got_before = (before[0], as_got(before[1], asked)) if before else None
+        said = judged_lesson(judge, folder, asked["prompt"], as_got(result, asked), got_before, calls)
+        if bench_media.refused(said.get("error")):
+            refusals.append(said["error"])
+        return said
 
     judged_from = len(calls)
     with ThreadPoolExecutor(args.jobs) as pool:
         verdicts = dict(zip((name for _, name in work), pool.map(look, made), strict=True))
     judge_cost = cost(calls[judged_from:])
-
-    import bench_media
 
     media_dir = bench / "runs" / at / "media"
 
@@ -822,6 +868,8 @@ def main() -> int:
         if kept and (kept / "cards.json").is_file():
             shutil.copytree(kept, target)
             return json.loads((target / "cards.json").read_text(encoding="utf-8"))
+        if refusals:
+            return {"not_made": refusals[0]}
         wanted = any((c.get("picture_prompt") or c.get("figure") or "").strip() for c in result["deck"]["cards"])
         if wanted and cost(calls) >= args.budget:
             return {"not_made": f"the budget ({args.budget:.2f} $) is reached"}
@@ -830,8 +878,12 @@ def main() -> int:
             drawn = bench_media.illustrated(local, pages(folder), result["deck"]["cards"], target, own)
             if wanted:
                 seconds.setdefault(name, {})["pictures"] = round(time.monotonic() - started, 1)
+            if bench_media.refused(drawn["error"]):
+                refusals.append(drawn["error"]["code"])
             return drawn
         except Exception as e:  # the cards still checked
+            if bench_media.refused(e):
+                refusals.append(str(e))
             return {"not_made": f"{type(e).__name__}: {str(e)[:200]}"}
         finally:  # paid for, those that failed too
             calls.extend(own)
@@ -879,7 +931,9 @@ def main() -> int:
             expect = json.loads(expect_file.read_text(encoding="utf-8")) if expect_file.is_file() else {}
             results = check(lesson, asked, result, voice, body, pack, expect)
             if kept := pictured[name]:
-                results.append(bench_media.told(kept) if media else (False, f"no pictures: {kept['not_made']}"))
+                why = kept.get("not_made", "")
+                no_pictures = (None if bench_media.refused(why) else False, f"no pictures: {why}")
+                results.append(bench_media.told(kept) if media else no_pictures)
             if args.figures and first:
                 figures, draw_one = result, drawn
                 if media:  # those the cards have, not others drawn and paid for
@@ -932,9 +986,15 @@ def main() -> int:
         print(f"\nThe figures' sheet: {runs_dir / at / 'figures' / 'sheet.html'}")
     runs = bench / "runs"
     previous = sorted(  # the lessons' runs, not the figures' (tools/bench_figures.py)
-        p for p in runs.glob("*/run.json") if p.parent.name != at and not p.parent.name.endswith("-figures")
+        p
+        for p in runs.glob("*/run.json")
+        if p.parent.name != at
+        and not p.parent.name.endswith("-figures")
+        and not broken(json.loads(p.read_text(encoding="utf-8")))
     )
-    run["scores"] = marks = scores(run["lessons"])
+    if refusals:
+        run["stopped"] = refusals[0]
+    run["scores"] = marks = {} if refusals else scores(run["lessons"])
     if calls:
         run["cost"] = round(cost(calls), 4)
     (runs / at / "run.json").write_text(json.dumps(run, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -944,7 +1004,9 @@ def main() -> int:
         unknown = sum(c.cost is None for c in calls)
         said = f" (and {unknown} calls of unknown cost)" if unknown else ""
         print(f"{len(calls)} AI calls, about {cost(calls):.3f} ${said}.")
-    if previous:
+    if refusals:
+        print(f"STOPPED, the AI's service refusing: {refusals[0]}. This run says nothing of the lessons.")
+    elif previous:
         was_run = json.loads(previous[-1].read_text(encoding="utf-8"))
         before = was_run["lessons"]
         print(f"Before: {previous[-1].parent.name} ({was_run.get('ai', 'the relay')})")
@@ -955,6 +1017,8 @@ def main() -> int:
             if name in before and ok_now != ok_was:
                 print(f"  {'now passes' if ok_now else 'NOW FAILS'}: {name}")
     facts = [where, passed]
+    if refusals:
+        facts.insert(0, f"STOPPED, the AI's service refusing ({refusals[0]}): this run says nothing of the lessons")
     facts += (
         [
             f"about {cost(calls):.3f} $"
