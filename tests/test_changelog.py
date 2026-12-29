@@ -200,3 +200,13 @@ def test_pushed_on_main_as_it_is_now(tmp_path):
     changelog = (after / "CHANGELOG.md").read_text(encoding="utf-8")
     assert "### Fixed\n\n- 🔊 A lesson's sounds no longer go missing." in changelog
     assert (after / "x.txt").exists()  # the other merge kept
+
+
+def test_the_check_of_a_pull_request_opened_with_a_label():
+    """Started twice at once ("opened", "labeled"): neither run cancels the other (a red cross
+    on the pull request), and "opened", told without the label, reads it as it is now."""
+    root = Path(__file__).resolve().parent.parent
+    workflow = (root / ".github/workflows/changelog-check.yml").read_text(encoding="utf-8")
+    assert "concurrency:" not in workflow
+    assert "github.event.pull_request.labels" not in workflow
+    assert "github.event.pull_request.body" not in workflow

@@ -4,6 +4,11 @@ name: Changelog check
 # (### Added, ### Fixed…: tools/changelog_add.py), which the Changelog workflow puts in
 # CHANGELOG.md once merged; or it is labelled "no changelog". Checked again when the
 # description or the labels change, on its own: the tests don't run again for that.
+#
+# Opened with a label, a pull request starts it twice at once ("opened", "labeled"). Neither
+# cancels the other (a cancelled run is a red cross on the pull request, for good), and both
+# read the labels and the description as they are now, not as their event told them
+# ("opened" comes without the label).
 
 on:
   pull_request:
@@ -13,10 +18,6 @@ permissions:
   contents: read
   pull-requests: read
 
-concurrency:
-  group: changelog-check-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   changelog:
     runs-on: ubuntu-latest
@@ -25,6 +26,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
+      - name: The pull request's labels and description, as they are now
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL: repos/${{ github.repository }}/pulls/${{ github.event.number }}
+        run: |
+          gh api "$PULL" > "$RUNNER_TEMP/pull.json"
+          echo "LABELS=$(jq -r '[.labels[].name] | join(",")' "$RUNNER_TEMP/pull.json")" >> "$GITHUB_ENV"
       # The entries are written after the merge, from the description: a pull request editing
       # them by hand would conflict with every other one again. Only when the file is among
       # its changes: its Unreleased compared with the one it started from (the merge base, not
@@ -34,7 +42,6 @@ jobs:
       - name: The Unreleased entries are not edited by hand
         env:
           GH_TOKEN: ${{ github.token }}
-          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
           FILES: repos/${{ github.repository }}/pulls/${{ github.event.number }}/files
           BASE: ${{ github.event.pull_request.base.ref }}
         run: |
@@ -51,8 +58,6 @@ jobs:
           python3 tools/changelog_add.py --unreleased-unchanged /tmp/base-CHANGELOG.md
       - name: The description has its entries, or the label
         env:
-          BODY: ${{ github.event.pull_request.body }}
-          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
           AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
           case ",$LABELS," in
@@ -60,4 +65,4 @@ jobs:
             *",changelog,"*|*",release,"*) echo "The changelog itself: no entry needed."; exit 0;;
           esac
           case "$AUTHOR" in dependabot*) echo "A dependency update: no changelog."; exit 0;; esac
-          printf '%s\n' "$BODY" | python3 tools/changelog_add.py --check
+          jq -r '.body // ""' "$RUNNER_TEMP/pull.json" | python3 tools/changelog_add.py --check
