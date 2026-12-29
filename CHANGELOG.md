@@ -7,6 +7,14 @@ Each pull request's entries (the `## Changelog` of its description) are put unde
 
 ## [Unreleased]
 
+### Added
+
+- **🔍 Check the cards**: the AI goes through the lesson's cards for mistakes, the lesson's own included, and proposes a correction on each card that looks wrong. You take it or keep the card.
+
+### Changed
+
+- **🔍 Check the card**, on the card open, replaces "Check the figure" and "Check the picture": it checks the card's texts and its figure or picture together.
+
 ## [1.3.0] - 2026-12-28
 
 ### Added
