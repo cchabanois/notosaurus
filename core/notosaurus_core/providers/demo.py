@@ -7,7 +7,7 @@ was made of (the prompt, the card, the correction…). Its answers are in Notosa
 terms: its models whole (ids and pictures kept on a correction), its boxes as fractions
 of the photo (BOX_FORMAT)."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 from pydantic import BaseModel
 
@@ -17,9 +17,9 @@ from ..figure_labels import Drawing
 from ..models import (
     Card,
     CardFix,
+    Correction,
     Deck,
     Dictation,
-    Doubt,
     Explanation,
     Extraction,
     FollowUp,
@@ -116,7 +116,7 @@ def _fake_dates() -> Deck:
             Card(
                 front="Génocide des Juifs",
                 back="1915",
-                doubt=Doubt(
+                doubt=Correction(
                     reason="La leçon dit 1915 : le génocide des Juifs (la Shoah) a eu lieu de 1941 à 1945 ; "
                     "1915 est l'année du génocide arménien.",
                     front="Génocide des Juifs (Shoah)",
@@ -137,6 +137,20 @@ def _fake_pictures() -> Deck:
             for subject, back in words
         ],
     )
+
+
+def checked(cards: Sequence[Card]) -> list[dict]:
+    """Demo mode, the cards checked: the first one said wrong, its answer marked."""
+    return [
+        {
+            "card": n,
+            "sentences": "",
+            "wrong": n == 1,
+            "reason": "(démo) Une erreur, pour l'exemple.",
+        }
+        | ({"back": f"{card.back} (démo)"} if n == 1 else {})
+        for n, card in enumerate(cards, 1)
+    ]
 
 
 def figure(description: str) -> Drawing:

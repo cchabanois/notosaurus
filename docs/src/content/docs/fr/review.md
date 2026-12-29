@@ -90,8 +90,20 @@ demandé à l'IA.
 Quand la leçon elle-même semble contenir une erreur (des notes d'élève, une faute de copie : une
 date, un nom, un nombre ou une formule faux), la carte garde ce que dit la leçon, avec une note
 (⚠️) qui dit pourquoi cela semble faux et la correction proposée. **Corriger** l'applique ;
-**Garder la leçon** retire la note. Seules les erreurs nettes et vérifiables sont signalées, jamais
+**Garder la carte** retire la note. Seules les erreurs nettes et vérifiables sont signalées, jamais
 une convention ou une simplification, et la note ne part jamais dans Anki.
+
+## Vérifier les cartes
+
+**🔍 Vérifier les cartes**, au-dessus des cartes, demande à l'IA de les relire toutes avec les photos
+de la leçon : dates, nombres, formules, réponses, phrases dans la langue apprise. Pour une seule
+carte, ouvrez-la et touchez **🔍 Vérifier la carte** : ses textes et sa figure ou son image sont vérifiés
+ensemble.
+
+Rien n'est modifié : une carte qui semble fausse reçoit une note (⚠️) qui dit pourquoi, avec la
+correction proposée. **Corriger** l'applique, **Garder la carte** retire la note. L'IA peut manquer
+une erreur, ou se tromper : c'est vous qui décidez. Une vérification n'est faite que si vous la
+demandez, car elle utilise l'IA.
 
 ## Signaler un problème
 

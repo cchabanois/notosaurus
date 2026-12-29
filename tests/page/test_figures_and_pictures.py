@@ -536,26 +536,15 @@ def test_a_picture_shown_as_soon_as_ready(page, monkeypatch):
     sync_api.expect(second.locator(".card-picture.figure img:not(.first):visible")).to_be_visible()
 
 
-def test_a_figures_check_says_what_it_does_under_the_figure(page):
-    """The card open on a phone: "🔍 Vérifier la figure" written on its button (a lone 🔍 read as
-    a zoom, its name only in a tooltip a finger never shows), under the figure, at its right."""
-    page.set_viewport_size({"width": 412, "height": 915})
-    generate_free(page, "Le triangle rectangle (géométrie)")
-    card = open_card(page.locator(".flash").first)
-    figure = card.locator(".card-picture.figure img:not(.first):visible")
-    sync_api.expect(figure).to_be_visible()
-    button = card.locator(".figure-check-btn:visible")
-    sync_api.expect(button).to_have_text("🔍 Vérifier la figure")
-    shown, under = button.bounding_box(), figure.bounding_box()
-    assert shown and under
-    assert shown["y"] >= under["y"] + under["height"], (shown, under)  # under it, not beside
-    assert shown["x"] + shown["width"] == pytest.approx(under["x"] + under["width"], abs=2), (shown, under)
-
-
 def test_a_figure_checked_on_demand_then_redrawn(page, monkeypatch):
-    """ "🔍 Vérifier la figure" in its panel: what the AI sees wrong, then drawn again with
-    care when asked; "Garder" keeps it."""
+    """ "🔍 Vérifier la carte" on a card whose texts are right: what the AI sees wrong in its figure,
+    then drawn again with care when asked; "Garder" keeps it."""
     from notosaurus_core import llm
+
+    async def no_mistake(*args):
+        return []
+
+    monkeypatch.setattr(llm, "check_cards", no_mistake)
 
     async def check(s, description, svg):
         return "L'angle est en B."
@@ -565,7 +554,7 @@ def test_a_figure_checked_on_demand_then_redrawn(page, monkeypatch):
     card = open_card(page.locator(".flash").first)
     sync_api.expect(card.locator(".card-picture.figure img:not(.first):visible")).to_be_visible()
     drawings_saved(page)
-    card.get_by_role("button", name="🔍 Vérifier la figure").first.click()  # on the figure itself
+    card.get_by_role("button", name="🔍 Vérifier la carte").click()  # on the figure itself
     found = card.locator(".figure-check:visible")
     sync_api.expect(found).to_contain_text("La vérification signale : L'angle est en B.")
     found.get_by_role("button", name="Garder").click()
@@ -580,11 +569,11 @@ def test_a_figure_checked_on_demand_then_redrawn(page, monkeypatch):
         sync_api.expect(found).to_be_hidden()
         sync_api.expect(card.locator(".card-picture.figure img:not(.first):visible")).to_be_visible()
 
-    card.get_by_role("button", name="🔍 Vérifier la figure").first.click()
+    card.get_by_role("button", name="🔍 Vérifier la carte").click()
     redraw("📐 Redessiner")  # quickly, told the problem
-    card.get_by_role("button", name="🔍 Vérifier la figure").first.click()  # still wrong: with care now
+    card.get_by_role("button", name="🔍 Vérifier la carte").click()  # still wrong: with care now
     redraw("📐 Redessiner avec soin")
-    card.get_by_role("button", name="🔍 Vérifier la figure").first.click()  # wrong again: still with care
+    card.get_by_role("button", name="🔍 Vérifier la carte").click()  # wrong again: still with care
     sync_api.expect(found.get_by_role("button", name="📐 Redessiner avec soin")).to_be_visible()
 
 
@@ -826,10 +815,16 @@ def test_a_picture_shown_large_in_the_card_open(page):
 
 
 def test_a_photo_checked_against_its_card_then_changed(page, monkeypatch):
-    """A card's photo (here in a figure's place): « 🔍 Vérifier l'image », looked at against
-    the card; what is wrong said, « 🖼️ Changer l'image » opens its picture's panel (another
-    free one, drawn, one's own). A figure keeps « Vérifier la figure » and « Redessiner »."""
+    """A card's photo (here in a figure's place): « 🔍 Vérifier la carte » has it looked at against
+    the card too; what is wrong said, even when its texts couldn't be checked, « 🖼️ Changer
+    l'image » opens its picture's panel (another free one, drawn, one's own)."""
     from notosaurus_core import llm
+    from notosaurus_core.errors import AppError
+
+    async def texts(*args):
+        raise AppError("gemini.overloaded", 503)
+
+    monkeypatch.setattr(llm, "check_cards", texts)
 
     async def check(s, card, meant, data, media_type):
         return "Un baby-foot, sans rapport avec la carte."
@@ -837,7 +832,6 @@ def test_a_photo_checked_against_its_card_then_changed(page, monkeypatch):
     monkeypatch.setattr(llm, "check_picture", check)
     generate_free(page, "Le triangle rectangle (géométrie)")
     card = open_card(page.locator(".flash").first)
-    sync_api.expect(card.get_by_role("button", name="🔍 Vérifier la figure")).to_be_visible()
     (summary,) = lessons(page)
     folder = page.evaluate("Alpine.$data(document.querySelector('[x-data]')).lessonId")
     jpeg = plain_image(400, 300, "teal", "JPEG")
@@ -849,9 +843,7 @@ def test_a_photo_checked_against_its_card_then_changed(page, monkeypatch):
     page.evaluate(
         "(c) => Object.assign(Alpine.$data(document.querySelector('[x-data]')).cards[0], c)", upload.json()["card"]
     )
-    check_button = card.get_by_role("button", name="🔍 Vérifier l'image")
-    sync_api.expect(check_button).to_be_visible()
-    check_button.click()
+    card.get_by_role("button", name="🔍 Vérifier la carte").click()
     found = card.locator(".figure-check:visible")
     sync_api.expect(found).to_contain_text("Un baby-foot, sans rapport avec la carte.")
     sync_api.expect(found.get_by_role("button", name="📐 Redessiner")).to_be_hidden()
@@ -879,7 +871,7 @@ def test_the_pictures_to_draw_are_the_open_lessons_only(page):
 def test_a_figure_turned_into_a_photo_stays_the_figure_until_one_is_chosen(page, monkeypatch):
     """A figure's description emptied, "📐 Redessiner la figure": the AI decides a photo, free
     ones offered. Given up (« Terminé »): the card is still the figure, its drawing and its
-    description, its « 🔍 Vérifier la figure » working. One chosen: the figure gone, the photo
+    description, its « 🔍 Vérifier la carte » working. One chosen: the figure gone, the photo
     and what it shows kept."""
     from notosaurus_core import llm, stock
     from notosaurus_core.models import PicturePlan, PictureSource
@@ -927,7 +919,7 @@ def test_a_figure_turned_into_a_photo_stays_the_figure_until_one_is_chosen(page,
         before["picture"],
     )
     assert after["picture_prompt"] == ""
-    card.get_by_role("button", name="🔍 Vérifier la figure").first.click()
+    card.get_by_role("button", name="🔍 Vérifier la carte").click()
     sync_api.expect(card.locator(".figure-check:visible")).to_contain_text("L'angle droit n'est pas marqué.")
 
     turn_into_a_photo()

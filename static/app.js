@@ -169,8 +169,9 @@ let nextKey = 0;
 //   _subject    what its picture page says to show (makePicture's subject)
 //   _drawing    its own picture being made (pictureAction); _step, _problem, _first: the step
 //               it is at, what a check found wrong, the figure's first try (pictureSteps)
-//   _check      a figure's check ({ ok, problem }); _checking: under way; _triedQuick: drawn
-//               again quickly once (redrawFigure: with care from then on)
+//   _check      what a check found wrong in its picture ({ problem }); _checking: the card's check
+//               under way; _right: what the card said when nothing was found (app-check.js);
+//               _triedQuick: drawn again quickly once (redrawFigure: with care from then on)
 //   _searching  free pictures being looked for; _found: those found to pick from
 //   _decided    the picture makePicture decided for a figure, sent with the one chosen
 //   _madeFor    what the card said then (madeStill); _ask: whether to have one drawn, asked
@@ -481,6 +482,7 @@ document.addEventListener("alpine:init", () => {
     ...lessonsPart,
     ...cardsPart,
     ...revisionPart,
+    ...checkPart,
     ...diagramPart,
     ...picturesPart,
     ...ankiPart,

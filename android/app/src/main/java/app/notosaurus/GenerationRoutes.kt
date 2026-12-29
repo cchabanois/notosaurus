@@ -124,6 +124,24 @@ internal fun Route.generationRoutes(server: LocalServer) {
             }
             JsonObject(fixed - "usage")
         }
+        // "🔍 Check": the cards sent (the lesson's, or one alone: its own page then, when known) gone
+        // through for what is wrong in them (relay_api.CheckCardsRequest); nothing changed here:
+        // the page shows each correction on its card, to take or not
+        api("POST", "/api/lessons/{id}/check-cards") {
+            switches.check("cards.check")
+            val lesson = lesson()
+            val cards = body()["cards"] as JsonArray
+            val present = lessons.pages(lesson.string("id"))
+            val alone = ((cards.singleOrNull() as? JsonObject)?.get("page") as? JsonPrimitive)?.intOrNull ?: 0
+            val (pages, _) = if (alone != 0) Generation.fixPhotos(alone, present) else Generation.revisePhotos(present)
+            val request = buildJsonObject {
+                put("cards", cards)
+                put("language", languageName())
+                put("instructions", generation.instructions(children.get(lesson.string("child"))))
+            }
+            val photos = pages.mapNotNull { lessons.photo(lesson.string("id"), it)?.readBytes() }
+            JsonObject(relay().withPhotos("check-cards", request, photos) - "usage")
+        }
         api("POST", "/api/lessons/{id}/explain") {
             val lesson = lesson()
             val req = body()

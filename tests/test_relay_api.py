@@ -43,6 +43,7 @@ def parameters(function, *but: str) -> set[str]:
     [
         (api.ReviseRequest, llm.revise_cards, ("images", "demo")),  # demo: the relay never runs the demo AI
         (api.FixCardRequest, llm.fix_card, ("images", "demo")),
+        (api.CheckCardsRequest, llm.check_cards, ("images",)),
         (api.ExplainRequest, llm.explain_card, ()),
         # told as it goes; its kind asked by the AI; drawn again from a card (card-picture's problem)
         (api.FigureRequest, llm.draw_figure, ("step", "kind", "problem", "careful")),
@@ -121,6 +122,7 @@ def test_openapi_description():
         "extract",
         "revise",
         "fix-card",
+        "check-cards",
         "explain",
         "rephrase",
         "figure",
@@ -148,6 +150,7 @@ def test_openapi_description():
         "extract": "ExtractRequest",
         "revise": "ReviseRequest",
         "fix-card": "FixCardRequest",
+        "check-cards": "CheckCardsRequest",
         "transcribe": "TranscribeRequest",
     }
     for route, request in multipart.items():

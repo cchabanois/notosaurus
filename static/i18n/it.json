@@ -222,7 +222,7 @@
       "doubt": {
         "fix": "Correzione proposta: «{front}» → «{back}»",
         "correct": "Correggi",
-        "keep": "Mantieni la lezione"
+        "keep": "Mantieni la carta"
       },
       "editFormula": "Clic per modificare",
       "done": "Fatto",
@@ -238,6 +238,17 @@
         "one": "✓ {count} carta rivista",
         "other": "✓ {count} carte riviste"
       }
+    },
+    "check": {
+      "card": "🔍 Verifica la carta",
+      "all": "🔍 Verifica le carte",
+      "checking": "🔍 Verifica in corso…",
+      "right": "✓ Nessun errore trovato (all'IA può sfuggirne qualcuno).",
+      "found": {
+        "one": "⚠️ {count} carta da guardare: la correzione proposta è sulla carta.",
+        "other": "⚠️ {count} carte da guardare: la correzione proposta è sulle carte."
+      },
+      "choices": "Risposte sbagliate"
     },
     "explain": {
       "button": "Spiega questa carta",
@@ -499,11 +510,6 @@
         "drawing": "🎨 Disegno dell'immagine…",
         "lesson": "📖 Ricerca di un disegno nella lezione…"
       },
-      "check": "🔍 Verifica la figura",
-      "checking": "🔍 Verifica in corso…",
-      "checkOk": "✓ La figura sembra corretta.",
-      "checkPicture": "🔍 Verifica l'immagine",
-      "checkOkPicture": "✓ L'immagine sembra adatta.",
       "changePicture": "🖼️ Cambia l'immagine",
       "checkProblem": "La verifica segnala:",
       "redraw": "📐 Ridisegnala",

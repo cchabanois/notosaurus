@@ -188,21 +188,6 @@ const picturesPart = {
     Object.assign(card, { _decided: null, _madeFor: card._madeFor && describedAs(card) });
   },
 
-  // "🔍 Check": the figure looked at by the AI against its description, on demand (never on
-  // its own: a figure is drawn at once); something wrong, the user decides to draw it again
-  async checkFigure(card) {
-    Object.assign(card, { _check: null, _checking: true });
-    this.error = "";
-    try {
-      const res = await api(`/api/lessons/${this.lessonId}/cards/${card.id}/picture/check`, { method: "POST" });
-      card._check = await res.json();
-    } catch (e) {
-      this.error = e.message;
-    } finally {
-      card._checking = false;
-    }
-  },
-
   // Drawn again, told what the check found: quickly first (told the problem, it mostly gets
   // it right, four times faster), with the model's thinking from then on when found wrong
   // again; the figure it replaces shown faded meanwhile

@@ -277,9 +277,12 @@ const cardsPart = {
     } catch {}  // the next time
   },
 
-  // The AI's correction of a lesson that looked wrong, taken: the card corrected, the doubt gone
+  // The correction proposed for a card that looks wrong, taken: every text of it that changes
+  // (models.Correction), the doubt gone
   fixDoubt(card) {
-    Object.assign(card, { front: card.doubt.front, back: card.doubt.back, doubt: null });
+    const { reason, ...texts } = card.doubt;
+    const changed = Object.entries(texts).filter(([, text]) => text !== null && text !== undefined);
+    Object.assign(card, Object.fromEntries(changed), { doubt: null });
   },
 
   // The card's deck in Anki, its levels (app/anki.py: _deck_name): the lesson's, then its part,

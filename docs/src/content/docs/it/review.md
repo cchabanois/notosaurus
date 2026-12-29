@@ -86,8 +86,18 @@ campo per scriverlo. Puoi anche compilare tu il fronte e il retro.
 Quando la lezione stessa sembra contenere un errore (gli appunti di un alunno, un errore di
 copiatura: una data, un nome, un numero o una formula sbagliati), la carta mantiene ciò che dice
 la lezione, con una nota (⚠️) che spiega perché sembra sbagliata e la correzione proposta.
-**Correggi** la applica; **Mantieni la lezione** toglie la nota. Vengono segnalati solo errori
+**Correggi** la applica; **Mantieni la carta** toglie la nota. Vengono segnalati solo errori
 chiari e verificabili, mai una convenzione o una semplificazione, e la nota non va mai in Anki.
+
+## Verificare le carte
+
+**🔍 Verifica le carte**, sopra le carte, chiede all'IA di rileggerle tutte con le foto della lezione:
+date, numeri, formule, risposte, frasi nella lingua che si impara. Per una sola carta, aprila e tocca
+**🔍 Verifica la carta**: i suoi testi e la sua figura o la sua immagine vengono verificati insieme.
+
+Non viene modificato nulla: una carta che sembra sbagliata riceve una nota (⚠️) che dice perché, con
+la correzione proposta. **Correggi** la applica, **Mantieni la carta** toglie la nota. All'IA può sfuggire
+un errore, o può sbagliarsi: decidi tu. La verifica si fa solo quando la chiedi, perché usa l'IA.
 
 ## Segnalare un problema
 

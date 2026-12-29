@@ -41,6 +41,7 @@ from .calls import (  # noqa: F401 (llm's API)
 )
 from .cards import blank_dictations, pages_within, plain_cards, without_repeats
 from .cards import plain as plain_text
+from .checking import check_cards  # noqa: F401 (llm's API)
 from .config import AIConfig
 from .correction import (  # noqa: F401 (llm's API)
     fix_card,

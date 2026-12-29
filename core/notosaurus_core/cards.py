@@ -6,7 +6,7 @@ import unicodedata
 from collections import Counter
 from collections.abc import Iterable, Sequence
 
-from .models import Card
+from .models import Card, Doubt
 
 # A gap in a text: {{c1::1789}}, {{c2::la Bastille::lieu}} (Anki's cloze syntax)
 CLOZE = re.compile(r"\{\{c\d+::")
@@ -123,8 +123,17 @@ def plain_cards(cards: list[Card]) -> None:
             setattr(card, name, plain(getattr(card, name)))
         card.choices = [plain(c) for c in card.choices]
         if card.doubt:
-            for name in ("reason", "front", "back"):
-                setattr(card.doubt, name, plain(getattr(card.doubt, name)))
+            plain_doubt(card.doubt)
+
+
+def plain_doubt(doubt: Doubt) -> None:
+    """A doubt's texts as plain text, in place."""
+    for name in type(doubt).model_fields:
+        value = getattr(doubt, name)
+        if isinstance(value, str):
+            setattr(doubt, name, plain(value))
+        elif value:
+            setattr(doubt, name, [plain(v) for v in value])
 
 
 def page_numbers(photos: int | Iterable[int]) -> list[int]:

@@ -131,6 +131,12 @@ class FixCardRequest(BaseModel):
     quick: bool = False
 
 
+class CheckCardsRequest(BaseModel):
+    """The cards to check as shown (possibly edited, not saved yet): the lesson's, or one."""
+
+    cards: list[Card] = Field(min_length=1, max_length=500)
+
+
 class ExportRequest(LessonIn):
     lesson_id: str | None = None  # saved lesson to update and mark as exported
 

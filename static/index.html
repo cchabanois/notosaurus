@@ -24,6 +24,7 @@
   <script defer src="app-lessons.js"></script>
   <script defer src="app-cards.js"></script>
   <script defer src="app-revision.js"></script>
+  <script defer src="app-check.js"></script>
   <script defer src="app-diagram.js"></script>
   <script defer src="app-pictures.js"></script>
   <script defer src="app-anki.js"></script>
@@ -379,8 +380,16 @@
       <p class="hint" x-show="!readOnly() && cards.some((c) => isCloze(c.front))" x-text="$t('app.review.clozeHint')"></p>
 
       <!-- The cards one by one, full screen, from the first (swiped or ‹ › from one to the next) -->
-      <button type="button" class="btn soft review-all" x-show="!readOnly() && cards.length" @click="openCard(cards[0])"
-              x-text="$t('app.review.readAll')"></button>
+      <div class="review-tools" x-show="!readOnly() && cards.length">
+        <!-- 🔍 Every card's texts checked by the AI, only when asked; what it finds on the cards, to take or not -->
+        <button type="button" class="btn soft check-all" x-show="canCheckTexts()" @click="checkCards()" :disabled="checkingCards"
+                :class="{ waiting: checkingCards }" x-text="$t(checkingCards ? 'app.check.checking' : 'app.check.all')"></button>
+        <button type="button" class="btn soft review-all" @click="openCard(cards[0])" x-text="$t('app.review.readAll')"></button>
+      </div>
+      <p class="cards-checked" role="status" x-cloak x-show="cardsChecked && !checkingCards">
+        <span x-text="cardsChecked?.found ? $t('app.check.found', { count: cardsChecked.found }) : $t('app.check.right')"></span>
+        <button type="button" class="icon-btn muted" @click="cardsChecked = null" :aria-label="$t('common.close')">✕</button>
+      </p>
       <!-- Compact: a card's front and back, its picture small; touched, it opens full screen with all
            the rest (a lesson read only: every card whole, as it can't be opened) -->
       <div class="cards" :class="{ compact: !readOnly() }" @keydown.window="keyCard($event)">
@@ -484,12 +493,17 @@
               </div>
               </div>
             </template>
-            <!-- The lesson looks wrong on this card (a pupil's notes, a copy mistake): the card says
-                 what the lesson says; the parent corrects it, or keeps it. Never sent to Anki -->
+            <!-- Something looks wrong on this card (the lesson's own mistake, told as it was made; or
+                 what a check found): the correction proposed, the parent takes it or keeps the card.
+                 Never sent to Anki -->
             <div class="card-doubt" role="note" x-show="card.doubt">
               <!-- Its formulas drawn, as the card shows them -->
               <p><span aria-hidden="true">⚠️</span> <span x-html="previewHtml(card.doubt?.reason)"></span></p>
-              <p class="muted" x-html="$t('app.review.doubt.fix', { front: previewHtml(card.doubt?.front), back: previewHtml(card.doubt?.back) })"></p>
+              <p class="muted" x-show="doubtsSides(card)" x-html="$t('app.review.doubt.fix', { front: previewHtml(card.doubt?.front), back: previewHtml(card.doubt?.back) })"></p>
+              <!-- Its other texts that change: each named, as it would be -->
+              <template x-for="[label, text] in doubtTexts(card)" :key="label">
+                <p class="muted doubt-text"><strong x-text="$t(label)"></strong> <span x-html="previewHtml(text)"></span></p>
+              </template>
               <div class="picture-actions" x-show="!readOnly()">
                 <button type="button" class="btn primary" @click="fixDoubt(card)" x-text="$t('app.review.doubt.correct')"></button>
                 <button type="button" class="btn soft" @click="card.doubt = null" x-text="$t('app.review.doubt.keep')"></button>
@@ -625,6 +639,13 @@
                 <textarea class="grow mnemonic" rows="1" x-model="card.mnemonic" :readonly="readOnly()" :aria-label="$t('app.review.mnemonic')"
                           x-show="!renderedOnly(card, 'mnemonic')" @focus="card._editing = 'mnemonic'" @blur="card._editing = ''"
                           x-init="watchHeight($el)" x-effect="card.mnemonic; fitHeight($el)"></textarea>
+              </div>
+              <!-- 🔍 The card checked by the AI, only when asked: its texts and its picture at once. Said in
+                   words (a lone 🔍 reads as a zoom, and a finger never shows a tooltip) -->
+              <div class="card-check" x-show="shownEdited(card) && canCheck(card)">
+                <span role="status" x-show="checkedRight(card)" x-text="$t('app.check.right')"></span>
+                <button type="button" class="btn soft" @click="checkCard(card)" :disabled="Boolean(card._checking) || checkingCards"
+                        :class="{ waiting: card._checking }" x-text="$t(card._checking ? 'app.check.checking' : 'app.check.card')"></button>
               </div>
               <!-- ✨ Corrected by the AI, in words: shown on every card (it was behind ⋯, seldom found) -->
               <!-- ✨ corrected by the AI (edited meanwhile: undoable until done with, its ✕) -->
@@ -1662,18 +1683,9 @@
       <template x-if="!pictureCredit(card)?.page"><span x-text="pictureCredit(card)?.site"></span></template>
     </p>
   </template>
-  <!-- A picture checked only when asked, under it: the AI looks at a figure against its
-       description, any other picture against its card.
-       Said in words (a lone 🔍 reads as a zoom, and a finger never shows a tooltip) -->
-  <div class="figure-check-row" x-show="card.picture && !card._drawing && !readOnly() && !off('figures.check')">
-    <button type="button" class="btn soft figure-check-btn" @click="checkFigure(card)" :disabled="Boolean(card._checking)"
-            :class="{ waiting: card._checking }" x-text="$t(drawnFigure(card) ? 'app.pictures.check' : 'app.pictures.checkPicture')"></button>
-  </div>
-  <!-- What the check found: right, or what is wrong and the choice to draw it again -->
-  <div class="figure-check" x-show="card._check || card._checking" role="status">
-    <p x-show="card._checking" x-text="$t('app.pictures.checking')"></p>
-    <p x-show="card._check?.ok" x-text="$t(drawnFigure(card) ? 'app.pictures.checkOk' : 'app.pictures.checkOkPicture')"></p>
-    <template x-if="card._check && !card._check.ok">
+  <!-- What the card's check ("🔍 Check the card") found wrong in its picture: the choice to draw it again -->
+  <div class="figure-check" x-show="card._check" role="status">
+    <template x-if="card._check">
       <div>
         <p><strong x-text="$t('app.pictures.checkProblem')"></strong> <span x-text="card._check.problem"></span></p>
         <div class="picture-actions">

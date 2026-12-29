@@ -89,8 +89,20 @@ a la IA.
 Cuando la propia lección parece contener un error (apuntes de un alumno, un error al copiar: una
 fecha, un nombre, una cifra o una fórmula equivocados), la tarjeta mantiene lo que dice la
 lección, con una nota (⚠️) que explica por qué parece errónea y la corrección propuesta.
-**Corregir** la aplica; **Mantener la lección** retira la nota. Solo se señalan errores claros y
+**Corregir** la aplica; **Mantener la tarjeta** retira la nota. Solo se señalan errores claros y
 verificables, nunca una convención o una simplificación, y la nota nunca va a Anki.
+
+## Comprobar las tarjetas
+
+**🔍 Comprobar las tarjetas**, encima de las tarjetas, pide a la IA que las relea todas con las fotos de
+la lección: fechas, números, fórmulas, respuestas, frases en el idioma que se aprende. Para una sola
+tarjeta, ábrela y toca **🔍 Comprobar la tarjeta**: sus textos y su figura o su imagen se comprueban a la
+vez.
+
+No se cambia nada: una tarjeta que parece errónea recibe una nota (⚠️) que dice por qué, con la
+corrección propuesta. **Corregir** la aplica, **Mantener la tarjeta** quita la nota. A la IA se le puede
+escapar un error, o puede equivocarse: tú decides. Solo se comprueba cuando lo pides, porque
+utiliza la IA.
 
 ## Señalar un problema
 

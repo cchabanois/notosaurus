@@ -83,9 +83,19 @@ ou no campo para digitar. Você também pode preencher a frente e o verso você 
 
 Quando a própria lição parece ter um erro (anotações de um aluno, um erro de cópia: uma data, um
 nome, um número ou uma fórmula errados), o cartão mantém o que a lição diz, com uma nota (⚠️)
-explicando por que parece errado e a correção proposta. **Corrigir** a aplica; **Manter a lição**
+explicando por que parece errado e a correção proposta. **Corrigir** a aplica; **Manter o cartão**
 dispensa a nota. Só erros claros e verificáveis são apontados, nunca uma convenção ou uma
 simplificação, e a nota nunca vai para o Anki.
+
+## Verificar os cartões
+
+**🔍 Verificar os cartões**, acima dos cartões, pede à IA que releia todos com as fotos da lição: datas,
+números, fórmulas, respostas, frases no idioma estudado. Para um só cartão, abra-o e toque em
+**🔍 Verificar o cartão**: os textos e a figura ou a imagem dele são verificados juntos.
+
+Nada é alterado: um cartão que parece errado recebe uma nota (⚠️) que diz por quê, com a correção
+proposta. **Corrigir** aplica a correção, **Manter o cartão** retira a nota. A IA pode deixar passar um
+erro, ou se enganar: você decide. A verificação só é feita quando você pede, pois usa a IA.
 
 ## Relatar um problema
 

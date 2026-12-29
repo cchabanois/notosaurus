@@ -222,7 +222,7 @@
       "doubt": {
         "fix": "Suggested correction: “{front}” → “{back}”",
         "correct": "Correct",
-        "keep": "Keep the lesson"
+        "keep": "Keep the card"
       },
       "editFormula": "Click to edit",
       "done": "Done",
@@ -238,6 +238,17 @@
         "one": "✓ {count} card looked over",
         "other": "✓ {count} cards looked over"
       }
+    },
+    "check": {
+      "card": "🔍 Check the card",
+      "all": "🔍 Check the cards",
+      "checking": "🔍 Checking…",
+      "right": "✓ No mistake spotted (the AI can miss some).",
+      "found": {
+        "one": "⚠️ {count} card to look at: the suggested correction is on it.",
+        "other": "⚠️ {count} cards to look at: the suggested corrections are on them."
+      },
+      "choices": "Wrong options"
     },
     "explain": {
       "button": "Explain this card",
@@ -499,11 +510,6 @@
         "drawing": "🎨 Drawing the picture…",
         "lesson": "📖 Looking for a drawing in the lesson…"
       },
-      "check": "🔍 Check the figure",
-      "checking": "🔍 Checking…",
-      "checkOk": "✓ The figure looks right.",
-      "checkPicture": "🔍 Check the picture",
-      "checkOkPicture": "✓ The picture seems right.",
       "changePicture": "🖼️ Change the picture",
       "checkProblem": "The check found:",
       "redraw": "📐 Redraw it",

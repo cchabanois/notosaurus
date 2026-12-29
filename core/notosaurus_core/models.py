@@ -91,6 +91,10 @@ class PictureSource(BaseModel):
         return page.strip() if isinstance(page, str) else page
 
 
+def _unchanged(value: object) -> bool:
+    return value is None
+
+
 class Doubt(BaseModel):
     """A card whose lesson is clearly wrong (a pupil's notes, a copy mistake): the card says
     what the lesson says, this what is right; the parent chooses."""
@@ -98,6 +102,18 @@ class Doubt(BaseModel):
     reason: str = Field(description="One short sentence: what the lesson says, and what is right.")
     front: str = Field(description="The card's front, corrected.")
     back: str = Field(description="The card's back, corrected.")
+
+
+class Correction(Doubt):
+    """A card's doubt as Notosaurus keeps it: its other texts corrected too, when a check of the
+    cards (checking.check_cards) finds the mistake there. None: that text stays as it is; left out
+    of the JSON then, as the doubts made before it."""
+
+    info: str | None = Field(default=None, exclude_if=_unchanged)
+    explanation: str | None = Field(default=None, exclude_if=_unchanged)
+    mnemonic: str | None = Field(default=None, exclude_if=_unchanged)
+    fun_fact: str | None = Field(default=None, exclude_if=_unchanged)
+    choices: list[str] | None = Field(default=None, exclude_if=_unchanged)
 
 
 # A card's fields Notosaurus sets itself, never the AI: not in what it is asked to fill, nor
@@ -184,7 +200,8 @@ class Card(BaseModel):
         "back, a plain card's). A multiple choice whose options keep their order (fixed_order): its front reads its "
         "options, not its question, when they are in that language.",
     )
-    doubt: Doubt | None = Field(
+    # The AI making the cards fills a Doubt (ai.ai_schema)
+    doubt: Correction | None = Field(
         default=None,
         description="Only when the lesson itself is clearly wrong on this card (see the rules); otherwise null.",
     )
@@ -332,8 +349,15 @@ def switched(current: bool, said: str) -> bool:
     return {"on": True, "off": False}.get(said, current)
 
 
+class CheckedCard(BaseModel):
+    """A card a check found something wrong in (checking.check_cards)."""
+
+    card: int = Field(description="The card's index among those checked, from 0.")
+    doubt: Correction = Field(description="What is wrong, and the card corrected.")
+
+
 # What an AI call was for (transcribe: the relay only)
-CallKind = Literal["extract", "revise", "fix", "picture", "explain", "transcribe", "rephrase"]
+CallKind = Literal["extract", "revise", "fix", "check", "picture", "explain", "transcribe", "rephrase"]
 
 
 class AiCall(BaseModel):

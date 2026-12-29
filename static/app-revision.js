@@ -134,7 +134,7 @@ const revisionPart = {
         // The request was about its figure as drawn: drawn again, told what is wrong in it (as
         // the check's problem), the one it replaces shown faded meanwhile
         const drawn = this.cards[i];
-        drawn._check = { ok: false, problem: res.figure_problem };
+        drawn._check = { problem: res.figure_problem };
         await this.redrawFigure(drawn);
       } else if (needsPicture(fixed)) this.drawPictures();
     } catch (e) {
