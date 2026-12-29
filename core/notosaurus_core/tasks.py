@@ -2,9 +2,10 @@
 transcribed, instructions tidied up, a picture picked or planned, the lesson's own drawings
 found."""
 
+import logging
 from collections.abc import Sequence
 
-from . import ai, config, diagrams
+from . import ai, config, diagrams, recommended
 from .calls import ExtractionError, Image
 from .config import AIConfig
 from .models import Card, Dictation, Drawings, Explanation, Picked, PicturePlan, Rephrased, SearchWords, Sorted
@@ -26,6 +27,8 @@ from .prompts import (
     _search_words_text,
 )
 from .providers import demo as demo_ai
+
+log = logging.getLogger("notosaurus")
 
 
 async def explain_card(
@@ -81,9 +84,22 @@ async def rephrase(s: AIConfig, text: str, language: str = "English") -> str:
 
 async def pick_picture(s: AIConfig, candidates: list[Image], search: str, context: str) -> int | None:
     """Which of the pictures found (their previews, in order) fits a card: its index, or
-    None when none does. `context`: the card, as "front → back"."""
+    None when none does. `context`: the card, as "front → back". Asked for every card with a
+    photo: by the service's small model when it has one good enough (recommended.PICKING), the
+    cards' own when that one fails."""
     text = _pick_text(search, context, len(candidates))
-    found = await ai._ask_provider(s, candidates, text, Picked, PICK_RULES, light=True, demo=demo_ai.picked)
+
+    async def picked(asked: AIConfig) -> Picked:
+        return await ai._ask_provider(asked, candidates, text, Picked, PICK_RULES, light=True, demo=demo_ai.picked)
+
+    small = recommended.PICKING.get(s.llm, "")
+    try:
+        found = await picked(s.model_copy(update={"model": small, "fallback_models": ""}) if small else s)
+    except ExtractionError as e:
+        if not small:
+            raise
+        log.warning("No picture picked by %s: %s", small, e.code)  # a key or a region without it
+        found = await picked(s)
     return found.choice if 0 <= found.choice < len(candidates) else None
 
 

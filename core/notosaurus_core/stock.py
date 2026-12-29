@@ -219,7 +219,7 @@ async def fetch(source: str, id_: str, pixabay_key: str = "", credit: bool = Fal
 
 
 def _image(found: Found) -> llm.Image:
-    return llm.Image(base64.b64decode(found.preview.split(",", 1)[1]), "image/jpeg")
+    return llm.Image(base64.b64decode(found.preview.split(",", 1)[1]), "image/jpeg", preview=True)
 
 
 async def find(

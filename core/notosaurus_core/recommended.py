@@ -59,6 +59,12 @@ PICTURES: dict[str, list[Model]] = {
     ],
 }
 
+# The model picking a card's photo among those found (tasks.pick_picture), where the service has
+# a small one that does it as well (33 subjects: 3 wrong in 198, the cards' own 2 in 99, for a tenth
+# of the price); the others, the cards' own. Not for sorting them: it keeps five times more that
+# don't fit
+PICKING: dict[str, str] = {"gemini": "gemini-3.5-flash-lite"}
+
 # Prices used when OpenRouter's list doesn't have the model (OpenAI's image models) or
 # can't be read (the relay's models then still estimated, not charged a flat price):
 # US dollars per input token, per output token[, per output image's token].
