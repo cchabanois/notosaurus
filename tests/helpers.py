@@ -45,10 +45,11 @@ class HearingGemini:
     """A Gemini answering `text`; it keeps what it was sent: (contents, config) per call."""
 
     def __init__(self, text):
-        self.text, self.calls = text, []
+        self.text, self.calls, self.models = text, [], []
         self.aio = py_types.SimpleNamespace(models=py_types.SimpleNamespace(generate_content=self.generate))
 
     async def generate(self, model, contents, config):
+        self.models.append(model)
         self.calls.append((contents, config))
         candidate = py_types.SimpleNamespace(finish_reason=types.FinishReason.STOP)
         return py_types.SimpleNamespace(usage_metadata=None, candidates=[candidate], text=self.text)

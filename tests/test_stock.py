@@ -8,13 +8,15 @@ import time
 
 import httpx
 import pytest
+from google.genai import types
 from helpers import HearingGemini, bomb_png, plain_image, run
 from PIL import Image as PILImage
 
-from notosaurus_core import files, llm, pictures, stock
+from notosaurus_core import ai, files, llm, pictures, stock
+from notosaurus_core.calls import ExtractionError
 from notosaurus_core.config import AIConfig
 from notosaurus_core.errors import AppError
-from notosaurus_core.models import PictureSource
+from notosaurus_core.models import Picked, PictureSource
 from notosaurus_core.providers import gemini
 
 
@@ -634,6 +636,47 @@ def test_the_ai_says_which_fits(monkeypatch):
         and "The card: le chien → el perro" in contents[-1]
         and "that very thing" in config.system_instruction
     )
+
+
+def test_previews_seen_coarsely_by_the_small_model(services, monkeypatch):
+    """A preview counted as a whole page's photo: choosing a card's picture cost as much as its
+    lesson. Seen in low resolution, by the small model; a page is still read whole."""
+    fake = HearingGemini('{"choice": 1}')
+    monkeypatch.setattr(gemini, "_gemini_client", lambda s: fake)
+    s = AIConfig(llm="gemini", model="gemini-3.8-flash", gemini_api_key="k")
+    assert run(stock.find(s, "Bastille", "14 juillet → la Bastille"))
+    assert fake.calls[-1][1].media_resolution == types.MediaResolution.MEDIA_RESOLUTION_LOW
+    assert fake.models == ["gemini-3.5-flash-lite"]
+
+    # Sorting them for the user to choose: coarsely too, but by the cards' own (the small one keeps
+    # too many that don't fit)
+    fake.text = '{"fitting": [0]}'
+    assert run(stock.sorted_search(s, "Bastille"))
+    assert fake.calls[-1][1].media_resolution == types.MediaResolution.MEDIA_RESOLUTION_LOW
+    assert fake.models[-1] == "gemini-3.8-flash"
+
+    fake.text = '{"choice": 1}'
+    page = [llm.Image(jpeg(20), "image/jpeg")]
+    run(ai._ask_provider(s, page, "x", Picked, "rules"))
+    assert fake.calls[-1][1].media_resolution is None and fake.models[-1] == "gemini-3.8-flash"
+
+
+def test_the_small_model_failing_the_cards_own_chooses(monkeypatch):
+    asked = []
+
+    async def ask(s, images, text, schema, rules, **_):
+        asked.append((s.model, s.fallback_models))
+        if s.model == "gemini-3.5-flash-lite":
+            raise ExtractionError("llm.api_error", status=404)
+        return Picked(choice=0)
+
+    monkeypatch.setattr(ai, "_ask_provider", ask)
+    s = AIConfig(llm="gemini", model="gemini-3.8-flash", fallback_models="gemini-3.5-flash")
+    assert run(llm.pick_picture(s, [llm.Image(jpeg(20), "image/jpeg")], "dog", "")) == 0
+    assert asked == [("gemini-3.5-flash-lite", ""), ("gemini-3.8-flash", "gemini-3.5-flash")]
+    asked.clear()  # another service: its cards' model, as before
+    run(llm.pick_picture(AIConfig(llm="anthropic", model="claude"), [], "dog", ""))
+    assert [model for model, _ in asked] == ["claude"]
 
 
 def test_a_failing_search_logs_nothing_of_the_lesson(monkeypatch, caplog):

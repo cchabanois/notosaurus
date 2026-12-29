@@ -316,6 +316,10 @@ async def _gemini[T: BaseModel](
         response_json_schema=_in_order(schema.model_json_schema()),
         automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
         safety_settings=gemini_safety(text=True),
+        # A picture counts about 1,100 tokens whatever its size, 270 so: previews only, a page is read
+        media_resolution=types.MediaResolution.MEDIA_RESOLUTION_LOW
+        if images and all(img.preview for img in images)
+        else None,
     )
     models = [s.model_for_provider()]
     models += [m.strip() for m in s.fallback_models.split(",") if m.strip()]

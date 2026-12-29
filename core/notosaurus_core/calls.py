@@ -118,6 +118,7 @@ def dropped(text: str) -> None:
 class Image:
     data: bytes
     media_type: str  # image/jpeg, image/png, image/webp or image/gif; or a recording (transcribe)
+    preview: bool = False  # a small picture to recognise, nothing to read on it: seen coarsely, for less
 
 
 # Told each card as soon as the AI has written it ({"front", "back"…} as the AI fills
