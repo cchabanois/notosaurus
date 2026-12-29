@@ -9,7 +9,7 @@ takes but the AI configuration (the relay's own), and keeps nothing.
 - Authentication: "Authorization: Bearer <licence key>".
 - The client says its version in CLIENT_HEADER ("1.1.0"); a client too old for
   the relay gets "relay.client_outdated".
-- The routes with photos (extract, revise, fix-card) take multipart/form-data: a "request"
+- The routes with photos (extract, revise, fix-card, check-cards) take multipart/form-data: a "request"
   part holding the JSON request and one "images" part per photo (binary, as
   diagrams.prepare makes them: JPEG, at most 1568 px). The other routes take JSON.
 - Errors: HTTP status of ERRORS, body {"code", "params"} (errors.AppError), the
@@ -34,6 +34,8 @@ takes but the AI configuration (the relay's own), and keeps nothing.
 - /v1/fix-card: one card corrected by the user's request ("the answer is 1789"), seeing
   the lesson's photos (the page it comes from alone, when known: llm.fix_photos): the AI
   writes that card alone (llm.fix_card).
+- /v1/check-cards: the lesson's cards, or one, gone through for what is wrong in them, the
+  lesson's own mistakes included, each with its correction (llm.check_cards): the user takes it or not.
 - /v1/card-picture asked with "Accept: application/x-ndjson" says each step as it begins
   (deciding, drawing, checking, redrawing with the first figure, searching), then the
   answer or the error (CardPictureLine).
@@ -61,7 +63,18 @@ from pydantic import BaseModel, Field
 
 from .calls import MAX_IMAGES
 from .llm import Extracted, ExtractOptions
-from .models import Card, Deck, Dictated, Explanation, FixedCard, FollowUp, PhotosSent, PicturePlan, Revision
+from .models import (
+    Card,
+    CheckedCard,
+    Deck,
+    Dictated,
+    Explanation,
+    FixedCard,
+    FollowUp,
+    PhotosSent,
+    PicturePlan,
+    Revision,
+)
 from .stock import Found, Source
 
 PREFIX = "/v1"
@@ -236,6 +249,15 @@ class FixCardRequest(BaseModel):
     )
 
 
+class CheckCardsRequest(BaseModel):
+    """Cards checked when the user asks it ("🔍 Check"), with the lesson's photos (the "images"
+    parts, possibly none): every card, or one alone (its own page then: llm.fix_photos)."""
+
+    cards: list[Card] = Field(min_length=1, max_length=MAX_EXISTING)
+    language: str = Language
+    instructions: str = Instructions
+
+
 class LessonDrawingsRequest(BaseModel):
     """The drawings of their own the lesson's photos (the "images" parts) show for these
     cards, cut out (pictures.lesson_drawings): the cards' pictures, before any is looked
@@ -405,6 +427,11 @@ class ReviseResponse(Revision):
 
 
 class FixCardResponse(FixedCard):
+    usage: Usage
+
+
+class CheckCardsResponse(BaseModel):
+    cards: list[CheckedCard] = Field(description="The cards with something wrong; empty when none was found.")
     usage: Usage
 
 
@@ -611,6 +638,7 @@ FEATURES = {
     "figures.draw": "no figure drawn: a card that wants one keeps its description, without a picture",
     "figures.typst": "figures drawn as SVG by the AI, not with Typst",
     "figures.check": 'no "🔍 Check" of a figure',
+    "cards.check": 'no "🔍 Check" of the cards\' texts',
     "figures.previous": "figures drawn again anew: what a figure was drawn from, sent back by the app, never read "
     "(a flaw in Typst: figures.typst stops every Typst)",
     "speech.transcribe": "no dictation: typed only",

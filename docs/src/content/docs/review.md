@@ -81,9 +81,19 @@ field to type it. You can also fill in the front and the back yourself.
 
 When the lesson itself seems to contain a mistake (a pupil's notes, a copy error: a wrong date,
 name, number or formula), the card keeps what the lesson says, with a note (⚠️) saying why it
-looks wrong and the suggested correction. **Correct** takes it; **Keep the lesson** dismisses the
+looks wrong and the suggested correction. **Correct** takes it; **Keep the card** dismisses the
 note. Only clear, verifiable mistakes are flagged, never a convention or a simplification, and
 the note never goes to Anki.
+
+## Checking the cards
+
+**🔍 Check the cards**, above the cards, has the AI read them all again with the lesson's photos:
+dates, numbers, formulas, answers, sentences in the language being learned. For one card, open it
+and tap **🔍 Check the card**: its texts and its figure or picture are checked together.
+
+Nothing is changed: a card that looks wrong gets a note (⚠️) saying why, with the suggested
+correction. **Correct** takes it, **Keep the card** dismisses the note. The AI can miss a mistake,
+or be wrong: you decide. A check is only made when you ask for it, as it uses the AI.
 
 ## Reporting a problem
 

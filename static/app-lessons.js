@@ -438,6 +438,7 @@ const lessonsPart = {
     this.checkNotesThere();
     this.saveState = "saved";
     this.revision = { text: "", busy: false, summary: "", stats: "", undo: null };
+    this.cardsChecked = null;
     this.leaveCards();
     this.toDraw = [];  // the lesson before's: its "Draw them" would pay for this one's pictures
     this.$nextTick(() => this.$refs.review?.scrollIntoView({ behavior: "smooth" }));

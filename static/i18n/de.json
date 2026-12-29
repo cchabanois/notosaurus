@@ -222,7 +222,7 @@
       "doubt": {
         "fix": "Vorgeschlagene Korrektur: „{front}“ → „{back}“",
         "correct": "Korrigieren",
-        "keep": "Lektion beibehalten"
+        "keep": "Karte beibehalten"
       },
       "editFormula": "Zum Bearbeiten klicken",
       "done": "Fertig",
@@ -238,6 +238,17 @@
         "one": "✓ {count} Karte durchgesehen",
         "other": "✓ {count} Karten durchgesehen"
       }
+    },
+    "check": {
+      "card": "🔍 Karte prüfen",
+      "all": "🔍 Karten prüfen",
+      "checking": "🔍 Wird geprüft…",
+      "right": "✓ Kein Fehler gefunden (die KI kann welche übersehen).",
+      "found": {
+        "one": "⚠️ {count} Karte zum Ansehen: Der Korrekturvorschlag steht darauf.",
+        "other": "⚠️ {count} Karten zum Ansehen: Die Korrekturvorschläge stehen darauf."
+      },
+      "choices": "Falsche Antworten"
     },
     "explain": {
       "button": "Diese Karte erklären",
@@ -499,11 +510,6 @@
         "drawing": "🎨 Bild wird gezeichnet…",
         "lesson": "📖 Zeichnung in der Lektion wird gesucht…"
       },
-      "check": "🔍 Figur prüfen",
-      "checking": "🔍 Wird geprüft…",
-      "checkOk": "✓ Die Figur scheint richtig.",
-      "checkPicture": "🔍 Bild prüfen",
-      "checkOkPicture": "✓ Das Bild scheint zu passen.",
       "changePicture": "🖼️ Bild ändern",
       "checkProblem": "Die Prüfung meldet:",
       "redraw": "📐 Neu zeichnen",

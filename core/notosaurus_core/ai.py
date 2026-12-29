@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, create_model
 from . import config, diagrams
 from .calls import ExtractionError, Image, OnCard, tell
 from .config import AIConfig
-from .models import SET_BY_NOTOSAURUS, Card
+from .models import SET_BY_NOTOSAURUS, Card, Doubt
 from .prompts import SYSTEM_PROMPT
 from .providers import anthropic, gemini, openai_like
 from .providers import demo as demo_ai
@@ -89,6 +89,8 @@ def ai_schema(
     card_fields: dict[str, Any] = {
         k: (Card.model_fields[k].annotation, Card.model_fields[k]) for k in names if k not in left_out
     }
+    # The mistakes of a lesson told as its cards are made: their front and back alone
+    card_fields["doubt"] = (Doubt | None, Card.model_fields["doubt"])
     if ref:
         card_fields = {"ref": (int, Field(default=0, description=REF)), **card_fields}
 

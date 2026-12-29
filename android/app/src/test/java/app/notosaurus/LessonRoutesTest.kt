@@ -340,6 +340,26 @@ class LessonRoutesTest : LocalServerTestBase() {
     }
 
     @Test
+    fun cardsCheckedByTheRelay() = app { client ->
+        val lesson = client.extract()
+        relay.takeRequest()
+        val (id, cards) = lesson.string("id") to lesson["cards"]!!.jsonArray
+        val found = """[{"card": 0, "doubt": {"reason": "Une faute.", "front": "la mère", "back": "la mamá", "info": "fém."}}]"""
+        relayAnswers("""{"cards": $found, "usage": {"credits": 1, "credits_left": 95}}""")
+        val res = client.post("/api/lessons/$id/check-cards") {
+            page("fr"); contentType(ContentType.Application.Json); setBody("""{"cards": $cards}""")
+        }.json().jsonObject
+        assertEquals(json.parseToJsonElement("""{"cards": $found}"""), res) // the relay's, without its usage
+        val sent = relay.takeRequest()
+        assertEquals("/v1/check-cards", sent.url.encodedPath)
+        val request = sent.multipartRequest()
+        assertEquals(cards, request["cards"])
+        assertEquals("French", request.string("language"))
+        // Nothing changed on the phone: the page's to take or not
+        assertEquals(cards, client.get("/api/lessons/$id") { page() }.json().jsonObject["cards"])
+    }
+
+    @Test
     fun aCardReportedToTheRelay() = app { client ->
         val lesson = client.extract()
         relay.takeRequest()

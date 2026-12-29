@@ -41,6 +41,10 @@ PICTURES = _rule("pictures")
 HELPS = _rule("helps")
 
 
+# The cards checked when the user asks it (checking.check_cards)
+CHECK_CARDS_RULES = _rule("cards_check")
+
+
 @dataclass(frozen=True)
 class ExtractOptions:
     """How a lesson is made, besides its prompt and photos (llm.extract_cards): an option
@@ -240,6 +244,21 @@ Apply this request and return the complete deck (every card, not only the ones t
 change). Only change what the request is about; keep the other cards exactly as they \
 are, in the same order. Give every card you return the "ref" of the card it is, however much \
 you changed it; 0 for a card you add.{keep} {add} In "summary", {said}"""
+
+
+def _check_cards_text(cards: Sequence[Card], language: str, photos: int) -> str:
+    """The cards to check, numbered from 1: their texts alone (a figure is checked as drawn:
+    figure_making.check_figure), no doubt told before."""
+    shown = []
+    for n, card in enumerate(cards, 1):
+        texts = card.model_dump(include={"front", "back", "choices", "info", "explanation", "mnemonic", "fun_fact"})
+        shown.append({"card": n, **{k: v for k, v in texts.items() if v}, **({"diagram": True} if card.mask else {})})
+    seen = "The photos are the lesson's pages.\n\n" if photos else ""
+    return f"""\
+{seen}The cards to check (JSON):
+{json.dumps(shown, ensure_ascii=False, indent=1)}
+
+Say what is wrong ("reason") in {language}."""
 
 
 def _fix_text(

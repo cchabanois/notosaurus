@@ -89,9 +89,20 @@ gebeten wurde.
 Wenn die Lektion selbst einen Fehler zu enthalten scheint (Notizen eines Schülers, ein
 Abschreibfehler: ein falsches Datum, ein falscher Name, eine falsche Zahl oder Formel), behält die
 Karte, was die Lektion sagt, mit einem Hinweis (⚠️), warum es falsch aussieht, und der
-vorgeschlagenen Korrektur. **Korrigieren** übernimmt sie; **Lektion beibehalten** blendet den
+vorgeschlagenen Korrektur. **Korrigieren** übernimmt sie; **Karte beibehalten** blendet den
 Hinweis aus. Gemeldet werden nur klare, überprüfbare Fehler, nie eine Konvention oder eine
 Vereinfachung, und der Hinweis kommt nie nach Anki.
+
+## Die Karten prüfen
+
+**🔍 Karten prüfen** über den Karten lässt die KI alle Karten mit den Fotos der Lektion noch einmal
+lesen: Daten, Zahlen, Formeln, Antworten, Sätze in der Lernsprache. Für eine einzelne Karte öffne sie und tippe auf **🔍 Karte prüfen**: Ihre Texte und ihre Figur oder ihr Bild werden zusammen
+geprüft.
+
+Nichts wird geändert: Eine Karte, die falsch scheint, bekommt einen Hinweis (⚠️) mit dem Grund und
+dem Korrekturvorschlag. **Korrigieren** übernimmt ihn, **Karte beibehalten** entfernt den Hinweis. Die KI
+kann einen Fehler übersehen oder sich irren: Du entscheidest. Geprüft wird nur auf Wunsch, denn
+dafür wird die KI genutzt.
 
 ## Ein Problem melden
 

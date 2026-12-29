@@ -165,6 +165,15 @@ def build() -> dict:
         """One card corrected by the user's request (llm.fix_card)."""
 
     @app.post(
+        f"{api.PREFIX}/check-cards",
+        response_model=api.CheckCardsResponse,
+        responses=errors(*PHOTOS, OFF),
+        openapi_extra=multipart(api.CheckCardsRequest),
+    )
+    def check_cards(x_notosaurus_version: str = client):
+        """What is wrong in the cards, each with its correction (llm.check_cards)."""
+
+    @app.post(
         f"{api.PREFIX}/lesson-drawings",
         response_model=api.LessonDrawingsResponse,
         responses=errors(*PHOTOS, OFF),
@@ -379,6 +388,7 @@ def build() -> dict:
             (api.ExtractRequest, "validation"),
             (api.ReviseRequest, "validation"),
             (api.FixCardRequest, "validation"),
+            (api.CheckCardsRequest, "validation"),
             (api.LessonDrawingsRequest, "validation"),
             (api.TranscribeRequest, "validation"),
             (api.ExtractLine, "serialization"),

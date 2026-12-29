@@ -1,6 +1,7 @@
 """Step 3, the cards: made, edited and saved, formulas, made again, corrected and explained by
 the AI, reported."""
 
+import asyncio
 import json
 import os
 import re
@@ -1065,9 +1066,83 @@ def test_a_lesson_that_looks_wrong_corrected_or_kept(page):
 
     generate_free(page, "Les dates d'histoire")
     wrong = page.locator(".flash").nth(1)
-    wrong.get_by_role("button", name="Garder la leçon").click()
+    wrong.get_by_role("button", name="Garder la carte").click()
     sync_api.expect(wrong.locator(".card-doubt")).to_be_hidden()
     sync_api.expect(wrong.locator("textarea.back")).to_have_value("1915")
+
+
+def _checking(monkeypatch, *found: dict, hold=None) -> list[list[str]]:
+    """The AI finding this wrong in the cards checked ({"card", "doubt"}), once `hold` is set;
+    the backs of the cards sent, each time."""
+    from notosaurus_core import llm
+    from notosaurus_core.models import CheckedCard
+
+    sent = []
+
+    async def check(s, images, cards, *args):
+        sent.append([c.back for c in cards])
+        if hold:
+            await asyncio.to_thread(hold.wait, 30)
+        return [CheckedCard.model_validate(f) for f in found]
+
+    monkeypatch.setattr(llm, "check_cards", check)
+    return sent
+
+
+def test_the_whole_lesson_checked_changes_nothing_until_taken(page, monkeypatch):
+    """ "🔍 Vérifier les cartes": the cards found wrong get the correction proposed, all that would
+    change shown; the card changes only once it is taken. Kept: as it was."""
+    wrong = {"reason": "C'est la mamá.", "front": "la mère", "back": "la mamá", "info": "nom affectueux"}
+    other = {"reason": "Une faute.", "front": "le père", "back": "el papá"}
+    sent = _checking(monkeypatch, {"card": 0, "doubt": wrong}, {"card": 1, "doubt": other})
+    generate_free(page, "Vocabulaire")
+    page.get_by_role("button", name="🔍 Vérifier les cartes").click()
+    sync_api.expect(page.locator(".cards-checked")).to_contain_text("⚠️ 2 cartes à regarder")
+    assert len(sent) == 1 and len(sent[0]) == page.locator(".flash").count()
+    first, second = page.locator(".flash").nth(0), page.locator(".flash").nth(1)
+    sync_api.expect(first.locator(".card-doubt")).to_contain_text("« la mère » → « la mamá »")
+    sync_api.expect(first.locator(".doubt-text")).to_contain_text("nom affectueux")
+    sync_api.expect(first.locator("textarea.back")).to_have_value("la madre")
+    first.get_by_role("button", name="Corriger", exact=True).click()
+    second.get_by_role("button", name="Garder la carte").click()
+    sync_api.expect(page.locator(".save-pill")).to_have_class(SAVED)
+    (summary,) = lessons(page)
+    cards = lesson(page, summary["id"])["cards"]
+    assert [(c["back"], c["info"], c["doubt"]) for c in cards[:2]] == [
+        ("la mamá", "nom affectueux", None),
+        ("el padre", "nom masculin", None),
+    ]
+
+
+def test_one_card_checked_nothing_found_until_it_changes(page, monkeypatch):
+    """ "🔍 Vérifier la carte" on the card open: that card alone sent; nothing found, said, until the
+    card says something else."""
+    sent = _checking(monkeypatch)
+    generate_free(page, "Vocabulaire")
+    card = page.locator(".flash").nth(1)
+    sync_api.expect(card.get_by_role("button", name="🔍 Vérifier la carte")).to_be_hidden()  # in the list
+    open_card(card).get_by_role("button", name="🔍 Vérifier la carte").click()
+    right = card.get_by_text("✓ Aucune erreur repérée")
+    sync_api.expect(right).to_be_visible()
+    assert sent == [["el padre"]]
+    field(card, "back").fill("el papá")
+    sync_api.expect(right).to_be_hidden()
+
+
+def test_a_card_changed_while_it_is_checked_is_left_as_it_is(page, monkeypatch):
+    """What was found is of what the card said: never put on what it says now."""
+    hold = threading.Event()
+    _checking(monkeypatch, {"card": 0, "doubt": {"reason": "r", "front": "la mère", "back": "x"}}, hold=hold)
+    generate_free(page, "Vocabulaire")
+    card = open_card(page.locator(".flash").first)
+    button = card.locator(".card-check button")
+    button.click()
+    sync_api.expect(button).to_be_disabled()
+    field(card, "back").fill("la mamá")
+    hold.set()
+    sync_api.expect(button).to_be_enabled()
+    sync_api.expect(card.locator(".card-doubt")).to_be_hidden()
+    sync_api.expect(card.get_by_text("✓ Aucune erreur repérée")).to_be_hidden()
 
 
 def _beside_the_back(card, listen) -> None:

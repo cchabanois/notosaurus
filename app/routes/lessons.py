@@ -7,11 +7,12 @@ from pydantic import BaseModel
 
 from notosaurus_core import diagrams, llm, pictures
 from notosaurus_core.llm import Image, revise_cards
-from notosaurus_core.models import Card, switched
+from notosaurus_core.models import Card, CheckedCard, switched
 
 from .. import access, ankiconnect, children, i18n, lesson_notes, lessons, settings, sounds, usage
 from ..errors import AppError
 from ..models import (
+    CheckCardsRequest,
     Deck,
     ExplainRequest,
     Explanation,
@@ -189,6 +190,22 @@ async def fix_card(id: str, req: FixCardRequest, lang: str = Depends(page_lang),
     photos (the page it comes from alone, when known); the lesson isn't saved here: the page
     puts the card in place (and can undo it). `job`: "Cancel" stops it (409 extract.cancelled)."""
     return await cancellable(job, _fixed(id, req, lang))
+
+
+@router.post("/api/lessons/{id}/check-cards")
+async def check_cards(id: str, req: CheckCardsRequest, lang: str = Depends(page_lang)) -> dict[str, list[CheckedCard]]:
+    """The cards sent gone through by the AI ("🔍 Check"), seeing the lesson's photos (one card
+    alone: the page it comes from, when known): {"cards": those with something wrong, each with
+    its correction}. Nothing changed: the page shows it on the card, the user takes it or not."""
+    lesson = await access.editable(id)
+    alone = req.cards[0].page if len(req.cards) == 1 else 0
+    pages, _ = llm.fix_photos(alone, lesson.pages) if alone else llm.revise_photos(lesson.pages)
+    photos = [Image(lessons.photo(id, n), "image/jpeg") for n in pages]
+    child = children.chosen(await asyncio.to_thread(children.list_all), lesson.child, lesson.owner)
+    async with usage.metered("check", id, lesson.deck):
+        s = settings.current()
+        instructions = settings.standing_instructions(s, children.for_ai(child))
+        return {"cards": await llm.check_cards(s, photos, req.cards, i18n.language_name(lang), instructions)}
 
 
 async def _fixed(id: str, req: FixCardRequest, lang: str) -> llm.FixedCard:
